@@ -34,6 +34,9 @@ export default function ProductDetailClient({
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const sp = new URLSearchParams(window.location.search)
+      if (sp.get('mode') === 'wholesale') {
+        setMode('wholesale')
+      }
       const vParam = sp.get('variant')
       if (vParam && product.variants?.length) {
         const norm = vParam.toLowerCase().replace(/\s+/g, '')
@@ -401,30 +404,6 @@ export default function ProductDetailClient({
             <p className="text-xs sm:text-sm text-[#17233B]/70 leading-relaxed font-light">
               {product.shortDesc}
             </p>
-          </div>
-
-          {/* Mode Switcher: Apple Segmented Pill */}
-          <div className="p-1 bg-stone-100/80 rounded-full flex gap-1 border border-stone-200/60">
-            <button
-              onClick={() => setMode('retail')}
-              className={`flex-1 py-2.5 rounded-full font-semibold text-xs uppercase tracking-wider transition-all ${
-                mode === 'retail'
-                  ? 'bg-white text-[#17233B] shadow-xs'
-                  : 'text-stone-500 hover:text-[#17233B]'
-              }`}
-            >
-              🛒 Retail Packs (250g – 1 kg)
-            </button>
-            <button
-              onClick={() => setMode('wholesale')}
-              className={`flex-1 py-2.5 rounded-full font-semibold text-xs uppercase tracking-wider transition-all ${
-                mode === 'wholesale'
-                  ? 'bg-[#17233B] text-white shadow-xs'
-                  : 'text-stone-500 hover:text-[#17233B]'
-              }`}
-            >
-              📦 Wholesale Sacks (5 kg – 100 kg+)
-            </button>
           </div>
 
           {/* Pricing & Selection Box */}

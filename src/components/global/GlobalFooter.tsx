@@ -209,7 +209,23 @@ export default function GlobalFooter() {
                 <a href="https://travel.nutytales.com" className="hover:underline text-stone-400">Travel</a>
               </p>
             </div>
-            <div className="flex items-center gap-6">
+            <div className="flex flex-wrap items-center gap-6">
+              <a
+                href="https://www.facebook.com/profile.php?id=61597058999380"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-white transition"
+              >
+                Facebook
+              </a>
+              <a
+                href="https://www.instagram.com/nexgennwelfare/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-white transition"
+              >
+                Instagram
+              </a>
               <Link href="/shipping" className="hover:text-stone-300">Shipping</Link>
               <Link href="/returns" className="hover:text-stone-300">Returns</Link>
               <Link href="/privacy" className="hover:text-stone-300">Privacy</Link>

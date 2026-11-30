@@ -50,6 +50,43 @@ export default function CheckoutPage() {
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'neft' | 'cod' | 'whatsapp'>('upi')
   const [notes, setNotes] = useState('')
   const [hasAutoPopulated, setHasAutoPopulated] = useState(false)
+  const [savedAddresses, setSavedAddresses] = useState<Array<{
+    id: string
+    label: string
+    fullName: string
+    phone: string
+    email: string
+    address: string
+    city: string
+    state: string
+    pincode: string
+    isDefault?: boolean
+  }>>([])
+
+  useEffect(() => {
+    try {
+      const key = user?.uid ? `nt_saved_addresses_${user.uid}` : 'nt_saved_addresses_guest'
+      const raw = localStorage.getItem(key)
+      if (raw) {
+        const list = JSON.parse(raw)
+        if (Array.isArray(list) && list.length > 0) {
+          setSavedAddresses(list)
+          const def = list.find((a) => a.isDefault) || list[0]
+          if (def && !address) {
+            setFullName((p) => p || def.fullName || '')
+            setPhone((p) => p || def.phone || '')
+            setEmail((p) => p || def.email || '')
+            setAddress((p) => p || def.address || '')
+            setCity((p) => p || def.city || '')
+            setState((p) => p || def.state || '')
+            setPincode((p) => p || def.pincode || '')
+          }
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }, [user?.uid])
 
   // 1. Initial Load & Auto-Populate from localStorage / past orders
   useEffect(() => {
@@ -757,6 +794,38 @@ export default function CheckoutPage() {
                       <div className="h-px bg-stone-200 flex-1" />
                       <span>or enter delivery address below</span>
                       <div className="h-px bg-stone-200 flex-1" />
+                    </div>
+                  </div>
+                )}
+
+                {savedAddresses.length > 0 && (
+                  <div className="space-y-2 pb-2">
+                    <span className="block text-[11px] font-bold uppercase tracking-wider text-[#17233B]/70">
+                      1-Click Saved Addresses
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      {savedAddresses.map((sa) => (
+                        <button
+                          key={sa.id}
+                          type="button"
+                          onClick={() => {
+                            setFullName(sa.fullName)
+                            setPhone(sa.phone)
+                            setEmail(sa.email)
+                            setAddress(sa.address)
+                            setCity(sa.city)
+                            setState(sa.state)
+                            setPincode(sa.pincode)
+                          }}
+                          className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                            address === sa.address && pincode === sa.pincode
+                              ? 'bg-[#17233B] text-white border-[#17233B]'
+                              : 'bg-white text-[#17233B] border-stone-200 hover:border-[#176B68]'
+                          }`}
+                        >
+                          📍 {sa.label}
+                        </button>
+                      ))}
                     </div>
                   </div>
                 )}
