@@ -85,6 +85,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${APP_URL}/corporate-gifts/diwali/mumbai`, lastModified: now, changeFrequency: "weekly", priority: 0.85 },
     { url: `${APP_URL}/corporate-gifts/diwali/dubai`, lastModified: now, changeFrequency: "weekly", priority: 0.85 },
     // B2B Wholesale & Supply
+    { url: `${APP_URL}/wholesale`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
     { url: `${APP_URL}/b2b`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
     { url: `${APP_URL}/business-supply`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
     { url: `${APP_URL}/wholesale-dry-fruits`, lastModified: now, changeFrequency: "daily", priority: 0.95 },

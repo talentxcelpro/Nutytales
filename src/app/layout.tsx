@@ -8,6 +8,7 @@ import { AuthProvider } from "@/context/AuthContext";
 import GoogleOneTap from "@/components/auth/GoogleOneTap";
 import ClientInteractiveOverlays from "@/components/global/ClientInteractiveOverlays";
 import MobileBottomNav from "@/components/global/MobileBottomNav";
+import MetaPixel from "@/components/analytics/MetaPixel";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -216,6 +217,7 @@ export default function RootLayout({
             />
           </>
         )}
+        <MetaPixel />
       </body>
     </html>
   );

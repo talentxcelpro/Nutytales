@@ -1,11 +1,12 @@
 'use client'
 
-import { useState, useEffect, FormEvent } from 'react'
+import { useState, useEffect, useRef, FormEvent } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { WHATSAPP_NUMBERS, DEFAULT_CONTACT_PHONE, FSSAI_NUMBER } from '@/lib/constants'
 import { calculateDiscount } from '@/lib/coupons'
 import { useAuth } from '@/context/AuthContext'
+import { trackMetaEvent } from '@/lib/meta-pixel'
 
 interface CartItem {
   productId: string
@@ -35,6 +36,7 @@ export default function CheckoutPage() {
   const [placedOrderId, setPlacedOrderId] = useState<string>('')
   const [paymentId, setPaymentId] = useState<string | null>(null)
   const [paymentError, setPaymentError] = useState<string | null>(null)
+  const hasFiredInitiateCheckout = useRef(false)
 
   // Form state
   const [fullName, setFullName] = useState('')
@@ -333,11 +335,31 @@ export default function CheckoutPage() {
     }
 
     // Clear cart
+    trackMetaEvent('Purchase', {
+      content_ids: cart.map((item) => item.productId || item.slug),
+      content_type: 'product',
+      value: estimatedTotal,
+      currency: 'INR',
+      num_items: cart.reduce((acc, item) => acc + (item.quantity || 1), 0),
+    })
     localStorage.removeItem('nt_cart')
     window.dispatchEvent(new Event('nt_cart_updated'))
     setIsSubmitting(false)
     setSubmitted(true)
   }
+
+  useEffect(() => {
+    if (isLoaded && cart.length > 0 && !submitted && !hasFiredInitiateCheckout.current) {
+      hasFiredInitiateCheckout.current = true
+      trackMetaEvent('InitiateCheckout', {
+        content_ids: cart.map((item) => item.productId || item.slug),
+        content_type: 'product',
+        value: estimatedTotal,
+        currency: 'INR',
+        num_items: cart.reduce((acc, item) => acc + (item.quantity || 1), 0),
+      })
+    }
+  }, [isLoaded, cart, submitted, estimatedTotal])
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()

@@ -8,6 +8,7 @@ import { Product, PRODUCTS, getProductDynamicGallery } from '@/lib/products-data
 import { WHATSAPP_NUMBERS, DEFAULT_CONTACT_PHONE, FSSAI_NUMBER } from '@/lib/constants'
 import ProductViewer3D, { ModelType } from '@/components/3d/ProductViewer3D'
 import { useMarketCurrency } from '@/hooks/useMarketCurrency'
+import { trackMetaEvent } from '@/lib/meta-pixel'
 
 interface ProductDetailClientProps {
   product: Product
@@ -31,6 +32,16 @@ export default function ProductDetailClient({
   })
 
   // Synchronize client-side URL variant query parameter
+  useEffect(() => {
+    trackMetaEvent('ViewContent', {
+      content_ids: [product.id],
+      content_name: product.name,
+      content_type: 'product',
+      value: product.variants?.[selectedVariantIndex]?.retailPrice ?? product.retailPrice,
+      currency: 'INR',
+    })
+  }, [product.id])
+
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const sp = new URLSearchParams(window.location.search)
@@ -158,6 +169,14 @@ export default function ProductDetailClient({
       localStorage.setItem('nt_cart', JSON.stringify(existing))
       window.dispatchEvent(new Event('nt_cart_updated'))
       window.dispatchEvent(new Event('nt_open_cart'))
+      trackMetaEvent('AddToCart', {
+        content_ids: [product.id],
+        content_name: product.name,
+        content_type: 'product',
+        value: product.variants?.[selectedVariantIndex]?.retailPrice ?? product.retailPrice,
+        currency: 'INR',
+        num_items: quantity,
+      })
 
       setAddedMessage(
         purchaseType === 'subscribe'
@@ -219,6 +238,14 @@ export default function ProductDetailClient({
       localStorage.setItem('nt_cart', JSON.stringify(existing))
       window.dispatchEvent(new Event('nt_cart_updated'))
       window.dispatchEvent(new Event('nt_open_cart'))
+      trackMetaEvent('AddToCart', {
+        content_ids: [product.id],
+        content_name: product.name,
+        content_type: 'product',
+        value: product.variants?.[selectedVariantIndex]?.retailPrice ?? product.retailPrice,
+        currency: 'INR',
+        num_items: quantity,
+      })
       setAddedMessage(`Added 3-piece Harvest Ritual Bundle to basket (15% bundle savings)!`)
       setTimeout(() => setAddedMessage(''), 3500)
     } catch {

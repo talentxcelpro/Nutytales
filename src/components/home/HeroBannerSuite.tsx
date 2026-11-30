@@ -5,6 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { PRODUCTS, Product } from '@/lib/products-data'
+import { trackMetaEvent } from '@/lib/meta-pixel'
 
 interface SlideData {
   id: string
@@ -290,6 +291,14 @@ export default function HeroBannerSuite() {
       })
       localStorage.setItem('nt_cart', JSON.stringify(existing))
       window.dispatchEvent(new Event('nt_cart_updated'))
+      trackMetaEvent('AddToCart', {
+        content_ids: [product.id],
+        content_name: product.name,
+        content_type: 'product',
+        value: unitPrice,
+        currency: 'INR',
+        num_items: 1,
+      })
       setAddedId(product.id)
       setTimeout(() => setAddedId(null), 1800)
     } catch {
