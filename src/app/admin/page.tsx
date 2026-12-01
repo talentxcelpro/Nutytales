@@ -1,0 +1,618 @@
+'use client'
+
+import React, { useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
+import { useAuth } from '@/context/AuthContext'
+
+const ADMIN_EMAILS = ['arsh.wani@gmail.com', 'nexgennwelfare@gmail.com']
+
+type OrderStatus = 'Pending' | 'Confirmed' | 'Packed' | 'Dispatched' | 'Delivered' | 'Cancelled' | 'Returned' | 'RTO'
+type TrackingStage = 'Booked' | 'Picked Up' | 'In Transit' | 'Out for Delivery' | 'Delivered' | 'Failed' | 'Returned'
+
+interface OrderItem {
+  name: string
+  quantity: number
+  sizeLabel?: string
+  unitPrice?: number
+  totalPrice?: number
+}
+
+interface AdminOrder {
+  orderId: string
+  paymentId?: string
+  createdAt: string
+  total: number
+  subtotal?: number
+  shipping?: number
+  paymentMethod?: string
+  status?: OrderStatus
+  customer: {
+    fullName: string
+    phone: string
+    email: string
+    address: string
+    city: string
+    state: string
+    pincode: string
+  }
+  items: OrderItem[]
+  shipment?: {
+    courier: string
+    awb: string
+    stage: TrackingStage
+    updatedAt: string
+    history: Array<{ stage: TrackingStage; at: string }>
+  }
+  rtoStatus?: 'None' | 'Return Requested' | 'RTO Initiated' | 'Refunded'
+}
+
+interface CourierPartner {
+  id: string
+  name: string
+  service: string
+  trackingUrlTemplate: string
+}
+
+interface AuditEntry {
+  id: string
+  at: string
+  actor: string
+  action: string
+  orderId?: string
+}
+
+const DEFAULT_COURIERS: CourierPartner[] = [
+  { id: 'delhivery', name: 'Delhivery Express', service: 'Air & Surface Pan-India', trackingUrlTemplate: 'https://www.delhivery.com/track/package/{AWB}' },
+  { id: 'bluedart', name: 'BlueDart', service: 'Priority Air', trackingUrlTemplate: 'https://www.bluedart.com/tracking?trackFor=0&trackNo={AWB}' },
+  { id: 'shiprocket', name: 'Shiprocket Aggregator', service: 'Multi-Courier', trackingUrlTemplate: 'https://shiprocket.co/tracking/{AWB}' },
+  { id: 'dtdc', name: 'DTDC', service: 'Domestic Express', trackingUrlTemplate: 'https://www.dtdc.in/tracking.asp?strCnno={AWB}' },
+]
+
+export default function AdminDashboardPage() {
+  const { user, openAuthModal, signOut } = useAuth()
+  const [tab, setTab] = useState<'orders' | 'couriers' | 'customers' | 'returns' | 'audit'>('orders')
+  const [orders, setOrders] = useState<AdminOrder[]>([])
+  const [couriers, setCouriers] = useState<CourierPartner[]>(DEFAULT_COURIERS)
+  const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([])
+  const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null)
+  const [awbInput, setAwbInput] = useState('')
+  const [courierInput, setCourierInput] = useState('Delhivery Express')
+  const [newCourierName, setNewCourierName] = useState('')
+  const [newCourierService, setNewCourierService] = useState('')
+  const [newCourierUrl, setNewCourierUrl] = useState('')
+
+  const userEmail = user?.email?.toLowerCase() ?? ''
+  const isAdmin = ADMIN_EMAILS.includes(userEmail)
+
+  useEffect(() => {
+    if (!isAdmin) return
+    try {
+      const savedOrders = JSON.parse(localStorage.getItem('nt_order_history') || '[]')
+      setOrders(Array.isArray(savedOrders) ? savedOrders : [])
+      const savedCouriers = JSON.parse(localStorage.getItem('nt_admin_couriers') || 'null')
+      if (Array.isArray(savedCouriers) && savedCouriers.length > 0) setCouriers(savedCouriers)
+      const savedAudit = JSON.parse(localStorage.getItem('nt_admin_audit_logs') || '[]')
+      setAuditLogs(Array.isArray(savedAudit) ? savedAudit : [])
+    } catch {
+      // Ignore storage errors
+    }
+  }, [isAdmin])
+
+  const logAction = (action: string, orderId?: string) => {
+    const entry: AuditEntry = {
+      id: `${Date.now()}`,
+      at: new Date().toISOString(),
+      actor: userEmail,
+      action,
+      orderId,
+    }
+    const next = [entry, ...auditLogs].slice(0, 100)
+    setAuditLogs(next)
+    localStorage.setItem('nt_admin_audit_logs', JSON.stringify(next))
+  }
+
+  const persistOrders = (next: AdminOrder[]) => {
+    setOrders(next)
+    localStorage.setItem('nt_order_history', JSON.stringify(next))
+  }
+
+  const updateOrderStatus = (orderId: string, status: OrderStatus) => {
+    const next = orders.map((o) => (o.orderId === orderId ? { ...o, status } : o))
+    persistOrders(next)
+    logAction(`Order status changed to ${status}`, orderId)
+  }
+
+  const assignShipment = (orderId: string) => {
+    if (!awbInput.trim()) return
+    const now = new Date().toISOString()
+    const next = orders.map((o) =>
+      o.orderId === orderId
+        ? {
+            ...o,
+            status: 'Dispatched' as OrderStatus,
+            shipment: {
+              courier: courierInput,
+              awb: awbInput.trim(),
+              stage: 'Booked' as TrackingStage,
+              updatedAt: now,
+              history: [{ stage: 'Booked' as TrackingStage, at: now }],
+            },
+          }
+        : o
+    )
+    persistOrders(next)
+    logAction(`Assigned ${courierInput} AWB ${awbInput.trim()}`, orderId)
+    setAwbInput('')
+    setSelectedOrder(null)
+  }
+
+  const updateTrackingStage = (orderId: string, stage: TrackingStage) => {
+    const now = new Date().toISOString()
+    const next = orders.map((o) => {
+      if (o.orderId !== orderId || !o.shipment) return o
+      const status: OrderStatus =
+        stage === 'Delivered' ? 'Delivered' : stage === 'Returned' ? 'RTO' : o.status || 'Dispatched'
+      return {
+        ...o,
+        status,
+        shipment: {
+          ...o.shipment,
+          stage,
+          updatedAt: now,
+          history: [...o.shipment.history, { stage, at: now }],
+        },
+      }
+    })
+    persistOrders(next)
+    logAction(`Tracking updated to ${stage}`, orderId)
+  }
+
+  const updateRtoStatus = (orderId: string, rtoStatus: AdminOrder['rtoStatus']) => {
+    const next = orders.map((o) => (o.orderId === orderId ? { ...o, rtoStatus } : o))
+    persistOrders(next)
+    logAction(`RTO/Refund status set to ${rtoStatus}`, orderId)
+  }
+
+  const addCourier = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newCourierName.trim()) return
+    const next = [
+      ...couriers,
+      {
+        id: `${Date.now()}`,
+        name: newCourierName.trim(),
+        service: newCourierService.trim() || 'Standard',
+        trackingUrlTemplate: newCourierUrl.trim() || 'https://nutytales.com/orders',
+      },
+    ]
+    setCouriers(next)
+    localStorage.setItem('nt_admin_couriers', JSON.stringify(next))
+    logAction(`Added courier partner ${newCourierName.trim()}`)
+    setNewCourierName('')
+    setNewCourierService('')
+    setNewCourierUrl('')
+  }
+
+  const stats = useMemo(() => {
+    const totalOrders = orders.length
+    const revenue = orders.reduce((sum, o) => sum + (o.status === 'Cancelled' ? 0 : o.total || 0), 0)
+    const paid = orders.filter((o) => Boolean(o.paymentId)).length
+    const pending = orders.filter((o) => !o.status || o.status === 'Pending' || o.status === 'Confirmed').length
+    const cancelled = orders.filter((o) => o.status === 'Cancelled').length
+    const returned = orders.filter((o) => o.status === 'Returned' || o.status === 'RTO').length
+    const aov = totalOrders > 0 ? Math.round(revenue / totalOrders) : 0
+    return { totalOrders, revenue, paid, pending, cancelled, returned, aov }
+  }, [orders])
+
+  const customers = useMemo(() => {
+    const map = new Map<string, { name: string; phone: string; email: string; address: string; orders: number; spent: number }>()
+    orders.forEach((o) => {
+      const key = o.customer?.email || o.customer?.phone || o.orderId
+      const existing = map.get(key)
+      if (existing) {
+        existing.orders += 1
+        existing.spent += o.total || 0
+      } else {
+        map.set(key, {
+          name: o.customer?.fullName || 'Guest',
+          phone: o.customer?.phone || '',
+          email: o.customer?.email || '',
+          address: `${o.customer?.address || ''}, ${o.customer?.city || ''} ${o.customer?.pincode || ''}`,
+          orders: 1,
+          spent: o.total || 0,
+        })
+      }
+    })
+    return Array.from(map.values())
+  }, [orders])
+
+  if (!user || !isAdmin) {
+    return (
+      <main className="min-h-screen bg-[#FDFBF7] pt-28 pb-16 px-4 flex items-center justify-center">
+        <div className="max-w-md w-full bg-white rounded-2xl border border-stone-200 p-6 text-center space-y-4 shadow-xs">
+          <h1 className="font-serif text-2xl font-bold text-[#17233B]">
+            NutyTales Admin Access
+          </h1>
+          <p className="text-xs text-stone-600">
+            Restricted to authorized administrators (`arsh.wani@gmail.com`, `nexgennwelfare@gmail.com`).
+          </p>
+          {user ? (
+            <div className="space-y-3">
+              <p className="text-xs text-rose-700 font-semibold">
+                Signed in as {user.email} (not authorized)
+              </p>
+              <button
+                type="button"
+                onClick={() => signOut()}
+                className="px-4 py-2 rounded-xl bg-stone-100 text-xs font-semibold text-stone-800"
+              >
+                Sign Out
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => openAuthModal()}
+              className="px-5 py-2.5 rounded-xl bg-[#17233B] text-[#F3E5C8] text-xs font-semibold uppercase tracking-wider"
+            >
+              Sign In as Admin
+            </button>
+          )}
+        </div>
+      </main>
+    )
+  }
+
+  return (
+    <main className="min-h-screen bg-[#FDFBF7] pt-24 pb-16 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 pb-4">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-widest text-[#704B32]">
+              Admin Control Center · {userEmail}
+            </span>
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#17233B]">
+              Sales, Orders &amp; Courier Dashboard
+            </h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="px-3.5 py-2 rounded-xl bg-white border border-stone-300 text-xs font-semibold text-[#17233B]"
+            >
+              Print Report / Label
+            </button>
+            <Link
+              href="/shop"
+              className="px-3.5 py-2 rounded-xl bg-[#17233B] text-[#F3E5C8] text-xs font-semibold"
+            >
+              View Storefront →
+            </Link>
+          </div>
+        </div>
+
+        {/* Sales KPIs */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+          {[
+            { label: 'Revenue', value: `₹${stats.revenue.toLocaleString('en-IN')}` },
+            { label: 'Total Orders', value: stats.totalOrders },
+            { label: 'Pending', value: stats.pending },
+            { label: 'Paid (Online)', value: stats.paid },
+            { label: 'Cancelled', value: stats.cancelled },
+            { label: 'Returned / RTO', value: stats.returned },
+            { label: 'Avg Order Value', value: `₹${stats.aov.toLocaleString('en-IN')}` },
+          ].map((kpi) => (
+            <div key={kpi.label} className="bg-white rounded-xl border border-stone-200/80 p-3.5">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">
+                {kpi.label}
+              </p>
+              <p className="text-lg font-bold text-[#17233B] mt-1">{kpi.value}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Tabs */}
+        <div className="flex flex-wrap gap-2 border-b border-stone-200 pb-3">
+          {[
+            { id: 'orders', label: 'Orders & Dispatch' },
+            { id: 'couriers', label: 'Courier Partners' },
+            { id: 'customers', label: 'Customers' },
+            { id: 'returns', label: 'Returns & RTO' },
+            { id: 'audit', label: 'Audit Logs' },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id as typeof tab)}
+              className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                tab === t.id
+                  ? 'bg-[#17233B] text-[#F3E5C8]'
+                  : 'bg-white border border-stone-200 text-stone-700 hover:bg-stone-50'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Orders & Dispatch Tab */}
+        {tab === 'orders' && (
+          <div className="space-y-4">
+            {orders.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-stone-200 p-8 text-center text-sm text-stone-500">
+                No local orders recorded yet. Orders placed via `/checkout` appear here automatically.
+              </div>
+            ) : (
+              orders.map((order) => (
+                <div key={order.orderId} className="bg-white rounded-2xl border border-stone-200 p-4 sm:p-5 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-100 pb-3">
+                    <div>
+                      <span className="font-mono text-xs font-bold text-[#17233B]">#{order.orderId}</span>
+                      <span className="mx-2 text-stone-300">·</span>
+                      <span className="text-xs text-stone-500">
+                        {new Date(order.createdAt).toLocaleString('en-IN')}
+                      </span>
+                      <span className="ml-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-800">
+                        {order.paymentId ? 'Paid (Razorpay)' : order.paymentMethod || 'Pending'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-base font-bold text-[#17233B]">
+                        ₹{(order.total || 0).toLocaleString('en-IN')}
+                      </span>
+                      <span className="px-2.5 py-1 rounded-full bg-[#17233B]/5 text-[#17233B] text-xs font-semibold">
+                        {order.status || 'Pending'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                    <div>
+                      <p className="font-semibold text-[#17233B]">{order.customer?.fullName}</p>
+                      <p className="text-stone-600">{order.customer?.phone} · {order.customer?.email}</p>
+                      <p className="text-stone-500 mt-1">
+                        {order.customer?.address}, {order.customer?.city}, {order.customer?.state} {order.customer?.pincode}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-semibold text-[#17233B] mb-1">Items</p>
+                      {order.items?.map((item, idx) => (
+                        <p key={idx} className="text-stone-600">
+                          {item.quantity} × {item.name} {item.sizeLabel ? `(${item.sizeLabel})` : ''}
+                        </p>
+                      ))}
+                    </div>
+                    <div>
+                      <p className="font-semibold text-[#17233B] mb-1">Shipment &amp; Tracking</p>
+                      {order.shipment ? (
+                        <div className="space-y-1">
+                          <p className="text-stone-700">
+                            {order.shipment.courier} · <span className="font-mono">{order.shipment.awb}</span>
+                          </p>
+                          <p className="text-emerald-700 font-semibold">Stage: {order.shipment.stage}</p>
+                          <select
+                            value={order.shipment.stage}
+                            onChange={(e) => updateTrackingStage(order.orderId, e.target.value as TrackingStage)}
+                            className="mt-1 px-2 py-1 rounded-lg border border-stone-300 text-xs bg-white"
+                          >
+                            {['Booked', 'Picked Up', 'In Transit', 'Out for Delivery', 'Delivered', 'Failed', 'Returned'].map((s) => (
+                              <option key={s} value={s}>{s}</option>
+                            ))}
+                          </select>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedOrder(order)}
+                          className="px-3 py-1.5 rounded-lg bg-[#17233B] text-[#F3E5C8] text-xs font-semibold"
+                        >
+                          + Create Shipment / AWB
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-stone-100">
+                    {(['Confirmed', 'Packed', 'Dispatched', 'Delivered', 'Cancelled'] as OrderStatus[]).map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => updateOrderStatus(order.orderId, st)}
+                        className="px-2.5 py-1 rounded-lg border border-stone-200 hover:bg-stone-50 text-[11px] font-semibold text-stone-700 cursor-pointer"
+                      >
+                        Mark {st}
+                      </button>
+                    ))}
+                    {order.customer?.phone && (
+                      <a
+                        href={`https://wa.me/${order.customer.phone.replace(/\D/g, '')}?text=${encodeURIComponent(
+                          `Hi ${order.customer.fullName}, your NutyTales order #${order.orderId} is ${order.status || 'Confirmed'}${order.shipment ? ` (AWB: ${order.shipment.awb} via ${order.shipment.courier})` : ''}.`
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold ml-auto"
+                      >
+                        Notify on WhatsApp →
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {/* Courier Partners Tab */}
+        {tab === 'couriers' && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="bg-white rounded-2xl border border-stone-200 p-5 space-y-3">
+              <h2 className="font-serif text-lg font-bold text-[#17233B]">Active Courier Partners</h2>
+              <p className="text-xs text-stone-500">
+                Manual AWB entry is active. Automated booking requires Shiprocket/Delhivery API credentials in Cloudflare Secrets.
+              </p>
+              <div className="space-y-2">
+                {couriers.map((c) => (
+                  <div key={c.id} className="p-3 rounded-xl border border-stone-200 flex items-center justify-between text-xs">
+                    <div>
+                      <p className="font-semibold text-[#17233B]">{c.name}</p>
+                      <p className="text-stone-500">{c.service}</p>
+                    </div>
+                    <span className="text-[11px] font-mono text-stone-400">Manual / API Ready</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <form onSubmit={addCourier} className="bg-white rounded-2xl border border-stone-200 p-5 space-y-3">
+              <h2 className="font-serif text-lg font-bold text-[#17233B]">Add Courier Partner</h2>
+              <input
+                type="text"
+                placeholder="Courier Name (e.g. XpressBees)"
+                value={newCourierName}
+                onChange={(e) => setNewCourierName(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs"
+              />
+              <input
+                type="text"
+                placeholder="Service Type (e.g. Surface / Air)"
+                value={newCourierService}
+                onChange={(e) => setNewCourierService(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs"
+              />
+              <input
+                type="text"
+                placeholder="Tracking URL Template ({AWB})"
+                value={newCourierUrl}
+                onChange={(e) => setNewCourierUrl(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs"
+              />
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl bg-[#17233B] text-[#F3E5C8] text-xs font-semibold uppercase tracking-wider"
+              >
+                Save Courier Partner
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* Customers Tab */}
+        {tab === 'customers' && (
+          <div className="bg-white rounded-2xl border border-stone-200 overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-stone-50 border-b border-stone-200 text-stone-600 uppercase">
+                <tr>
+                  <th className="p-3">Customer</th>
+                  <th className="p-3">Contact</th>
+                  <th className="p-3">Address</th>
+                  <th className="p-3">Orders</th>
+                  <th className="p-3">Total Spent</th>
+                </tr>
+              </thead>
+              <tbody>
+                {customers.map((c, idx) => (
+                  <tr key={idx} className="border-b border-stone-100">
+                    <td className="p-3 font-semibold text-[#17233B]">{c.name}</td>
+                    <td className="p-3 text-stone-600">{c.phone}<br />{c.email}</td>
+                    <td className="p-3 text-stone-500">{c.address}</td>
+                    <td className="p-3 font-semibold">{c.orders}</td>
+                    <td className="p-3 font-bold text-[#17233B]">₹{c.spent.toLocaleString('en-IN')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Returns & RTO Tab */}
+        {tab === 'returns' && (
+          <div className="space-y-3">
+            {orders.map((o) => (
+              <div key={o.orderId} className="bg-white rounded-xl border border-stone-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div>
+                  <p className="font-bold text-[#17233B]">#{o.orderId} · {o.customer?.fullName}</p>
+                  <p className="text-stone-500">Status: {o.status || 'Pending'} · RTO: {o.rtoStatus || 'None'}</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {(['Return Requested', 'RTO Initiated', 'Refunded'] as const).map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => updateRtoStatus(o.orderId, r)}
+                      className="px-3 py-1.5 rounded-lg border border-stone-300 hover:bg-stone-50 font-semibold"
+                    >
+                      {r}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Audit Logs Tab */}
+        {tab === 'audit' && (
+          <div className="bg-white rounded-2xl border border-stone-200 p-4 space-y-2 text-xs">
+            {auditLogs.length === 0 ? (
+              <p className="text-stone-500">No admin actions logged yet.</p>
+            ) : (
+              auditLogs.map((log) => (
+                <div key={log.id} className="flex items-center justify-between border-b border-stone-100 pb-2">
+                  <span>
+                    <strong className="text-[#17233B]">{log.actor}</strong> — {log.action}{' '}
+                    {log.orderId ? `(#${log.orderId})` : ''}
+                  </span>
+                  <span className="text-stone-400">{new Date(log.at).toLocaleString('en-IN')}</span>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {/* Create Shipment Modal */}
+        {selectedOrder && (
+          <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl max-w-md w-full p-5 space-y-4">
+              <h3 className="font-serif text-lg font-bold text-[#17233B]">
+                Dispatch Order #{selectedOrder.orderId}
+              </h3>
+              <select
+                value={courierInput}
+                onChange={(e) => setCourierInput(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs"
+              >
+                {couriers.map((c) => (
+                  <option key={c.id} value={c.name}>{c.name}</option>
+                ))}
+              </select>
+              <input
+                type="text"
+                placeholder="Enter AWB / Tracking Number"
+                value={awbInput}
+                onChange={(e) => setAwbInput(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelectedOrder(null)}
+                  className="px-4 py-2 rounded-xl border border-stone-300 text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => assignShipment(selectedOrder.orderId)}
+                  className="px-4 py-2 rounded-xl bg-[#17233B] text-[#F3E5C8] text-xs font-semibold"
+                >
+                  Save Shipment
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </main>
+  )
+}

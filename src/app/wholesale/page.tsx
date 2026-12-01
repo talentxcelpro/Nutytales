@@ -97,6 +97,9 @@ export default function WholesaleCatalogPage() {
                   <span className="text-lg font-extrabold text-[#17233B]">
                     ₹{product.b2bPricePerKg.toLocaleString('en-IN')} / kg
                   </span>
+                  <span className="text-[11px] font-semibold text-stone-500 block">
+                    + 5% GST
+                  </span>
                 </div>
                 <span className="px-3 py-1.5 rounded-lg bg-[#17233B]/5 text-[#17233B] text-xs font-bold group-hover:bg-[#17233B] group-hover:text-white transition-colors">
                   5 kg – 100 kg+ →
