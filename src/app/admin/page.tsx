@@ -86,16 +86,61 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     if (!isAdmin) return
-    try {
-      const savedOrders = JSON.parse(localStorage.getItem('nt_order_history') || '[]')
-      setOrders(Array.isArray(savedOrders) ? savedOrders : [])
-      const savedCouriers = JSON.parse(localStorage.getItem('nt_admin_couriers') || 'null')
-      if (Array.isArray(savedCouriers) && savedCouriers.length > 0) setCouriers(savedCouriers)
-      const savedAudit = JSON.parse(localStorage.getItem('nt_admin_audit_logs') || '[]')
-      setAuditLogs(Array.isArray(savedAudit) ? savedAudit : [])
-    } catch {
-      // Ignore storage errors
+    const loadData = async () => {
+      try {
+        const localOrders = JSON.parse(localStorage.getItem('nt_order_history') || '[]')
+        const localList: AdminOrder[] = Array.isArray(localOrders) ? localOrders : []
+
+        let serverList: AdminOrder[] = []
+        try {
+          const res = await fetch('/api/admin/orders', { cache: 'no-store' })
+          if (res.ok) {
+            const data = await res.json()
+            const raw = Array.isArray(data) ? data : data?.orders || []
+            serverList = raw.map((o: any) => ({
+              orderId: o.orderId || o.order_id || o.id,
+              paymentId: o.paymentId || o.payment_id || o.razorpay_payment_id,
+              createdAt: o.createdAt || o.created_at || new Date().toISOString(),
+              total: Number(o.total || o.amount || 0),
+              subtotal: Number(o.subtotal || 0),
+              shipping: Number(o.shipping || 0),
+              paymentMethod: o.paymentMethod || o.payment_method || 'razorpay_online',
+              status: o.status || 'Pending',
+              customer: o.customer || {
+                fullName: o.customer_name || o.fullName || 'Customer',
+                phone: o.customer_phone || o.phone || '',
+                email: o.customer_email || o.email || '',
+                address: o.shipping_address || o.address || '',
+                city: o.city || '',
+                state: o.state || '',
+                pincode: o.pincode || '',
+              },
+              items: Array.isArray(o.items) ? o.items : [],
+              shipment: o.shipment,
+              rtoStatus: o.rtoStatus || 'None',
+            }))
+          }
+        } catch {
+          // Fallback to local orders if API is unavailable
+        }
+
+        const mergedMap = new Map<string, AdminOrder>()
+        ;[...serverList, ...localList].forEach((o) => {
+          if (o?.orderId && !mergedMap.has(o.orderId)) {
+            mergedMap.set(o.orderId, o)
+          }
+        })
+        setOrders(Array.from(mergedMap.values()))
+
+        const savedCouriers = JSON.parse(localStorage.getItem('nt_admin_couriers') || 'null')
+        if (Array.isArray(savedCouriers) && savedCouriers.length > 0) setCouriers(savedCouriers)
+        const savedAudit = JSON.parse(localStorage.getItem('nt_admin_audit_logs') || '[]')
+        setAuditLogs(Array.isArray(savedAudit) ? savedAudit : [])
+      } catch {
+        // Ignore storage errors
+      }
     }
+    loadData()
   }, [isAdmin])
 
   const logAction = (action: string, orderId?: string) => {
