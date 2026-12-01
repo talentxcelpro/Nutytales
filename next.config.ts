@@ -43,7 +43,7 @@ const nextConfig: NextConfig = {
   },
 
   // ── Server-side external packages ──────────────────────────────────────────
-  serverExternalPackages: ["@prisma/client", "bcryptjs"],
+  serverExternalPackages: ["@prisma/client", "bcryptjs", "sharp"],
 
   // ── Security & SEO HTTP headers ────────────────────────────────────────────
   async headers() {
