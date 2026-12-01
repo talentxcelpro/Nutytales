@@ -95,7 +95,7 @@ export async function POST(request: Request) {
         const { getSupabaseAdmin } = await import('@/lib/supabase')
         const supabase = getSupabaseAdmin()
         if (supabase && razorpayOrderId) {
-          // Record confirmed order fulfillment in Supabase
+          // Record confirmed order fulfillment in Supabase (leads + store_orders)
           await supabase.from('leads').insert({
             name: customerName,
             phone: customerContact,
@@ -113,6 +113,32 @@ export async function POST(request: Request) {
               method: payment?.method,
             },
           })
+
+          const { data: existingStoreOrder } = await supabase
+            .from('store_orders')
+            .select('id')
+            .eq('order_number', razorpayOrderId)
+            .maybeSingle()
+
+          if (!existingStoreOrder) {
+            await supabase.from('store_orders').insert({
+              order_number: razorpayOrderId,
+              customer_name: customerName,
+              customer_email: payment?.email || '',
+              customer_phone: customerContact,
+              total_amount: Math.round(amountPaise / 100),
+              currency: 'INR',
+              payment_method: 'razorpay_online',
+              payment_status: 'paid',
+              order_status: 'confirmed',
+              fulfillment_status: 'unfulfilled',
+            })
+          } else {
+            await supabase
+              .from('store_orders')
+              .update({ payment_status: 'paid' })
+              .eq('order_number', razorpayOrderId)
+          }
         }
       } catch (dbErr: any) {
         console.error('[Razorpay Webhook] Database update error:', dbErr?.message)

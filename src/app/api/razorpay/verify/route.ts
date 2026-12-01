@@ -96,6 +96,28 @@ export async function POST(request: Request) {
         if (insertResult.data?.[0]?.id) {
           orderId = String(insertResult.data[0].id)
         }
+
+        // Also persist into store_orders (idempotent by order_number = razorpay_order_id)
+        const { data: existingOrder } = await supabase
+          .from('store_orders')
+          .select('id')
+          .eq('order_number', razorpay_order_id)
+          .maybeSingle()
+
+        if (!existingOrder) {
+          await supabase.from('store_orders').insert({
+            order_number: razorpay_order_id,
+            customer_name: customer.fullName ?? customer.name ?? 'Customer',
+            customer_email: customer.email ?? '',
+            customer_phone: customer.phone ?? '',
+            total_amount: Number(orderData.total ?? 0),
+            currency: 'INR',
+            payment_method: 'razorpay_online',
+            payment_status: 'paid',
+            order_status: 'confirmed',
+            fulfillment_status: 'unfulfilled',
+          })
+        }
       }
     } catch (dbErr: any) {
       console.error('[Razorpay Verify] DB persist error (payment still verified):', dbErr?.message)
