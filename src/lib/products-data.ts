@@ -86,6 +86,87 @@ function buildVariants(pricePerKg: number, mrpMultiplier = 1.18): ProductVariant
 
 // ─── Product Catalog ────────────────────────────────────────────────────────────
 export const PRODUCTS: Product[] = [
+  {
+    id: 'nut-office-001',
+    name: 'Office Goers Daily Nutrition Pack (30 Days Monthly Pack)',
+    slug: 'office-goers-daily-nutrition-pack',
+    category: 'Daily Nutrition',
+    categorySlug: 'daily-nutrition',
+    origin: 'Kashmir & Mithila, India',
+    grade: '30 Daily Sachets · ₹65/Day',
+    shortDesc:
+      'Smart fuel for a productive day — 30 pre-portioned daily packs with Almonds (5 pcs), Cashews (5 pcs), Walnuts (5 pcs), Khajoor (1 pc), Anjeer (1 pc), Raisins (10 pcs) & Makhana (~10–12g).',
+    longDesc:
+      'Office Goers Daily Nutrition Pack (₹65/day · ₹1,950 for 30 Days). Each daily pack contains: Almonds (5 pcs), Cashews (5 pcs), Walnuts (5 pcs), Khajoor/Date (1 pc), Anjeer/Dried Fig (1 pc), Raisins (10 pcs), and Makhana (1 portion ≈10–12g). Supports Better Focus, Sustained Energy, Immunity Support, Stress Balance, and Overall Wellness. 100% Natural, No Added Sugar, No Preservatives. Central FSSAI Lic. #22724441000048.',
+    retailPrice: 1950,
+    b2bPricePerKg: 1450,
+    mrp: 2499,
+    variants: [
+      { sizeG: 900, label: '30 Days Monthly Pack (₹65/day)', retailPrice: 1950, mrp: 2499 },
+      { sizeG: 1800, label: '60 Days Value Pack', retailPrice: 3750, mrp: 4998 },
+    ],
+    b2bTiers: buildTiers(1450),
+    stockStatus: 'IN_STOCK',
+    image: '/images/office-goers-daily-nutrition-pack.jpg.png',
+    images: ['/images/office-goers-daily-nutrition-pack.jpg.png'],
+    video: '/videos/officegoes.mp4.mp4',
+    isFeatured: true,
+    shelfLifeMonths: 9,
+    storage: 'Store in a cool, dry place away from direct sunlight',
+    allergens: 'Tree Nuts (Almonds, Cashews, Walnuts)',
+    nutrition: {
+      servingSize: '1 Daily Pack (~45g)',
+      calories: 210,
+      protein: 6.2,
+      carbs: 18.5,
+      fat: 13.0,
+      fiber: 3.4,
+    },
+    tags: ['daily-nutrition', 'office', 'monthly-pack', 'no-added-sugar'],
+  },
+  {
+    id: 'nut-kids-001',
+    name: 'Kids Daily Nutrition Pack (30 Days Monthly Pack)',
+    slug: 'kids-daily-nutrition-pack',
+    category: 'Daily Nutrition',
+    categorySlug: 'daily-nutrition',
+    origin: 'Kashmir & Mithila, India',
+    grade: '30 Daily Sachets · + Free Collectible Magnet',
+    shortDesc:
+      '7 natural goodies for growing kids (Ages 5+ recommended for whole nuts) + FREE Collectible Fridge Magnet / Wooden Keychain inside (Collect all 6!). 30 pre-portioned daily packs with Almonds, Cashews, Walnuts, Khajoor, Anjeer, Raisins & Makhana.',
+    longDesc:
+      'Kids Daily Nutrition Pack (₹65/day · ₹1,950 for 30 Days) — recommended for ages 5+ (whole nuts). Includes a FREE Collectible Fridge Magnet / Mini Wooden Keychain inside every pack (Collect all 6 mountain & animal characters!). Each daily pack contains: Almonds (5 pcs), Cashews (5 pcs), Walnuts (5 pcs), Khajoor/Date (1 pc), Anjeer/Dried Fig (1 pc), Raisins (10 pcs), and Makhana (1 portion ≈10–12g). Supports Better Focus, Stronger Immunity, Healthy Growth, and Natural Energy. 100% Natural, No Added Sugar, Wholesome & Nutritious. Central FSSAI Lic. #22724441000048.',
+    retailPrice: 1950,
+    b2bPricePerKg: 1450,
+    mrp: 2499,
+    variants: [
+      { sizeG: 900, label: '30 Days Monthly Pack (₹65/day)', retailPrice: 1950, mrp: 2499 },
+      { sizeG: 1800, label: '60 Days Value Pack', retailPrice: 3750, mrp: 4998 },
+    ],
+    b2bTiers: buildTiers(1450),
+    stockStatus: 'IN_STOCK',
+    image: '/images/kids%20image.png',
+    images: [
+      '/images/kids%20image.png',
+      '/images/mamra-almonds-pouch-250g.webp',
+      '/images/walnuts-pouch-250g.webp',
+      '/images/makhana-pouch-250g.webp',
+    ],
+    video: '/videos/kids-promo.mp4.mp4',
+    isFeatured: true,
+    shelfLifeMonths: 9,
+    storage: 'Store in a cool, dry place away from direct sunlight',
+    allergens: 'Tree Nuts (Almonds, Cashews, Walnuts)',
+    nutrition: {
+      servingSize: '1 Daily Pack (~45g)',
+      calories: 210,
+      protein: 6.2,
+      carbs: 18.5,
+      fat: 13.0,
+      fiber: 3.4,
+    },
+    tags: ['daily-nutrition', 'kids', 'monthly-pack', 'no-added-sugar'],
+  },
   // ── ★ Spotlight Feature: NutyTales Premium Makhana (Special Launch Offer ₹899/kg) ──
   {
     id: 'mkh-001',
