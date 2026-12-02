@@ -197,10 +197,10 @@ export default function ShopCatalogClient({
   const displayedProducts = sortedProducts.slice(0, visibleCount)
 
   return (
-    <div className={`min-h-screen bg-[#FDFBF7] text-[#17233B] ${embedded ? 'pt-6 sm:pt-8' : 'pt-20 lg:pt-24'} pb-24`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+    <div className={`min-h-screen bg-[#FDFBF7] text-[#17233B] ${embedded ? 'pt-2 sm:pt-4' : 'pt-14 lg:pt-16'} pb-20`}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-2">
         {/* ── 1. Global Luxury Minimalist Header (Inline Controls) ── */}
-        <div className="flex items-center justify-end gap-4 pb-4 border-b border-[#EAE3D5]">
+        <div className="flex items-center justify-end gap-4 pb-2 border-b border-[#EAE3D5]">
           {/* Inline Controls: Search + Filter Trigger + Sort */}
           <div className="flex items-center gap-2.5 text-xs">
             {/* Search Input */}

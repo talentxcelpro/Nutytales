@@ -44,7 +44,7 @@ const SLIDES: SlideData[] = [
     primaryCtaHref: '/shop/office-goers-daily-nutrition-pack',
     secondaryCtaText: 'All Daily Packs',
     secondaryCtaHref: '/shop?category=daily-nutrition',
-    image: '/images/office-goers-daily-nutrition-pack.jpg.png',
+    image: '/images/office-goers-daily-nutrition-pack.webp',
     alt: 'Office Goers Daily Nutrition Pack (30 Days Monthly Pack)',
     bgGradient: 'from-[#FAF7F2] via-[#FDFBF7] to-[#F5ECE0]',
   },
@@ -64,7 +64,7 @@ const SLIDES: SlideData[] = [
     primaryCtaHref: '/shop/kids-daily-nutrition-pack',
     secondaryCtaText: 'All Daily Packs',
     secondaryCtaHref: '/shop?category=daily-nutrition',
-    image: '/images/kids%20image.png',
+    image: '/images/kids-daily-nutrition-pack.webp',
     alt: 'Kids Daily Nutrition Pack (30 Days Monthly Pack)',
     bgGradient: 'from-[#FDFBF7] via-[#FAF5EB] to-[#F5ECE0]',
   },
@@ -794,50 +794,14 @@ export default function HeroBannerSuite() {
           </Link>
         </div>
 
-        {/* Harvest & Packing Videos */}
-        <div className="mt-5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#704B32] mb-3">
-            From Our Orchards &amp; Packing House
-          </p>
-          <div className="flex overflow-x-auto pb-2 scrollbar-hide snap-x snap-mandatory gap-3 sm:grid sm:grid-cols-4">
-            <div className="snap-start flex-shrink-0 w-44 sm:w-auto rounded-xl overflow-hidden border border-stone-200/80 bg-black aspect-[9/16]">
-              <video
-                src={encodeURI('/videos/WhatsApp Video 2026-11-30 at 14.14.19.mp4')}
-                controls
-                playsInline
-                preload="metadata"
-                className="w-full h-full object-cover"
-              />
-            </div>
-            {[1, 2, 3, 4, 5, 6, 7].map((num) => (
-              <div
-                key={num}
-                className="snap-start flex-shrink-0 w-44 sm:w-auto rounded-xl overflow-hidden border border-stone-200/80 bg-black aspect-[9/16]"
-              >
-                <video
-                  src={encodeURI(`/videos/WhatsApp Video 2026-11-30 at 14.14.19 (${num}).mp4`)}
-                  controls
-                  playsInline
-                  preload="metadata"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            ))}
-          </div>
-        </div>
       </section>
 
       {/* ─── 8. Gifting & Wholesale ─── */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 border-t border-stone-100">
-        <div className="flex items-center justify-between pb-4">
-          <div>
-            <h2 className="font-serif text-lg sm:text-xl font-semibold text-[#17233B]">
-              Gifting &amp; Occasions
-            </h2>
-            <p className="text-xs text-stone-500 mt-0.5">
-              Curated hampers for corporate milestones, weddings, and family celebrations
-            </p>
-          </div>
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 border-t border-stone-100">
+        <div className="flex items-center justify-between pb-3">
+          <h2 className="font-serif text-base sm:text-lg font-semibold text-[#17233B]">
+            Gifting &amp; Occasions
+          </h2>
           <Link
             href="/gifting"
             className="text-xs font-semibold text-[#704B32] hover:text-[#17233B] uppercase tracking-wider"
@@ -846,118 +810,113 @@ export default function HeroBannerSuite() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Link
             href="/gifting"
-            className="p-5 rounded-2xl bg-[#FAF7F2] border border-stone-200/80 hover:border-[#C9A45C] transition-colors flex flex-col justify-between"
+            className="p-3.5 rounded-xl bg-[#FAF7F2] border border-stone-200/80 hover:border-[#C9A45C] transition-colors flex flex-col justify-between"
           >
             <div>
               <span className="text-[10px] font-semibold uppercase tracking-wider text-[#704B32]">
                 Corporate
               </span>
-              <h3 className="font-serif text-base font-semibold text-[#17233B] mt-1">
+              <h3 className="font-serif text-sm font-semibold text-[#17233B] mt-0.5">
                 Executive &amp; Festive Hampers
               </h3>
-              <p className="text-xs text-stone-600 mt-1">
-                Custom branding, GST invoicing, and pan-India multi-address dispatch.
+              <p className="text-[11px] text-stone-600 mt-0.5 line-clamp-1">
+                Custom branding, GST invoicing &amp; pan-India dispatch.
               </p>
             </div>
-            <span className="text-xs font-semibold text-[#17233B] mt-4 inline-block">
+            <span className="text-[11px] font-semibold text-[#17233B] mt-2 inline-block">
               View Corporate Gifting →
             </span>
           </Link>
 
           <Link
             href="/weddings"
-            className="p-5 rounded-2xl bg-[#FAF7F2] border border-stone-200/80 hover:border-[#C9A45C] transition-colors flex flex-col justify-between"
+            className="p-3.5 rounded-xl bg-[#FAF7F2] border border-stone-200/80 hover:border-[#C9A45C] transition-colors flex flex-col justify-between"
           >
             <div>
               <span className="text-[10px] font-semibold uppercase tracking-wider text-[#704B32]">
                 Weddings
               </span>
-              <h3 className="font-serif text-base font-semibold text-[#17233B] mt-1">
+              <h3 className="font-serif text-sm font-semibold text-[#17233B] mt-0.5">
                 Bespoke Trousseau &amp; Favors
               </h3>
-              <p className="text-xs text-stone-600 mt-1">
-                Handcrafted Kashmiri boxes filled with saffron, Mamra almonds, and figs.
+              <p className="text-[11px] text-stone-600 mt-0.5 line-clamp-1">
+                Handcrafted Kashmiri boxes with saffron, Mamra &amp; figs.
               </p>
             </div>
-            <span className="text-xs font-semibold text-[#17233B] mt-4 inline-block">
+            <span className="text-[11px] font-semibold text-[#17233B] mt-2 inline-block">
               View Wedding Collection →
             </span>
           </Link>
 
           <Link
             href="/wholesale"
-            className="p-5 rounded-2xl bg-[#FAF7F2] border border-stone-200/80 hover:border-[#C9A45C] transition-colors flex flex-col justify-between"
+            className="p-3.5 rounded-xl bg-[#FAF7F2] border border-stone-200/80 hover:border-[#C9A45C] transition-colors flex flex-col justify-between"
           >
             <div>
               <span className="text-[10px] font-semibold uppercase tracking-wider text-[#704B32]">
                 Wholesalers
               </span>
-              <h3 className="font-serif text-base font-semibold text-[#17233B] mt-1">
+              <h3 className="font-serif text-sm font-semibold text-[#17233B] mt-0.5">
                 Bulk Sacks &amp; White-Labelling
               </h3>
-              <p className="text-xs text-stone-600 mt-1">
-                5 kg to 100 kg+ origin-direct pricing with private-label packaging.
+              <p className="text-[11px] text-stone-600 mt-0.5 line-clamp-1">
+                5 kg to 100 kg+ origin-direct pricing &amp; private-label.
               </p>
             </div>
-            <span className="text-xs font-semibold text-[#17233B] mt-4 inline-block">
+            <span className="text-[11px] font-semibold text-[#17233B] mt-2 inline-block">
               Open Wholesale Catalog →
             </span>
           </Link>
         </div>
       </section>
 
-      {/* ─── 9. NutyTales Card (Clear Benefits Showcase) ─── */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-        <div className="rounded-2xl border border-[#C9A45C]/40 bg-[#0B3527] text-[#F6EFE2] p-5 sm:p-6 space-y-4">
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="w-11 h-11 rounded-xl overflow-hidden bg-white p-0.5 border border-[#D4AF37]/60 shrink-0">
+      {/* ─── 9. NutyTales Card (Compact Benefits Showcase) ─── */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+        <div className="rounded-2xl border border-[#C9A45C]/40 bg-[#0B3527] text-[#F6EFE2] p-4 space-y-3">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg overflow-hidden bg-white p-0.5 border border-[#D4AF37]/60 shrink-0">
                 <Image
                   src="/images/logo.jpg"
                   alt="NutyTales Logo"
-                  width={44}
-                  height={44}
+                  width={36}
+                  height={36}
                   className="object-contain w-full h-full"
                 />
               </div>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-serif text-lg sm:text-xl font-semibold text-[#F6EFE2]">
-                    NutyTales Card
-                  </h3>
-                  <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#D4AF37]/20 text-[#E6C770] font-semibold">
-                    ₹499 · Valid 4 Months
-                  </span>
-                </div>
-                <p className="text-xs text-[#EAE5D9] mt-0.5">
-                  Built for regular households — pays for itself on your very first order.
-                </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-serif text-base font-semibold text-[#F6EFE2]">
+                  NutyTales Card
+                </h3>
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#D4AF37]/20 text-[#E6C770] font-semibold">
+                  ₹499 · 4 Months
+                </span>
               </div>
             </div>
 
             <Link
               href="/shop"
-              className="px-4 py-2.5 rounded-xl bg-[#F5EFE2] hover:bg-white text-[#0B3527] text-xs font-bold uppercase tracking-wider shrink-0 transition-colors"
+              className="px-4 py-2 rounded-xl bg-[#F5EFE2] hover:bg-white text-[#0B3527] text-xs font-bold uppercase tracking-wider shrink-0 transition-colors"
             >
               Get NutyTales Card →
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-white/10 text-xs">
-            <div className="bg-white/5 rounded-xl p-3">
-              <p className="font-semibold text-[#E6C770]">10% OFF Every Order</p>
-              <p className="text-[#EAE5D9]/80 mt-0.5">Instant upfront discount on all orders for 4 months</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-white/10 text-xs">
+            <div className="bg-white/5 rounded-lg px-3 py-2">
+              <span className="font-semibold text-[#E6C770]">10% OFF Every Order</span>
+              <span className="text-[#EAE5D9]/80"> · For 4 months</span>
             </div>
-            <div className="bg-white/5 rounded-xl p-3">
-              <p className="font-semibold text-[#E6C770]">Free Shipping Above ₹999</p>
-              <p className="text-[#EAE5D9]/80 mt-0.5">Lower ₹999 threshold (vs ₹1,500+ for non-members)</p>
+            <div className="bg-white/5 rounded-lg px-3 py-2">
+              <span className="font-semibold text-[#E6C770]">Free Shipping ₹999+</span>
+              <span className="text-[#EAE5D9]/80"> · vs ₹1,500+</span>
             </div>
-            <div className="bg-white/5 rounded-xl p-3">
-              <p className="font-semibold text-[#E6C770]">₹250 Joining Bonus</p>
-              <p className="text-[#EAE5D9]/80 mt-0.5">Extra ₹250 off on Order 1 when cart is ₹2,200+</p>
+            <div className="bg-white/5 rounded-lg px-3 py-2">
+              <span className="font-semibold text-[#E6C770]">₹250 Joining Bonus</span>
+              <span className="text-[#EAE5D9]/80"> · On ₹2,200+</span>
             </div>
           </div>
         </div>

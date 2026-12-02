@@ -62,16 +62,21 @@ export default function CartDrawer() {
         const parsed: CartItem[] = JSON.parse(stored)
         let migrated = false
         const normalized = parsed.map((item) => {
-          if (item.image === '/images/kids%20image.webp' || item.image === '/images/kids%20image.jpg') {
+          if (
+            item.image === '/images/kids%20image.webp' ||
+            item.image === '/images/kids%20image.jpg' ||
+            item.image === '/images/kids%20image.png'
+          ) {
             migrated = true
-            return { ...item, image: '/images/kids%20image.png' }
+            return { ...item, image: '/images/kids-daily-nutrition-pack.webp' }
           }
           if (
             item.image === '/images/office-goers-daily-nutrition-pack.jpg.webp' ||
-            item.image === '/images/office-goers-daily-nutrition-pack.jpg'
+            item.image === '/images/office-goers-daily-nutrition-pack.jpg' ||
+            item.image === '/images/office-goers-daily-nutrition-pack.jpg.png'
           ) {
             migrated = true
-            return { ...item, image: '/images/office-goers-daily-nutrition-pack.jpg.png' }
+            return { ...item, image: '/images/office-goers-daily-nutrition-pack.webp' }
           }
           return item
         })

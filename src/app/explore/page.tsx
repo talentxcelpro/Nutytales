@@ -26,13 +26,13 @@ export default function ExplorePage() {
 
   return (
     <div className="min-h-screen bg-[#FDFBF7] text-[#17233B]">
-      <main className="pt-28 pb-24 space-y-16">
+      <main className="pt-18 pb-16 space-y-10">
         {/* ── 1. Editorial Header ── */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#17233B]/5 border border-[#17233B]/10 text-xs font-semibold uppercase tracking-widest text-[#704B32]">
             <span>🌐</span> Nuty Tales Discovery Engine
           </div>
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-stone-200 pb-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-stone-200 pb-5">
             <div className="space-y-2 max-w-3xl">
               <h1 className="font-serif text-4xl sm:text-6xl font-bold tracking-tight text-[#17233B]">
                 Explore Without Boundaries
