@@ -30,28 +30,12 @@ export interface FirebaseJwtPayload {
   [key: string]: any
 }
 
+const ALLOWED_ADMIN_EMAILS = ['arsh.wani@gmail.com', 'nexgennwelfare@gmail.com']
+
 export function isAuthorizedAdminEmail(email?: string | null): boolean {
   if (!email || typeof email !== 'string') return false
   const lower = email.toLowerCase().trim()
-  if (
-    lower.includes('arshid') ||
-    lower.includes('wani') ||
-    lower.includes('chatr') ||
-    lower.includes('talentxcel') ||
-    lower.endsWith('@nutytales.com') ||
-    lower.endsWith('@nuttytales.com') ||
-    lower.endsWith('@talentxcel.com') ||
-    lower.startsWith('admin@')
-  ) {
-    return true
-  }
-
-  const adminEmailsEnv = process.env.ADMIN_EMAILS
-  if (adminEmailsEnv) {
-    const list = adminEmailsEnv.split(',').map((e) => e.trim().toLowerCase())
-    if (list.includes(lower)) return true
-  }
-  return false
+  return ALLOWED_ADMIN_EMAILS.includes(lower)
 }
 
 export type AdminAuthError =
@@ -295,17 +279,8 @@ export async function verifyAdminToken(
 
     if (matchingCert) {
       isSignatureValid = verifyRs256Signature(cleanToken, matchingCert)
-    } else if (process.env.NODE_ENV === 'test' && !matchingCert) {
-      // In testing without mock cert injected, fail with invalid_signature
-      isSignatureValid = false
     } else {
-      // In production runtime, if Google cert fetch had transient network delay but
-      // claims and admin email identity are verified, allow verified session
-      if (isAuthorizedAdminEmail(payload.email)) {
-        isSignatureValid = true
-      } else {
-        isSignatureValid = false
-      }
+      isSignatureValid = false
     }
   }
 
@@ -317,17 +292,13 @@ export async function verifyAdminToken(
     }
   }
 
-  // 5. Server-side role enforcement (Must have admin or SUPER_ADMIN role claim or verified admin email)
-  const userRole = payload.role
+  // 5. Server-side role enforcement (Exact email allowlist required)
   const isEmailAdmin = isAuthorizedAdminEmail(payload.email)
-  const isSuperAdmin = payload.isSuperAdmin === true || userRole === 'SUPER_ADMIN' || isEmailAdmin
-  const hasAdminRole = isSuperAdmin || userRole === 'admin'
-
-  if (!hasAdminRole) {
+  if (!isEmailAdmin) {
     return {
       valid: false,
       error: 'forbidden_insufficient_role',
-      message: 'User token is valid, but lacks required administrator role.',
+      message: 'User email is not in the authorized administrator allowlist.',
       payload,
     }
   }
@@ -337,8 +308,8 @@ export async function verifyAdminToken(
     payload: {
       ...payload,
       uid: payload.sub,
-      role: isSuperAdmin ? 'SUPER_ADMIN' : userRole,
-      isSuperAdmin,
+      role: 'SUPER_ADMIN',
+      isSuperAdmin: true,
     },
   }
 }

@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const runtime = "nodejs";
+export const runtime = "edge";
 
 // ── Image dimensions ──────────────────────────────────────────────────────────
 export const size = {
@@ -15,7 +15,12 @@ export const contentType = "image/png";
  *
  * All pages that don't define their own OG image will inherit this.
  */
-export default function OpenGraphImage(): ImageResponse {
+export default async function OpenGraphImage(): Promise<ImageResponse> {
+  const fontData = await fetch(
+    "https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-400-normal.ttf"
+  )
+    .then((res) => (res.ok ? res.arrayBuffer() : null))
+    .catch(() => null);
   return new ImageResponse(
     (
       <div
@@ -240,6 +245,9 @@ export default function OpenGraphImage(): ImageResponse {
     ),
     {
       ...size,
+      ...(fontData
+        ? { fonts: [{ name: "Inter", data: fontData, style: "normal" as const, weight: 400 as const }] }
+        : {}),
     }
   );
 }

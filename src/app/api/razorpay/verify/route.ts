@@ -12,6 +12,7 @@
 import { NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { WhatsAppAutomationEngine } from '@/lib/whatsapp/automations'
+import { calculateAuthoritativeOrderTotal } from '@/lib/orders/pricing'
 
 const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET ?? ''
 
@@ -70,6 +71,59 @@ export async function POST(request: Request) {
       )
     }
 
+    // ── Authoritative Razorpay Payment Status, Currency & Amount Verification ──
+    let snapshotPayload: any = null
+    const razorpayKeyId = process.env.RAZORPAY_KEY_ID ?? ''
+    if (razorpayKeyId) {
+      const creds = Buffer.from(`${razorpayKeyId}:${RAZORPAY_KEY_SECRET}`).toString('base64')
+      const rzpRes = await fetch(
+        `https://api.razorpay.com/v1/payments/${encodeURIComponent(razorpay_payment_id)}`,
+        { headers: { Authorization: `Basic ${creds}` } }
+      )
+      if (!rzpRes.ok) {
+        return NextResponse.json(
+          { success: false, error: 'Unable to confirm payment status with Razorpay.' },
+          { status: 502 }
+        )
+      }
+      const rzpPayment = await rzpRes.json()
+
+      // Retrieve server-persisted pending-order snapshot (required; never trust browser-supplied totals)
+      try {
+        const { getSupabaseAdmin } = await import('@/lib/supabase')
+        const supabase = getSupabaseAdmin()
+        if (supabase) {
+          const { data: snapRow } = await supabase
+            .from('payment_idempotency')
+            .select('response_payload')
+            .eq('idempotency_key', `order_snapshot_${razorpay_order_id}`)
+            .maybeSingle()
+          snapshotPayload = snapRow?.response_payload ?? null
+        }
+      } catch {
+        snapshotPayload = null
+      }
+
+      if (!snapshotPayload || typeof snapshotPayload.expectedPaise !== 'number') {
+        return NextResponse.json(
+          { success: false, error: 'Order snapshot not found or expired.' },
+          { status: 400 }
+        )
+      }
+
+      if (
+        rzpPayment.status !== 'captured' ||
+        rzpPayment.currency !== (snapshotPayload.currency || 'INR') ||
+        rzpPayment.order_id !== razorpay_order_id ||
+        Number(rzpPayment.amount) !== Number(snapshotPayload.expectedPaise)
+      ) {
+        return NextResponse.json(
+          { success: false, error: 'Payment status, currency, or amount mismatch.' },
+          { status: 400 }
+        )
+      }
+    }
+
     // ── Signature verified — persist order ───────────────────────────────────
     let orderId: string | null = null
     try {
@@ -97,26 +151,27 @@ export async function POST(request: Request) {
           orderId = String(insertResult.data[0].id)
         }
 
-        // Also persist into store_orders (idempotent by order_number = razorpay_order_id)
-        const { data: existingOrder } = await supabase
-          .from('store_orders')
-          .select('id')
-          .eq('order_number', razorpay_order_id)
-          .maybeSingle()
+        // Atomic, idempotent persistence via PostgreSQL RPC (store_orders + store_order_items + order_audit_logs)
+        const { data: rpcOrderId, error: rpcError } = await supabase.rpc('persist_verified_store_order', {
+          p_order_number: razorpay_order_id,
+          p_customer_name: customer.fullName ?? customer.name ?? 'Customer',
+          p_customer_email: customer.email ?? '',
+          p_customer_phone: customer.phone ?? '',
+          p_shipping_address: customer.address ?? '',
+          p_city: customer.city ?? '',
+          p_state: customer.state ?? '',
+          p_pincode: customer.pincode ?? '',
+          p_total_amount: Number(snapshotPayload?.totalInr ?? 0),
+          p_currency: 'INR',
+          p_payment_method: 'razorpay_online',
+          p_razorpay_payment_id: razorpay_payment_id,
+          p_items: Array.isArray(snapshotPayload?.items) ? snapshotPayload.items : [],
+        })
 
-        if (!existingOrder) {
-          await supabase.from('store_orders').insert({
-            order_number: razorpay_order_id,
-            customer_name: customer.fullName ?? customer.name ?? 'Customer',
-            customer_email: customer.email ?? '',
-            customer_phone: customer.phone ?? '',
-            total_amount: Number(orderData.total ?? 0),
-            currency: 'INR',
-            payment_method: 'razorpay_online',
-            payment_status: 'paid',
-            order_status: 'confirmed',
-            fulfillment_status: 'unfulfilled',
-          })
+        if (rpcError) {
+          console.error('[Razorpay Verify] Atomic RPC persistence error:', rpcError.message)
+        } else if (rpcOrderId) {
+          orderId = String(rpcOrderId)
         }
       }
     } catch (dbErr: any) {

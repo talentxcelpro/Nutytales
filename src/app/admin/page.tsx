@@ -18,6 +18,7 @@ interface OrderItem {
 }
 
 interface AdminOrder {
+  id?: string
   orderId: string
   paymentId?: string
   createdAt: string
@@ -80,66 +81,88 @@ export default function AdminDashboardPage() {
   const [newCourierName, setNewCourierName] = useState('')
   const [newCourierService, setNewCourierService] = useState('')
   const [newCourierUrl, setNewCourierUrl] = useState('')
+  const [apiError, setApiError] = useState<string | null>(null)
 
   const userEmail = user?.email?.toLowerCase() ?? ''
   const isAdmin = ADMIN_EMAILS.includes(userEmail)
 
+  const mapApiStatusToUi = (raw?: string): OrderStatus => {
+    const s = (raw || '').toLowerCase()
+    if (s === 'confirmed') return 'Confirmed'
+    if (s === 'packed' || s === 'processing' || s === 'ready_to_ship') return 'Packed'
+    if (s === 'shipped') return 'Dispatched'
+    if (s === 'delivered') return 'Delivered'
+    if (s === 'cancelled') return 'Cancelled'
+    if (s === 'returned' || s === 'return_requested') return 'Returned'
+    return 'Pending'
+  }
+
+  const toApiOrderStatus = (status: OrderStatus): string => {
+    if (status === 'Dispatched') return 'shipped'
+    if (status === 'RTO') return 'returned'
+    return status.toLowerCase()
+  }
+
+  const loadData = async () => {
+    try {
+      const localOrders = JSON.parse(localStorage.getItem('nt_order_history') || '[]')
+      const localList: AdminOrder[] = Array.isArray(localOrders) ? localOrders : []
+
+      let serverList: AdminOrder[] = []
+      try {
+        const res = await fetch('/api/admin/orders', { cache: 'no-store' })
+        if (res.ok) {
+          const data = await res.json()
+          const raw = Array.isArray(data) ? data : data?.orders || []
+          serverList = raw.map((o: any) => ({
+            id: o.id,
+            orderId: o.order_number || o.orderId || o.order_id || o.id,
+            paymentId: o.paymentId || o.payment_id || o.razorpay_payment_id || (o.payment_status === 'paid' ? 'paid' : undefined),
+            createdAt: o.createdAt || o.created_at || new Date().toISOString(),
+            total: Number(o.total_amount ?? o.total ?? o.amount ?? 0),
+            subtotal: Number(o.subtotal || 0),
+            shipping: Number(o.shipping || 0),
+            paymentMethod: o.paymentMethod || o.payment_method || 'razorpay_online',
+            status: o.status || mapApiStatusToUi(o.order_status),
+            customer: o.customer || {
+              fullName: o.customer_name || o.fullName || 'Customer',
+              phone: o.customer_phone || o.phone || '',
+              email: o.customer_email || o.email || '',
+              address: o.shipping_address || o.address || '',
+              city: o.city || '',
+              state: o.state || '',
+              pincode: o.pincode || '',
+            },
+            items: Array.isArray(o.items) ? o.items : [],
+            shipment: o.shipment,
+            rtoStatus: o.rtoStatus || 'None',
+          }))
+        } else if (res.status === 401 || res.status === 403) {
+          setApiError('Admin API authorization failed (401/403). Verify your admin session token.')
+        }
+      } catch {
+        setApiError('Unable to reach /api/admin/orders. Showing local orders only.')
+      }
+
+      const mergedMap = new Map<string, AdminOrder>()
+      ;[...serverList, ...localList].forEach((o) => {
+        if (o?.orderId && !mergedMap.has(o.orderId)) {
+          mergedMap.set(o.orderId, o)
+        }
+      })
+      setOrders(Array.from(mergedMap.values()))
+
+      const savedCouriers = JSON.parse(localStorage.getItem('nt_admin_couriers') || 'null')
+      if (Array.isArray(savedCouriers) && savedCouriers.length > 0) setCouriers(savedCouriers)
+      const savedAudit = JSON.parse(localStorage.getItem('nt_admin_audit_logs') || '[]')
+      setAuditLogs(Array.isArray(savedAudit) ? savedAudit : [])
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
   useEffect(() => {
     if (!isAdmin) return
-    const loadData = async () => {
-      try {
-        const localOrders = JSON.parse(localStorage.getItem('nt_order_history') || '[]')
-        const localList: AdminOrder[] = Array.isArray(localOrders) ? localOrders : []
-
-        let serverList: AdminOrder[] = []
-        try {
-          const res = await fetch('/api/admin/orders', { cache: 'no-store' })
-          if (res.ok) {
-            const data = await res.json()
-            const raw = Array.isArray(data) ? data : data?.orders || []
-            serverList = raw.map((o: any) => ({
-              orderId: o.orderId || o.order_id || o.id,
-              paymentId: o.paymentId || o.payment_id || o.razorpay_payment_id,
-              createdAt: o.createdAt || o.created_at || new Date().toISOString(),
-              total: Number(o.total || o.amount || 0),
-              subtotal: Number(o.subtotal || 0),
-              shipping: Number(o.shipping || 0),
-              paymentMethod: o.paymentMethod || o.payment_method || 'razorpay_online',
-              status: o.status || 'Pending',
-              customer: o.customer || {
-                fullName: o.customer_name || o.fullName || 'Customer',
-                phone: o.customer_phone || o.phone || '',
-                email: o.customer_email || o.email || '',
-                address: o.shipping_address || o.address || '',
-                city: o.city || '',
-                state: o.state || '',
-                pincode: o.pincode || '',
-              },
-              items: Array.isArray(o.items) ? o.items : [],
-              shipment: o.shipment,
-              rtoStatus: o.rtoStatus || 'None',
-            }))
-          }
-        } catch {
-          // Fallback to local orders if API is unavailable
-        }
-
-        const mergedMap = new Map<string, AdminOrder>()
-        ;[...serverList, ...localList].forEach((o) => {
-          if (o?.orderId && !mergedMap.has(o.orderId)) {
-            mergedMap.set(o.orderId, o)
-          }
-        })
-        setOrders(Array.from(mergedMap.values()))
-
-        const savedCouriers = JSON.parse(localStorage.getItem('nt_admin_couriers') || 'null')
-        if (Array.isArray(savedCouriers) && savedCouriers.length > 0) setCouriers(savedCouriers)
-        const savedAudit = JSON.parse(localStorage.getItem('nt_admin_audit_logs') || '[]')
-        setAuditLogs(Array.isArray(savedAudit) ? savedAudit : [])
-      } catch {
-        // Ignore storage errors
-      }
-    }
     loadData()
   }, [isAdmin])
 
@@ -161,14 +184,35 @@ export default function AdminDashboardPage() {
     localStorage.setItem('nt_order_history', JSON.stringify(next))
   }
 
-  const updateOrderStatus = (orderId: string, status: OrderStatus) => {
+  const updateOrderStatus = async (orderId: string, status: OrderStatus) => {
+    setApiError(null)
+    const target = orders.find((o) => o.orderId === orderId)
+    const dbId = target?.id || orderId
     const next = orders.map((o) => (o.orderId === orderId ? { ...o, status } : o))
     persistOrders(next)
     logAction(`Order status changed to ${status}`, orderId)
+    try {
+      const res = await fetch(`/api/admin/orders/${encodeURIComponent(dbId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderStatus: toApiOrderStatus(status) }),
+      })
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}))
+        setApiError(errData?.error || `Failed to update order status (${res.status})`)
+      } else {
+        await loadData()
+      }
+    } catch {
+      setApiError('Network error while updating order status.')
+    }
   }
 
-  const assignShipment = (orderId: string) => {
+  const assignShipment = async (orderId: string) => {
     if (!awbInput.trim()) return
+    setApiError(null)
+    const target = orders.find((o) => o.orderId === orderId)
+    const dbId = target?.id || orderId
     const now = new Date().toISOString()
     const next = orders.map((o) =>
       o.orderId === orderId
@@ -187,6 +231,25 @@ export default function AdminDashboardPage() {
     )
     persistOrders(next)
     logAction(`Assigned ${courierInput} AWB ${awbInput.trim()}`, orderId)
+    try {
+      const res = await fetch(`/api/admin/orders/${encodeURIComponent(dbId)}/shipments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          courierName: courierInput,
+          trackingNumber: awbInput.trim(),
+          shippingMethod: 'express_air',
+        }),
+      })
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}))
+        setApiError(errData?.error || `Failed to create shipment (${res.status})`)
+      } else {
+        await loadData()
+      }
+    } catch {
+      setApiError('Network error while creating shipment.')
+    }
     setAwbInput('')
     setSelectedOrder(null)
   }
@@ -336,6 +399,20 @@ export default function AdminDashboardPage() {
             </Link>
           </div>
         </div>
+
+        {/* API Error Banner */}
+        {apiError && (
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 flex items-center justify-between gap-3">
+            <span>{apiError}</span>
+            <button
+              type="button"
+              onClick={() => setApiError(null)}
+              className="font-semibold underline shrink-0 cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
 
         {/* Sales KPIs */}
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">

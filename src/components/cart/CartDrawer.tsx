@@ -59,7 +59,26 @@ export default function CartDrawer() {
     try {
       const stored = localStorage.getItem('nt_cart')
       if (stored) {
-        setCart(JSON.parse(stored))
+        const parsed: CartItem[] = JSON.parse(stored)
+        let migrated = false
+        const normalized = parsed.map((item) => {
+          if (item.image === '/images/kids%20image.webp' || item.image === '/images/kids%20image.jpg') {
+            migrated = true
+            return { ...item, image: '/images/kids%20image.png' }
+          }
+          if (
+            item.image === '/images/office-goers-daily-nutrition-pack.jpg.webp' ||
+            item.image === '/images/office-goers-daily-nutrition-pack.jpg'
+          ) {
+            migrated = true
+            return { ...item, image: '/images/office-goers-daily-nutrition-pack.jpg.png' }
+          }
+          return item
+        })
+        if (migrated) {
+          localStorage.setItem('nt_cart', JSON.stringify(normalized))
+        }
+        setCart(normalized)
       } else {
         setCart([])
       }
