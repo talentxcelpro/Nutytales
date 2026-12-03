@@ -456,8 +456,9 @@ export function trackRevenueEvent(
 
   // 1. Google Analytics 4 dataLayer sync
   try {
-    if (window.dataLayer && Array.isArray(window.dataLayer)) {
-      window.dataLayer.push({
+    const dl = (window as unknown as { dataLayer?: unknown[] }).dataLayer
+    if (dl && Array.isArray(dl)) {
+      dl.push({
         event: fullEvent.type,
         vertical: fullEvent.vertical,
         value: fullEvent.valueINR,
