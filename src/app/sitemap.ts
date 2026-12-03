@@ -45,6 +45,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${APP_URL}/mandi-rates`, lastModified: now, changeFrequency: "daily", priority: 0.98 },
     { url: `${APP_URL}/recipes`, lastModified: now, changeFrequency: "daily", priority: 0.97 },
     { url: `${APP_URL}/saffron-purity-guide`, lastModified: now, changeFrequency: "daily", priority: 0.98 },
+    { url: `${APP_URL}/collections/kashmiri-mamra-almonds`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
+    { url: `${APP_URL}/collections/mithila-jumbo-makhana`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
+    { url: `${APP_URL}/collections/pampore-mongra-saffron`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
+    { url: `${APP_URL}/collections/kashmiri-kagzi-walnuts`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
+    { url: `${APP_URL}/collections/afghan-anjeer-figs`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
     { url: `${APP_URL}/verify`, lastModified: now, changeFrequency: "weekly", priority: 0.95 },
     { url: `${APP_URL}/vrat-fasting`, lastModified: now, changeFrequency: "weekly", priority: 0.97 },
     // Stays
