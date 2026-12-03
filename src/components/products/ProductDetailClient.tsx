@@ -9,6 +9,66 @@ import { WHATSAPP_NUMBERS, DEFAULT_CONTACT_PHONE, FSSAI_NUMBER } from '@/lib/con
 import ProductViewer3D, { ModelType } from '@/components/3d/ProductViewer3D'
 import { useMarketCurrency } from '@/hooks/useMarketCurrency'
 import { trackMetaEvent } from '@/lib/meta-pixel'
+import { trackMetaEvent as trackHighAovEvent } from '@/lib/analytics'
+import PanIndiaDeliveryWidget from '@/components/products/PanIndiaDeliveryWidget'
+import FrequentlyBoughtTogether, { FBTProduct } from '@/components/products/FrequentlyBoughtTogether'
+
+function getCompanionProduct(product: Product): FBTProduct {
+  const cat = (product.categorySlug || '').toLowerCase()
+  if (cat === 'daily-nutrition') {
+    const isKids = product.id === 'nt-kids-pack'
+    return isKids
+      ? {
+          id: 'mkh-001',
+          sku: 'MTH-MKH-500',
+          slug: 'makhana-grade-a-fox-nuts',
+          name: 'NutyTales Jumbo 6-Suta Makhana',
+          variantLabel: '500g Family Pack',
+          price: 879,
+          image: '/images/makhana-pouch-250g.webp',
+        }
+      : {
+          id: 'nt-kids-pack',
+          sku: 'NT-KIDS-30D',
+          slug: 'kids-daily-nutrition-pack',
+          name: 'Kids Daily Nutrition Pack',
+          variantLabel: '30 Days Supply',
+          price: 1950,
+          image: '/images/kids-daily-nutrition-pack.webp',
+        }
+  }
+  if (cat === 'almonds' || cat === 'walnuts') {
+    return {
+      id: 'mkh-001',
+      sku: 'MTH-MKH-500',
+      slug: 'makhana-grade-a-fox-nuts',
+      name: 'NutyTales Jumbo 6-Suta Makhana',
+      variantLabel: '500g Family Pack',
+      price: 879,
+      image: '/images/makhana-pouch-250g.webp',
+    }
+  }
+  if (cat === 'makhana' || cat === 'healthy-snacks') {
+    return {
+      id: 'alm-001',
+      sku: 'CAL-ALM-500',
+      slug: 'california-almonds-premium',
+      name: 'California Almonds Premium',
+      variantLabel: '500g Family Pack',
+      price: 650,
+      image: '/images/almonds-pouch-250g.webp',
+    }
+  }
+  return {
+    id: 'csw-001',
+    sku: 'GOA-CSW-500',
+    slug: 'w240-premium-cashews',
+    name: 'W240 Premium Cashews',
+    variantLabel: '500g Family Pack',
+    price: 754,
+    image: '/images/cashews-pouch-250g.webp',
+  }
+}
 
 interface ProductDetailClientProps {
   product: Product
@@ -17,7 +77,7 @@ interface ProductDetailClientProps {
 
 export default function ProductDetailClient({
   product,
-  initialVariantIndex = 0,
+  initialVariantIndex,
 }: ProductDetailClientProps) {
   const router = useRouter()
   const { formatPrice, country, countryConfig } = useMarketCurrency()
@@ -28,7 +88,12 @@ export default function ProductDetailClient({
     if (typeof initialVariantIndex === 'number' && initialVariantIndex >= 0 && initialVariantIndex < (product.variants?.length || 0)) {
       return initialVariantIndex
     }
-    return 0
+    const kgIdx =
+      product.variants?.findIndex(
+        (v) => v.sizeG === 1000 || v.label.toLowerCase().includes('1 kg')
+      ) ?? -1
+    if (kgIdx !== -1) return kgIdx
+    return product.variants?.length ? product.variants.length - 1 : 0
   })
 
   // Synchronize client-side URL variant query parameter
@@ -683,6 +748,53 @@ export default function ProductDetailClient({
                 Instant Buy Now →
               </button>
             </div>
+
+            {/* Pan-India Air Dispatch Countdown & Pincode ETA */}
+            <PanIndiaDeliveryWidget />
+
+            {/* 1-Click Frequently Bought Together */}
+            {mode === 'retail' && (
+              <FrequentlyBoughtTogether
+                primaryProduct={{
+                  id: product.id,
+                  sku: product.id.toUpperCase(),
+                  slug: product.slug,
+                  name: product.name,
+                  variantLabel: product.variants?.[selectedVariantIndex]?.label || 'Standard Pack',
+                  price: product.variants?.[selectedVariantIndex]?.retailPrice ?? product.retailPrice,
+                  image: product.image || '/images/almonds-pouch-250g.webp',
+                }}
+                companionProduct={getCompanionProduct(product)}
+                onAddBothToCart={(items) => {
+                  try {
+                    const existing = JSON.parse(localStorage.getItem('nt_cart') || '[]')
+                    items.forEach(({ product: p, finalPrice }) => {
+                      existing.push({
+                        productId: p.id,
+                        name: p.name,
+                        slug: p.slug,
+                        mode: 'retail',
+                        sizeLabel: p.variantLabel,
+                        unitPrice: finalPrice,
+                        quantity: 1,
+                        totalPrice: finalPrice,
+                        image: p.image,
+                      })
+                    })
+                    localStorage.setItem('nt_cart', JSON.stringify(existing))
+                    window.dispatchEvent(new Event('nt_cart_updated'))
+                    window.dispatchEvent(new Event('nt_open_cart'))
+                    const bundleTotal = items.reduce((sum, i) => sum + i.finalPrice, 0)
+                    trackHighAovEvent('AddToCart', {
+                      value: bundleTotal,
+                      currency: 'INR',
+                      content_ids: items.map((i) => i.product.id),
+                      is_high_aov_bundle: bundleTotal >= 1500,
+                    })
+                  } catch {}
+                }}
+              />
+            )}
 
             {/* Pincode Delivery Estimate */}
             <div className="rounded-2xl border border-stone-200/80 bg-[#FAF7F2] px-4 py-3 flex items-center justify-between gap-3 text-xs">

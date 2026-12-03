@@ -95,9 +95,9 @@ const SLIDES: SlideData[] = [
     highlight: 'Mithila Jumbo Makhana',
     description:
       '100% sun-popped 6 Suta whole lotus seeds from Mithila wetlands. Rich in plant protein, zero trans fat, and nitrogen-sealed for unmatched cloud crunch.',
-    priceText: '₹1,599 / kg',
-    originalPrice: '₹1,999',
-    discountBadge: 'Save 20%',
+    priceText: '₹1,699 / kg',
+    originalPrice: '₹2,199',
+    discountBadge: 'Save 23%',
     primaryCtaText: 'Instant Buy',
     primaryCtaAction: 'checkout',
     secondaryCtaText: 'View All Pack Sizes',
@@ -187,8 +187,8 @@ const SLIDES: SlideData[] = [
 const CATEGORY_TILES = [
   {
     title: 'Jumbo Makhana',
-    subtitle: '6 Suta · ₹899/kg',
-    tag: '★ 40% OFF',
+    subtitle: '6 Suta · ₹1,699/kg',
+    tag: '★ Save 23%',
     href: '/shop/makhana-grade-a-fox-nuts',
     image: '/images/makhana-pouch-250g.webp',
     bgColor: 'bg-[#FAF6EE] hover:bg-[#F5ECD8] border-amber-200/70',
@@ -365,11 +365,11 @@ export default function HeroBannerSuite() {
           <span className="text-[#C9A45C] shrink-0">✦</span>
           <span className="flex items-center gap-1.5 shrink-0">
             <span>Mithila Jumbo Makhana (6 Suta):</span>
-            <span className="text-[#C9A45C] font-bold">₹1,599 / kg</span>
+            <span className="text-[#C9A45C] font-bold">₹1,699 / kg</span>
           </span>
           <span className="text-[#C9A45C] shrink-0">✦</span>
           <span className="flex items-center gap-1.5 shrink-0">
-            <span className="text-emerald-400">✓</span> 100% Certified Single-Origin Kashmir &amp; Mithila Harvest · FSSAI Certified
+            <span className="text-emerald-400">✓</span> 100% Certified Single-Origin Harvests · FSSAI Certified
           </span>
           <span className="text-[#C9A45C] shrink-0">✦</span>
           <span className="flex items-center gap-1.5 shrink-0">

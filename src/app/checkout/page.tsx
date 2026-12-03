@@ -49,7 +49,7 @@ export default function CheckoutPage() {
   const [isB2B, setIsB2B] = useState(false)
   const [companyName, setCompanyName] = useState('')
   const [gstin, setGstin] = useState('')
-  const [paymentMethod, setPaymentMethod] = useState<'upi' | 'neft' | 'cod' | 'whatsapp'>('upi')
+  const [paymentMethod, setPaymentMethod] = useState<'upi' | 'cashfree' | 'neft' | 'cod' | 'whatsapp'>('upi')
   const [notes, setNotes] = useState('')
   const [hasAutoPopulated, setHasAutoPopulated] = useState(false)
   const [savedAddresses, setSavedAddresses] = useState<Array<{
@@ -293,6 +293,21 @@ export default function CheckoutPage() {
     })
   }
 
+  const loadCashfreeScript = (): Promise<boolean> => {
+    return new Promise((resolve) => {
+      if (typeof window !== 'undefined' && (window as any).Cashfree) {
+        resolve(true)
+        return
+      }
+      const script = document.createElement('script')
+      script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js'
+      script.async = true
+      script.onload = () => resolve(true)
+      script.onerror = () => resolve(false)
+      document.body.appendChild(script)
+    })
+  }
+
   const finalizeOrder = (confirmedOrderId: string, payId?: string) => {
     setPlacedOrderId(confirmedOrderId)
     if (payId) setPaymentId(payId)
@@ -406,6 +421,70 @@ export default function CheckoutPage() {
       }
     } catch {
       // fallback to generated ID
+    }
+
+    // ── Cashfree Gateway Handler (Sandbox / Production) ──
+    if (paymentMethod === 'cashfree') {
+      try {
+        const sdkLoaded = await loadCashfreeScript()
+        if (!sdkLoaded || !(window as any).Cashfree) {
+          setPaymentError('Unable to load Cashfree checkout SDK. Please try again.')
+          setIsSubmitting(false)
+          return
+        }
+
+        const createRes = await fetch('/api/cashfree/create-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            items: cart,
+            couponCode: appliedCoupon,
+            existingOrderNumber: confirmedOrderId,
+            customer: { fullName, phone, email, address, city, state, pincode, isB2B },
+          }),
+        })
+        const createData = await createRes.json()
+        if (!createRes.ok || !createData?.paymentSessionId) {
+          setPaymentError(createData?.error || 'Failed to initiate Cashfree payment.')
+          setIsSubmitting(false)
+          return
+        }
+
+        const cashfree = (window as any).Cashfree({
+          mode: createData.environment === 'production' ? 'production' : 'sandbox',
+        })
+
+        const result = await cashfree.checkout({
+          paymentSessionId: createData.paymentSessionId,
+          redirectTarget: '_modal',
+        })
+
+        if (result?.error) {
+          setPaymentError(result.error.message || 'Cashfree payment was cancelled or failed.')
+          setIsSubmitting(false)
+          return
+        }
+
+        // Verify payment server-side before confirming order
+        const verifyRes = await fetch('/api/cashfree/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cfOrderId: createData.cfOrderId }),
+        })
+        const verifyData = await verifyRes.json()
+        if (!verifyRes.ok || !verifyData?.success) {
+          setPaymentError(verifyData?.error || 'Payment verification failed. Please retry.')
+          setIsSubmitting(false)
+          return
+        }
+
+        finalizeOrder(verifyData.orderNumber || confirmedOrderId, verifyData.cfPaymentId)
+      } catch (err: any) {
+        setPaymentError(err?.message || 'Cashfree checkout error. Please try again.')
+      } finally {
+        setIsSubmitting(false)
+      }
+      return
     }
 
     // ── Razorpay Gateway Handler (UPI / Cards / Net Banking) ──
@@ -981,6 +1060,31 @@ export default function CheckoutPage() {
                       </span>
                       <span className="text-xs text-stone-600 block mt-0.5">
                         Pay securely with Google Pay, PhonePe, Paytm, or any Indian bank card.
+                      </span>
+                    </div>
+                  </label>
+
+                  {/* Cashfree */}
+                  <label
+                    className={`flex items-start gap-3.5 p-4 rounded-2xl border cursor-pointer transition-all ${
+                      paymentMethod === 'cashfree'
+                        ? 'border-[#176B68] bg-[#176B68]/5 ring-1 ring-[#176B68]'
+                        : 'border-[#17233B]/10 hover:border-[#17233B]/20'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="payment"
+                      checked={paymentMethod === 'cashfree'}
+                      onChange={() => setPaymentMethod('cashfree')}
+                      className="mt-1 text-[#176B68]"
+                    />
+                    <div>
+                      <span className="font-semibold text-sm text-[#17233B] block">
+                        Cashfree Payments (UPI / Cards / Net Banking)
+                      </span>
+                      <span className="text-xs text-stone-600 block mt-0.5">
+                        Pay securely via Cashfree Checkout (UPI, Cards, Wallets &amp; Net Banking).
                       </span>
                     </div>
                   </label>

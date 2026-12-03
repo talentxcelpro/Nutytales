@@ -181,12 +181,36 @@ export default function CartDrawer() {
     return acc + itemTotal
   }, 0)
   const discount = calculateDiscount(subtotal, appliedCoupon)
-  const freeShippingTarget = 999
+  const freeShippingTarget = 1500
+  const nutyCardTarget = 1999
   const freeShippingProgress = Math.min(100, Math.round((subtotal / freeShippingTarget) * 100))
+  const nutyCardProgress = Math.min(100, Math.round((subtotal / nutyCardTarget) * 100))
   const remainingForFreeShipping = Math.max(0, freeShippingTarget - subtotal)
+  const remainingForNutyCard = Math.max(0, nutyCardTarget - subtotal)
   const isFreeShip = remainingForFreeShipping === 0 || appliedCoupon === 'FREESHIP'
+  const isNutyCardUnlocked = subtotal >= nutyCardTarget
   const estimatedShipping = isFreeShip ? 0 : 99
   const finalTotal = Math.max(0, subtotal - discount + estimatedShipping)
+
+  const handleAddUpsellMakhana = () => {
+    const upsellItem: CartItem = {
+      productId: 'mkh-001',
+      name: 'NutyTales Premium Makhana (Jumbo 6 Suta Whole)',
+      slug: 'makhana-grade-a-fox-nuts',
+      mode: 'retail',
+      sizeLabel: '250g Trial Pack',
+      unitPrice: 449,
+      quantity: 1,
+      totalPrice: 449,
+      image: '/images/promo-makhana-899.webp',
+    }
+    const updated = [...cart, upsellItem]
+    setCart(updated)
+    try {
+      localStorage.setItem('nt_cart', JSON.stringify(updated))
+      window.dispatchEvent(new Event('nt_cart_updated'))
+    } catch {}
+  }
 
   const whatsappPhone = (WHATSAPP_NUMBERS.SUPPORT || DEFAULT_CONTACT_PHONE).replace(/\D/g, '')
   const whatsappSummary = cart
@@ -236,7 +260,50 @@ export default function CartDrawer() {
           </button>
         </div>
 
-        {/* Free Shipping Progress */}
+        {/* Two-Tier AOV Gamification Bar */}
+        <div className="px-5 py-3 bg-[#176B68]/10 border-b border-[#176B68]/15 space-y-2">
+          {remainingForFreeShipping > 0 ? (
+            <div className="space-y-1.5">
+              <p className="text-xs text-[#176B68] font-semibold flex items-center justify-between">
+                <span>Add {formatPrice(remainingForFreeShipping)} more for FREE Express Air Shipping!</span>
+                <span className="text-[10px]">{freeShippingProgress}%</span>
+              </p>
+              <div className="w-full bg-white rounded-full h-1.5 overflow-hidden">
+                <div
+                  className="bg-[#176B68] h-full rounded-full transition-all duration-300"
+                  style={{ width: `${freeShippingProgress}%` }}
+                />
+              </div>
+              {subtotal >= 900 && subtotal < 1500 && (
+                <button
+                  type="button"
+                  onClick={handleAddUpsellMakhana}
+                  className="mt-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#17233B] hover:bg-[#176B68] text-[#F3E5C8] text-[11px] font-bold transition-colors cursor-pointer"
+                >
+                  <span>+ Add 250g Jumbo Makhana — ₹449</span>
+                </button>
+              )}
+            </div>
+          ) : !isNutyCardUnlocked ? (
+            <div className="space-y-1.5">
+              <p className="text-xs text-emerald-800 font-bold flex items-center justify-between">
+                <span>✓ Free Air Shipping Unlocked! Add {formatPrice(remainingForNutyCard)} for a FREE NutyTales Card (Worth ₹499)</span>
+                <span className="text-[10px]">{nutyCardProgress}%</span>
+              </p>
+              <div className="w-full bg-white rounded-full h-1.5 overflow-hidden">
+                <div
+                  className="bg-[#B8934A] h-full rounded-full transition-all duration-300"
+                  style={{ width: `${nutyCardProgress}%` }}
+                />
+              </div>
+            </div>
+          ) : (
+            <p className="text-xs text-emerald-800 font-bold flex items-center gap-1.5">
+              <span>✨</span>
+              <span>Free Express Air Shipping + FREE NutyTales Card (Worth ₹499) Unlocked!</span>
+            </p>
+          )}
+        </div>
         <div className="px-5 py-3 bg-[#176B68]/10 border-b border-[#176B68]/15">
           {remainingForFreeShipping > 0 ? (
             <div className="space-y-1.5">

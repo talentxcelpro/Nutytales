@@ -92,6 +92,7 @@ export const PRODUCT_CATEGORIES: ProductCategory[] = [
   { name: 'Mixed Nuts', slug: 'mixed-nuts', icon: '🥗' },
   { name: 'Healthy Snacks', slug: 'healthy-snacks', icon: '🍿' },
   { name: 'Gift Packs', slug: 'gift-packs', icon: '🎁' },
+  { name: 'Daily Nutrition', slug: 'daily-nutrition', icon: '🥗' },
 ]
 
 // ─── Order & Quote Statuses ────────────────────────────────────────────────────

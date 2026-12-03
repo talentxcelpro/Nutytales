@@ -51,8 +51,8 @@ const COLLECTION: ProductSummary[] = [
     slug: 'makhana-grade-a-fox-nuts',
     category: 'Makhana',
     origin: 'Mithila, Bihar',
-    retailPrice: 2100,
-    wholesalePrice: 1850,
+    retailPrice: 1699,
+    wholesalePrice: 1150,
     image: '/images/makhana-pouch-250g.webp',
   },
   {

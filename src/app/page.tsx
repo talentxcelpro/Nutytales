@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { PRODUCTS, getCatalogSummary } from '@/lib/products-data'
 import ShopCatalogClient from '@/components/shop/ShopCatalogClient'
 import HeroBannerSuite from '@/components/home/HeroBannerSuite'
+import MonthlyHarvestBox from '@/components/shop/MonthlyHarvestBox'
 import { FSSAI_NUMBER } from '@/lib/constants'
 
 export const metadata: Metadata = {
@@ -126,6 +127,9 @@ export default function HomePage() {
 
       {/* ── Interactive Gourmet Hero Experience ── */}
       <HeroBannerSuite />
+
+      {/* ── Curate Your Monthly Harvest Box (Custom 3 or 4 Pack AOV Engine) ── */}
+      <MonthlyHarvestBox />
 
       {/* ── Main Catalog Experience directly on Index Page (Fully SSR prerendered with compact flight payload) ── */}
       <ShopCatalogClient products={PRODUCTS.map(getCatalogSummary)} embedded />

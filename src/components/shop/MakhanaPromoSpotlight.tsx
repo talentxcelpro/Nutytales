@@ -15,10 +15,10 @@ interface PackOption {
 }
 
 const PACK_OPTIONS: PackOption[] = [
-  { sizeG: 250, label: '250g Trial', price: 249, mrp: 399 },
-  { sizeG: 500, label: '500g Family', price: 479, mrp: 799 },
-  { sizeG: 1000, label: '1 kg Best Value', price: 899, mrp: 1499, badge: '★ Best Value' },
-  { sizeG: 2000, label: '2 kg Mega Saver', price: 1749, mrp: 2998, badge: 'Save ₹1,249' },
+  { sizeG: 250, label: '250g Trial', price: 449, mrp: 569 },
+  { sizeG: 500, label: '500g Family', price: 879, mrp: 1129 },
+  { sizeG: 1000, label: '1 kg Best Value', price: 1699, mrp: 2199, badge: '★ Best Value' },
+  { sizeG: 2000, label: '2 kg Mega Saver', price: 3199, mrp: 4398, badge: 'Save ₹1,199' },
 ]
 
 type MediaMode = 'video' | 'pouch' | 'poster' | 'bowl'

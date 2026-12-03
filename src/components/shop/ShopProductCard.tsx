@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { Product } from '@/lib/products-data'
 import { useMarketCurrency } from '@/hooks/useMarketCurrency'
 import TransparentProductImage, { getTransparentImageUrl } from '@/components/products/TransparentProductImage'
+import { trackMetaEvent } from '@/lib/analytics'
 
 interface ShopProductCardProps {
   product: Product
@@ -19,8 +20,13 @@ export default function ShopProductCard({
   priority = false,
 }: ShopProductCardProps) {
   const { formatPrice } = useMarketCurrency()
-  // Default to 1kg or highest variant if available, else first variant
-  const defaultIdx = product.variants.length > 2 ? 2 : 0
+  // Default to 1 kg variant if available, else largest available pack
+  const kgIdx =
+    product.variants?.findIndex(
+      (v) => v.sizeG === 1000 || v.label.toLowerCase().includes('1 kg')
+    ) ?? -1
+  const defaultIdx =
+    kgIdx !== -1 ? kgIdx : product.variants?.length ? product.variants.length - 1 : 0
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(defaultIdx)
   const [quantity, setQuantity] = useState(1)
   const [isAdded, setIsAdded] = useState(false)
@@ -57,6 +63,12 @@ export default function ShopProductCard({
       localStorage.setItem('nt_cart', JSON.stringify(existing))
       window.dispatchEvent(new Event('nt_cart_updated'))
       window.dispatchEvent(new Event('nt_open_cart'))
+      trackMetaEvent('AddToCart', {
+        value: totalPrice,
+        currency: 'INR',
+        content_ids: [product.id],
+        is_high_aov_bundle: totalPrice >= 1500,
+      })
 
       setIsAdded(true)
       setTimeout(() => setIsAdded(false), 2000)

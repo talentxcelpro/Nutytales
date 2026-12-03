@@ -1,5 +1,6 @@
 // ─── Nuty Tales — Razorpay Webhook Handler ──────────────────────────────────
 // POST /api/razorpay/webhook
+import { sendMetaCapiPurchase } from '@/lib/meta-capi'
 //
 // Receives asynchronous payment event notifications from Razorpay.
 // Verifies HMAC-SHA256 signature using RAZORPAY_WEBHOOK_SECRET against raw request body.
@@ -86,6 +87,11 @@ export async function POST(request: Request) {
       const payment = payload.payload?.payment?.entity
       const order = payload.payload?.order?.entity
       const razorpayOrderId = payment?.order_id || order?.id
+      const internalOrderId = payment?.notes?.internal_order_id || razorpayOrderId
+      if (internalOrderId) {
+        const amountInr = typeof payment?.amount === 'number' ? Math.round(payment.amount / 100) : 0
+        await sendMetaCapiPurchase({ orderId: internalOrderId, valueInr: amountInr })
+      }
       const razorpayPaymentId = payment?.id
       const amountPaise = payment?.amount || 0
       const customerContact = payment?.contact || ''
