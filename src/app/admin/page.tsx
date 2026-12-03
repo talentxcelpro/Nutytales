@@ -63,6 +63,7 @@ interface AuditEntry {
 }
 
 const DEFAULT_COURIERS: CourierPartner[] = [
+  { id: 'shadowfax', name: 'Shadowfax', service: 'Shadowfax 360 Express', trackingUrlTemplate: 'https://track.shadowfax.in/track?waybill={AWB}' },
   { id: 'delhivery', name: 'Delhivery Express', service: 'Air & Surface Pan-India', trackingUrlTemplate: 'https://www.delhivery.com/track/package/{AWB}' },
   { id: 'bluedart', name: 'BlueDart', service: 'Priority Air', trackingUrlTemplate: 'https://www.bluedart.com/tracking?trackFor=0&trackNo={AWB}' },
   { id: 'shiprocket', name: 'Shiprocket Aggregator', service: 'Multi-Courier', trackingUrlTemplate: 'https://shiprocket.co/tracking/{AWB}' },
@@ -77,7 +78,7 @@ export default function AdminDashboardPage() {
   const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([])
   const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null)
   const [awbInput, setAwbInput] = useState('')
-  const [courierInput, setCourierInput] = useState('Delhivery Express')
+  const [courierInput, setCourierInput] = useState('Shadowfax')
   const [newCourierName, setNewCourierName] = useState('')
   const [newCourierService, setNewCourierService] = useState('')
   const [newCourierUrl, setNewCourierUrl] = useState('')
