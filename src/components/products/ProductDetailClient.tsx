@@ -93,7 +93,7 @@ export default function ProductDetailClient({
         (v) => v.sizeG === 1000 || v.label.toLowerCase().includes('1 kg')
       ) ?? -1
     if (kgIdx !== -1) return kgIdx
-    return product.variants?.length ? product.variants.length - 1 : 0
+    return 0
   })
 
   // Synchronize client-side URL variant query parameter

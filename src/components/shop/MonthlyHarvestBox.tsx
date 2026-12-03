@@ -41,7 +41,7 @@ const DEFAULT_HARVEST_ITEMS: HarvestBoxItem[] = [
     name: 'Kashmiri Kagzi Walnuts',
     origin: 'Budgam, Kashmir',
     weightLabel: '500g',
-    retailPrice: 999,
+    retailPrice: 980,
     image: '/images/walnuts-pouch-250g.webp',
   },
   {
@@ -267,6 +267,7 @@ export default function MonthlyHarvestBox({
                     src={item.image}
                     alt={item.name}
                     fill
+                    sizes="(max-width: 768px) 50vw, 25vw"
                     className="object-cover"
                   />
                 </div>

@@ -20,13 +20,12 @@ export default function ShopProductCard({
   priority = false,
 }: ShopProductCardProps) {
   const { formatPrice } = useMarketCurrency()
-  // Default to 1 kg variant if available, else largest available pack
+  // Default to 1 kg variant if available, else first variant (e.g. 30 Days Pack)
   const kgIdx =
     product.variants?.findIndex(
       (v) => v.sizeG === 1000 || v.label.toLowerCase().includes('1 kg')
     ) ?? -1
-  const defaultIdx =
-    kgIdx !== -1 ? kgIdx : product.variants?.length ? product.variants.length - 1 : 0
+  const defaultIdx = kgIdx !== -1 ? kgIdx : 0
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(defaultIdx)
   const [quantity, setQuantity] = useState(1)
   const [isAdded, setIsAdded] = useState(false)
