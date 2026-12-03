@@ -27,7 +27,7 @@ export async function GET(request: Request) {
   let query = supabase
     .from('store_orders')
     .select(
-      'id, order_number, customer_name, customer_email, customer_phone, shipping_address, total_amount, currency, payment_method, payment_status, order_status, fulfillment_status, created_at',
+      'id, order_number, customer_name, customer_email, customer_phone, shipping_address, total_amount, currency, payment_method, payment_status, order_status, fulfillment_status, created_at, store_order_items(product_name, variant_label, quantity, unit_price, total_price)',
       { count: 'exact' }
     )
     .order('created_at', { ascending: false })

@@ -137,7 +137,17 @@ export default function AdminDashboardPage() {
                 pincode: sa.pincode || o.pincode || '',
               }
             })(),
-            items: Array.isArray(o.items) ? o.items : [],
+            items: Array.isArray(o.items)
+          ? o.items
+          : Array.isArray(o.store_order_items)
+          ? o.store_order_items.map((i: any) => ({
+              name: i.product_name,
+              sizeLabel: i.variant_label,
+              quantity: i.quantity,
+              unitPrice: i.unit_price,
+              totalPrice: i.total_price,
+            }))
+          : [],
             shipment: o.shipment,
             rtoStatus: o.rtoStatus || 'None',
           }))
