@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import CraftsShell from '@/components/crafts/CraftsShell'
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: true },
   metadataBase: new URL('https://nutytales.com/crafts'),
   title: {
     default: 'Nuty Tales Crafts — Crafted by Tradition. Chosen for a Lifetime.',

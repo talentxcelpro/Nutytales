@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import StaysShell from '@/components/stays/StaysShell'
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: true },
   metadataBase: new URL('https://nutytales.com'),
   title: {
     default: 'Nuty Tales Stays — Find Your Place to Stay. Make It Part of the Journey.',

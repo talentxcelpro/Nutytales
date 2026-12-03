@@ -125,6 +125,11 @@ export default function HomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
 
+      {/* ── Primary Homepage H1 for Category Authority ── */}
+      <h1 className="sr-only">
+        Single-Origin Kashmiri Dry Fruits, Mithila Makhana &amp; Pampore Saffron — Nuty Tales
+      </h1>
+
       {/* ── Interactive Gourmet Hero Experience ── */}
       <HeroBannerSuite />
 

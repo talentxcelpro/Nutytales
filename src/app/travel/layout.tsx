@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import TravelShell from '@/components/travel/TravelShell'
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: true },
   metadataBase: new URL('https://nutytales.com'),
   title: {
     default: 'Nuty Tales Travel — Travel India Beyond the Ordinary',
