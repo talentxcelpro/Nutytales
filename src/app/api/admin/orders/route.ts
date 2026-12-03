@@ -27,7 +27,7 @@ export async function GET(request: Request) {
   let query = supabase
     .from('store_orders')
     .select(
-      'id, order_number, customer_name, customer_email, customer_phone, shipping_address, total_amount, currency, payment_method, payment_status, order_status, fulfillment_status, created_at, store_order_items(product_name, variant_label, quantity, unit_price, total_price)',
+      'id, order_number, customer_name, customer_email, customer_phone, shipping_address, total_amount, currency, payment_method, payment_status, order_status, fulfillment_status, created_at',
       { count: 'exact' }
     )
     .order('created_at', { ascending: false })
@@ -45,6 +45,32 @@ export async function GET(request: Request) {
   if (error) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 })
   }
+
+  // Fetch order items separately (avoids PostgREST foreign-key join issues)
+  const orderIds = (orders || []).map((o: any) => o.id).filter(Boolean)
+  let itemsByOrderId: Record<string, any[]> = {}
+  if (orderIds.length > 0) {
+    const { data: itemsData } = await supabase
+      .from('store_order_items')
+      .select('order_id, product_name, variant_label, quantity, unit_price, total_price')
+      .in('order_id', orderIds)
+
+    for (const item of itemsData || []) {
+      if (!itemsByOrderId[item.order_id]) itemsByOrderId[item.order_id] = []
+      itemsByOrderId[item.order_id].push({
+        name: item.product_name,
+        sizeLabel: item.variant_label,
+        quantity: item.quantity,
+        unitPrice: item.unit_price,
+        totalPrice: item.total_price,
+      })
+    }
+  }
+
+  const ordersWithItems = (orders || []).map((o: any) => ({
+    ...o,
+    items: itemsByOrderId[o.id] || [],
+  }))
 
   // Real database metrics
   const { data: allStats } = await supabase
@@ -72,7 +98,7 @@ export async function GET(request: Request) {
 
   return NextResponse.json({
     success: true,
-    orders: orders || [],
+    orders: ordersWithItems,
     total: count || 0,
     page,
     pageSize,
