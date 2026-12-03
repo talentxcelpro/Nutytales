@@ -125,15 +125,18 @@ export default function AdminDashboardPage() {
             shipping: Number(o.shipping || 0),
             paymentMethod: o.paymentMethod || o.payment_method || 'razorpay_online',
             status: o.status || mapApiStatusToUi(o.order_status),
-            customer: o.customer || {
-              fullName: o.customer_name || o.fullName || 'Customer',
-              phone: o.customer_phone || o.phone || '',
-              email: o.customer_email || o.email || '',
-              address: o.shipping_address || o.address || '',
-              city: o.city || '',
-              state: o.state || '',
-              pincode: o.pincode || '',
-            },
+            customer: o.customer || (() => {
+              const sa = typeof o.shipping_address === 'object' && o.shipping_address !== null ? o.shipping_address : {}
+              return {
+                fullName: sa.fullName || o.customer_name || o.fullName || 'Customer',
+                phone: sa.phone || o.customer_phone || o.phone || '',
+                email: sa.email || o.customer_email || o.email || '',
+                address: sa.address || (typeof o.shipping_address === 'string' ? o.shipping_address : '') || o.address || '',
+                city: sa.city || o.city || '',
+                state: sa.state || o.state || '',
+                pincode: sa.pincode || o.pincode || '',
+              }
+            })(),
             items: Array.isArray(o.items) ? o.items : [],
             shipment: o.shipment,
             rtoStatus: o.rtoStatus || 'None',
