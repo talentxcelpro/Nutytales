@@ -52,14 +52,14 @@ export async function GET(request: Request) {
   if (orderIds.length > 0) {
     const { data: itemsData } = await supabase
       .from('store_order_items')
-      .select('order_id, product_name, variant_label, quantity, unit_price, total_price')
+      .select('order_id, product_name, product_variant, quantity, unit_price, total_price')
       .in('order_id', orderIds)
 
     for (const item of itemsData || []) {
       if (!itemsByOrderId[item.order_id]) itemsByOrderId[item.order_id] = []
       itemsByOrderId[item.order_id].push({
         name: item.product_name,
-        sizeLabel: item.variant_label,
+        sizeLabel: item.product_variant,
         quantity: item.quantity,
         unitPrice: item.unit_price,
         totalPrice: item.total_price,
