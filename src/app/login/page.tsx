@@ -46,10 +46,10 @@ function LoginForm() {
     setIsGoogleLoading(true)
     try {
       if (user) {
-        const token = await user.getIdToken(true)
+        const token = await user.getIdToken()
         const isHttps = window.location.protocol === 'https:'
         document.cookie = `nt_uid=${encodeURIComponent(token)}; path=/; max-age=2592000; SameSite=Lax${isHttps ? '; Secure' : ''}`
-        await fetch('/api/auth/sync-profile', {
+        void fetch('/api/auth/sync-profile', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

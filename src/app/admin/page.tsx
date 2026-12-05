@@ -77,6 +77,18 @@ export default function AdminDashboardPage() {
   const [couriers, setCouriers] = useState<CourierPartner[]>(DEFAULT_COURIERS)
   const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([])
   const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null)
+  const [printLabelOrder, setPrintLabelOrder] = useState<AdminOrder | null>(null)
+
+  const handlePrintLabel = (order: AdminOrder) => {
+    setPrintLabelOrder(order)
+    setTimeout(() => {
+      document.body.classList.add('printing-label')
+      window.print()
+      setTimeout(() => {
+        document.body.classList.remove('printing-label')
+      }, 300)
+    }, 50)
+  }
   const [awbInput, setAwbInput] = useState('')
   const [courierInput, setCourierInput] = useState('Shadowfax')
   const [newCourierName, setNewCourierName] = useState('')
@@ -381,7 +393,31 @@ export default function AdminDashboardPage() {
             </button>
           )}
         </div>
-      </main>
+        {/* Single-Order Printable Shipping Label (visible only during Print Label) */}
+      {printLabelOrder && (
+        <div id="printable-shipping-label" className="hidden print:block bg-white text-black p-5 border-2 border-black text-xs space-y-3">
+          <div className="flex items-center justify-between border-b border-black pb-2">
+            <div>
+              <p className="font-bold text-base">NUTY TALES FOODS &amp; CRAFTS</p>
+              <p className="text-[10px]">FSSAI Lic: 22724441000048 · Noida HQ (201304)</p>
+            </div>
+            <span className="font-mono font-bold text-xs border border-black px-2 py-0.5">
+              {printLabelOrder.paymentMethod === 'COD' ? 'COD' : 'PREPAID'}
+            </span>
+          </div>
+          <div className="space-y-1">
+            <p className="text-[10px] uppercase font-bold text-stone-600">Ship To:</p>
+            <p className="font-bold text-sm">{printLabelOrder.customer?.fullName}</p>
+            <p>{printLabelOrder.customer?.address || printLabelOrder.customer?.city || ''}</p>
+            <p className="font-mono">Ph: {printLabelOrder.customer?.phone}</p>
+          </div>
+          <div className="border-t border-black pt-2 flex items-center justify-between">
+            <span className="font-mono font-bold">#{printLabelOrder.orderId}</span>
+            <span className="font-bold">Total: ₹{printLabelOrder.total}</span>
+          </div>
+        </div>
+      )}
+    </main>
     )
   }
 
@@ -569,6 +605,13 @@ export default function AdminDashboardPage() {
                         rel="noopener noreferrer"
                         className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold ml-auto"
                       >
+                        <button
+                          type="button"
+                          onClick={() => handlePrintLabel(o)}
+                          className="px-3 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 text-[11px] font-semibold transition-colors cursor-pointer"
+                        >
+                          🖨️ Print Label
+                        </button>
                         Notify on WhatsApp →
                       </a>
                     )}
@@ -749,6 +792,30 @@ export default function AdminDashboardPage() {
           </div>
         )}
       </div>
+      {/* Single-Order Printable Shipping Label (visible only during Print Label) */}
+      {printLabelOrder && (
+        <div id="printable-shipping-label" className="hidden print:block bg-white text-black p-5 border-2 border-black text-xs space-y-3">
+          <div className="flex items-center justify-between border-b border-black pb-2">
+            <div>
+              <p className="font-bold text-base">NUTY TALES FOODS &amp; CRAFTS</p>
+              <p className="text-[10px]">FSSAI Lic: 22724441000048 · Noida HQ (201304)</p>
+            </div>
+            <span className="font-mono font-bold text-xs border border-black px-2 py-0.5">
+              {printLabelOrder.paymentMethod === 'COD' ? 'COD' : 'PREPAID'}
+            </span>
+          </div>
+          <div className="space-y-1">
+            <p className="text-[10px] uppercase font-bold text-stone-600">Ship To:</p>
+            <p className="font-bold text-sm">{printLabelOrder.customer?.fullName}</p>
+            <p>{printLabelOrder.customer?.address || printLabelOrder.customer?.city || ''}</p>
+            <p className="font-mono">Ph: {printLabelOrder.customer?.phone}</p>
+          </div>
+          <div className="border-t border-black pt-2 flex items-center justify-between">
+            <span className="font-mono font-bold">#{printLabelOrder.orderId}</span>
+            <span className="font-bold">Total: ₹{printLabelOrder.total}</span>
+          </div>
+        </div>
+      )}
     </main>
   )
 }
