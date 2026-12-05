@@ -607,7 +607,7 @@ export default function AdminDashboardPage() {
                       >
                         <button
                           type="button"
-                          onClick={() => handlePrintLabel(o)}
+                          onClick={() => handlePrintLabel(order)}
                           className="px-3 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 text-[11px] font-semibold transition-colors cursor-pointer"
                         >
                           🖨️ Print Label
