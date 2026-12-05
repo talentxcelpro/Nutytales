@@ -604,25 +604,37 @@ export default function AdminDashboardPage() {
                         Mark {st}
                       </button>
                     ))}
-                    {order.customer?.phone && (
-                      <a
-                        href={`https://wa.me/${order.customer.phone.replace(/\D/g, '')}?text=${encodeURIComponent(
-                          `Hi ${order.customer.fullName}, your NutyTales order #${order.orderId} is ${order.status || 'Confirmed'}${order.shipment ? ` (AWB: ${order.shipment.awb} via ${order.shipment.courier})` : ''}.`
-                        )}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold ml-auto"
+                    <div className="flex items-center gap-2 ml-auto">
+                      <button
+                        type="button"
+                        onClick={() => handlePrintLabel(order)}
+                        title="Print Shipping Label"
+                        aria-label="Print Shipping Label"
+                        className="p-2 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 transition-colors cursor-pointer"
                       >
-                        <button
-                          type="button"
-                          onClick={() => handlePrintLabel(order)}
-                          className="px-3 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 text-[11px] font-semibold transition-colors cursor-pointer"
+                        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="6 9 6 2 18 2 18 9" />
+                          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                          <rect x="6" y="14" width="12" height="8" />
+                        </svg>
+                      </button>
+                      {order.customer?.phone && (
+                        <a
+                          href={`https://wa.me/${order.customer.phone.replace(/\D/g, '')}?text=${encodeURIComponent(
+                            `Hi ${order.customer.fullName}, your NutyTales order #${order.orderId} is ${order.status || 'Confirmed'}${order.shipment ? ` (AWB: ${order.shipment.awb} via ${order.shipment.courier})` : ''}.`
+                          )}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Notify on WhatsApp"
+                          aria-label="Notify on WhatsApp"
+                          className="p-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition-colors"
                         >
-                          🖨️ Print Label
-                        </button>
-                        Notify on WhatsApp →
-                      </a>
-                    )}
+                          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                          </svg>
+                        </a>
+                      )}
+                    </div>
                   </div>
                 </div>
               ))
