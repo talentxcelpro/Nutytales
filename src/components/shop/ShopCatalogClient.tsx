@@ -205,8 +205,11 @@ export default function ShopCatalogClient({
           <div className="flex items-center gap-2.5 text-xs">
             {/* Search Input */}
             <div className="relative w-40 sm:w-56">
-              <span className="absolute inset-y-0 left-2.5 flex items-center text-[#9E9182] text-xs">
-                🔍
+              <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-[#8E8E93]">
+                <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
+                </svg>
               </span>
               <input
                 type="text"
