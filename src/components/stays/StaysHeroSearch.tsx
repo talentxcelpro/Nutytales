@@ -264,7 +264,7 @@ export default function StaysHeroSearch({
             className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#17233B] hover:bg-[#1E3048] text-white flex items-center justify-center transition-transform hover:scale-105 shadow-md flex-shrink-0"
             title="Search verified stays"
           >
-            <span className="text-sm">🔍</span>
+            <span className="text-sm"><svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></span>
           </button>
         </div>
       </form>

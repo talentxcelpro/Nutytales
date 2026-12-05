@@ -56,7 +56,7 @@ export default function ShopHomeHero() {
             {/* Product Search Input Bar */}
             <form onSubmit={handleSearch} className="max-w-xl mx-auto lg:mx-0">
               <div className="relative bg-white rounded-2xl border-2 border-stone-200 shadow-md focus-within:border-[#17233B] focus-within:ring-4 focus-within:ring-[#17233B]/5 transition-all p-1.5 flex items-center gap-2">
-                <span className="pl-3 text-stone-400 text-lg">🔍</span>
+                <span className="pl-3 text-stone-400 text-lg"><svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></span>
                 <input
                   type="text"
                   value={searchQuery}

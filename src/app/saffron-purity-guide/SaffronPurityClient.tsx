@@ -90,7 +90,7 @@ export default function SaffronPurityClient() {
                 : 'bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100'
             }`}
           >
-            <div className="text-lg mb-1">🔍</div>
+            <div className="text-lg mb-1"><svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></div>
             4. Trumpet Anatomy
           </button>
         </div>

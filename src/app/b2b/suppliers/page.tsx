@@ -74,7 +74,7 @@ export default function B2BSuppliersPage() {
             placeholder="Search vendors by name, category, city..."
             className="w-full pl-9 pr-3 py-2 rounded-xl border border-stone-300 bg-stone-50 outline-none focus:ring-2 focus:ring-[#176B68] focus:bg-white text-xs font-medium"
           />
-          <span className="absolute left-3 top-2 text-stone-400">🔍</span>
+          <span className="absolute left-3 top-2 text-stone-400"><svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></span>
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">

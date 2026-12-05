@@ -175,7 +175,7 @@ export default function Navbar() {
                 className="text-stone-700 hover:text-[#176B68] transition-colors flex items-center gap-1 font-bold"
                 title="Search Marketplace"
               >
-                <span>🔍</span>
+                <span><svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></span>
                 <span>Search</span>
               </Link>
 

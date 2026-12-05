@@ -310,7 +310,7 @@ export default function LiveStaysDiscovery() {
       {/* ── 3. Main Results Canvas (4-Column Luxury Grid or Full Map) ─────────── */}
       {filteredProperties.length === 0 ? (
         <div className="p-16 text-center bg-white rounded-3xl border border-stone-200 space-y-4 my-8">
-          <span className="text-4xl block">🔍</span>
+          <span className="text-4xl block"><svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></span>
           <h3 className="font-serif text-xl font-bold text-stone-900">
             No verified stays match your current filters
           </h3>

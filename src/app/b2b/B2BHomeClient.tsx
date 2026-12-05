@@ -465,7 +465,7 @@ export default function B2BHomeClient() {
             placeholder='Try: "Kashmiri walnuts, 10 MT to Nhava Sheva" or "California Almonds Sliced, 500 kg to Delhi NCR"'
             className="w-full px-4 py-2.5 pl-10 pr-9 rounded-xl border border-stone-300 text-xs sm:text-sm focus:ring-2 focus:ring-[#081830] focus:border-transparent outline-none bg-stone-50 text-stone-900 font-medium transition-all"
           />
-          <span className="absolute left-3 top-2.5 text-stone-400 text-sm">🔍</span>
+          <span className="absolute left-3 top-2.5 text-stone-400 text-sm"><svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></span>
           {naturalSearchQuery && (
             <button
               type="button"

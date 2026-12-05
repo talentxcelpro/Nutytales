@@ -69,6 +69,42 @@ export async function POST(request: Request) {
       )
     }
 
+    const supabase = getSupabaseAdmin()
+    if (!supabase) {
+      await failIdempotency(activeIdempotencyKey, 'Database unavailable')
+      return NextResponse.json(
+        { success: false, error: 'Database unavailable.' },
+        { status: 503 }
+      )
+    }
+
+    if (existingOrderNumber) {
+      const { data: existingOrder, error: orderLookupErr } = await supabase
+        .from('store_orders')
+        .select('id, payment_status')
+        .eq('order_number', existingOrderNumber)
+        .maybeSingle()
+
+      if (orderLookupErr) {
+        await failIdempotency(activeIdempotencyKey, orderLookupErr.message)
+        return NextResponse.json(
+          { success: false, error: 'Failed to verify existing order.' },
+          { status: 500 }
+        )
+      }
+
+      if (
+        existingOrder &&
+        (existingOrder.payment_status === 'paid' || existingOrder.payment_status === 'refunded')
+      ) {
+        await failIdempotency(activeIdempotencyKey, 'Order already paid or refunded')
+        return NextResponse.json(
+          { success: false, error: 'Order is already paid or refunded.' },
+          { status: 409 }
+        )
+      }
+    }
+
     const orderNumber =
       existingOrderNumber ||
       `NT-ORD-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`
@@ -111,24 +147,29 @@ export async function POST(request: Request) {
     })
 
     // Persist snapshot for server-side verification & webhook reconciliation
-    const supabase = getSupabaseAdmin()
-    if (supabase) {
-      await supabase.from('payment_idempotency').upsert(
-        {
-          idempotency_key: `order_snapshot_cf_${cfOrder.order_id}`,
-          state: 'COMPLETED',
-          response_payload: {
-            orderNumber,
-            cfOrderId: cfOrder.order_id,
-            amountInr,
-            currency,
-            pricingSnapshot,
-            customer: customer || {},
-            items,
-          },
-          expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+    const { error: snapErr } = await supabase.from('payment_idempotency').upsert(
+      {
+        key: `order_snapshot_cf_${cfOrder.order_id}`,
+        state: 'COMPLETED',
+        response_data: {
+          orderNumber,
+          cfOrderId: cfOrder.order_id,
+          amountInr,
+          currency,
+          pricingSnapshot,
+          customer: customer || {},
+          items: pricingSnapshot.normalizedItems,
         },
-        { onConflict: 'idempotency_key' }
+        expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      },
+      { onConflict: 'key' }
+    )
+
+    if (snapErr) {
+      await failIdempotency(activeIdempotencyKey, snapErr.message)
+      return NextResponse.json(
+        { success: false, error: 'Failed to persist order snapshot.' },
+        { status: 500 }
       )
     }
 

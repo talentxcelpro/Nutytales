@@ -89,7 +89,7 @@ export default function InstantSearchModal({
       <div className="bg-[#10192A] text-white rounded-3xl max-w-2xl w-full shadow-2xl border border-[#C9A45C]/40 overflow-hidden font-sans space-y-0">
         {/* Search Input Bar */}
         <div className="flex items-center gap-3 p-4 border-b border-white/10 bg-white/5">
-          <span className="text-[#C9A45C] text-lg font-bold">🔍</span>
+          <span className="text-[#C9A45C] text-lg font-bold"><svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></span>
           <input
             ref={inputRef}
             type="text"
@@ -205,7 +205,7 @@ export default function InstantSearchModal({
             })
           ) : (
             <div className="py-12 text-center text-stone-400 space-y-2">
-              <span className="text-2xl block">🔍</span>
+              <span className="text-2xl block"><svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></span>
               <p className="text-sm font-medium">No handcrafted garments match &quot;{query}&quot;</p>
               <p className="text-xs text-stone-500">Try searching for Kashmir, Gujarat, Banaras, Kutch, or Silk.</p>
             </div>

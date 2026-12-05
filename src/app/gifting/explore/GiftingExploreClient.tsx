@@ -346,7 +346,7 @@ export default function GiftingExploreClient() {
         <div className="lg:col-span-9 space-y-6">
           {filteredProducts.length === 0 ? (
             <div className="bg-white rounded-3xl p-12 text-center border border-stone-200 space-y-4">
-              <span className="text-4xl">🔍</span>
+              <span className="text-4xl"><svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></span>
               <h3 className="font-serif text-xl font-bold text-[#17233B]">
                 No gifts match your selected filters
               </h3>

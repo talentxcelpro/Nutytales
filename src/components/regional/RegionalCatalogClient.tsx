@@ -223,7 +223,7 @@ export default function RegionalCatalogClient({
       {/* Product Results Grid */}
       {filteredProducts.length === 0 ? (
         <div className="py-20 text-center space-y-3">
-          <p className="text-4xl">🔍</p>
+          <p className="text-4xl"><svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></p>
           <h3 className="font-serif text-xl font-bold text-white">No products found</h3>
           <p className="text-xs text-stone-400">
             Try adjusting your search query or switching categories.

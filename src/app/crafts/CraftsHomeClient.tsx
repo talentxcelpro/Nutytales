@@ -542,7 +542,7 @@ export default function CraftsHomeClient() {
                 placeholder="Search craft, fabric, style..."
                 className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-stone-300 focus:outline-none focus:ring-1 focus:ring-[#17233B]"
               />
-              <span className="absolute left-2.5 top-2 text-stone-400 text-xs">🔍</span>
+              <span className="absolute left-2.5 top-2 text-stone-400 text-xs"><svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></span>
               {searchQuery && (
                 <button
                   type="button"
@@ -939,7 +939,7 @@ export default function CraftsHomeClient() {
               </div>
             ) : (
               <div className="py-20 text-center bg-white rounded-2xl border border-stone-200 p-8 space-y-4 shadow-xs">
-                <span className="text-4xl block">🔍</span>
+                <span className="text-4xl block"><svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></span>
                 <h3 className="font-serif font-bold text-xl text-stone-900">
                   No garments match your selected filters
                 </h3>

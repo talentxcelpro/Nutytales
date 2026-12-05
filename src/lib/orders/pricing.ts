@@ -77,7 +77,7 @@ export function calculateAuthoritativeOrderTotal(
   }
 
   const discount = couponCode ? calculateDiscount(subtotal, couponCode) : 0
-  const shipping = subtotal >= 1500 ? 0 : 99
+  const shipping = calculateShipping(subtotal, couponCode)
   const totalInr = Math.max(1, subtotal - discount + shipping)
 
   return {
@@ -88,4 +88,13 @@ export function calculateAuthoritativeOrderTotal(
     totalPaise: Math.round(totalInr * 100),
     normalizedItems,
   }
+}
+
+export function calculateShipping(subtotal: number, couponCode?: string | null): number {
+  if (subtotal <= 0) return 0
+  if (subtotal > 999) return 0
+  if (couponCode && couponCode.toUpperCase().trim() === 'FREESHIP' && subtotal >= 499) {
+    return 0
+  }
+  return 99
 }

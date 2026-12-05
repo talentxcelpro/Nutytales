@@ -296,7 +296,7 @@ export default function MakhanaPromoSpotlight() {
                     onClick={() => setIsPosterModalOpen(true)}
                     className="absolute bottom-3 right-3 bg-[#17233B]/90 hover:bg-[#17233B] text-white backdrop-blur-md border border-white/20 px-2.5 py-1 rounded-full text-[10px] font-semibold flex items-center gap-1 shadow-xs transition-all cursor-pointer z-10"
                   >
-                    <span>🔍 Fullscreen Flyer</span>
+                    <span><svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg> Fullscreen Flyer</span>
                   </button>
                 </div>
               )}

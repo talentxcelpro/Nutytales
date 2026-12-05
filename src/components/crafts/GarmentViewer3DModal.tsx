@@ -116,7 +116,7 @@ export default function GarmentViewer3DModal({
                   onClick={() => setZoomLevel(zoomLevel === 1 ? 1.5 : 1)}
                   className="hover:text-[#C9A45C] px-1 font-bold"
                 >
-                  {zoomLevel === 1 ? '🔍 Zoom In' : '🔎 Reset'}
+                  {zoomLevel === 1 ? '<svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg> Zoom In' : '🔎 Reset'}
                 </button>
               </div>
 

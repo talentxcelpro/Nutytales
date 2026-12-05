@@ -92,13 +92,21 @@ export async function POST(request: Request) {
       )
     }
 
-    const { data: snapRow } = await supabase
+    const { data: snapRow, error: snapErr } = await supabase
       .from('payment_idempotency')
-      .select('response_payload')
-      .eq('idempotency_key', `order_snapshot_cf_${cfOrderId}`)
+      .select('response_data')
+      .eq('key', `order_snapshot_cf_${cfOrderId}`)
       .maybeSingle()
 
-    const snapshot = snapRow?.response_payload
+    if (snapErr) {
+      await failIdempotency(lockKey, snapErr.message)
+      return NextResponse.json(
+        { success: false, error: 'Failed to load order snapshot.' },
+        { status: 500 }
+      )
+    }
+
+    const snapshot = snapRow?.response_data
     if (!snapshot) {
       await failIdempotency(lockKey, 'Missing order snapshot')
       return NextResponse.json(
@@ -108,10 +116,16 @@ export async function POST(request: Request) {
     }
 
     const expectedAmount = Number(snapshot.amountInr)
-    const paidAmount = Number(cfOrder.order_amount)
+    const expectedCurrency = snapshot.currency || 'INR'
+    const paidOrderAmount = Number(cfOrder.order_amount)
+    const paidTxnAmount = Number(successfulPayment.payment_amount)
+    const paidTxnCurrency = successfulPayment.payment_currency || cfOrder.order_currency
+
     if (
-      Math.abs(expectedAmount - paidAmount) > 0.01 ||
-      cfOrder.order_currency !== (snapshot.currency || 'INR')
+      Math.abs(expectedAmount - paidOrderAmount) > 0.01 ||
+      Math.abs(expectedAmount - paidTxnAmount) > 0.01 ||
+      cfOrder.order_currency !== expectedCurrency ||
+      paidTxnCurrency !== expectedCurrency
     ) {
       await failIdempotency(lockKey, 'Amount or currency mismatch')
       return NextResponse.json(
@@ -123,78 +137,31 @@ export async function POST(request: Request) {
     const orderNumber: string = snapshot.orderNumber
     const customer = snapshot.customer || {}
     const items: any[] = snapshot.items || []
-    const pricing = snapshot.pricingSnapshot || {}
 
-    // 3. Single-order architecture: update existing store_orders or insert new
-    const { data: existingOrder } = await supabase
-      .from('store_orders')
-      .select('id, payment_status')
-      .eq('order_number', orderNumber)
-      .maybeSingle()
+    // 3. Atomic order + items + audit log persistence via PostgreSQL RPC
+    const { error: rpcErr } = await supabase.rpc('persist_verified_cashfree_order', {
+      p_order_number: orderNumber,
+      p_cf_order_id: cfOrderId,
+      p_cf_payment_id: cfPaymentId,
+      p_customer_name: customer.fullName || customer.name || 'Customer',
+      p_customer_email: customer.email || '',
+      p_customer_phone: customer.phone || '',
+      p_shipping_address: customer.address || '',
+      p_city: customer.city || '',
+      p_state: customer.state || '',
+      p_pincode: customer.pincode || '',
+      p_total_amount: expectedAmount,
+      p_currency: expectedCurrency,
+      p_items: items,
+      p_actor: 'cashfree_verify',
+    })
 
-    if (existingOrder) {
-      if (existingOrder.payment_status !== 'paid' && existingOrder.payment_status !== 'refunded') {
-        await supabase
-          .from('store_orders')
-          .update({
-            payment_method: 'cashfree',
-            payment_status: 'paid',
-            order_status: 'confirmed',
-            cashfree_order_id: cfOrderId,
-            cashfree_payment_id: cfPaymentId,
-            confirmed_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', existingOrder.id)
-      }
-    } else {
-      const { data: insertedOrder, error: insertErr } = await supabase
-        .from('store_orders')
-        .insert({
-          order_number: orderNumber,
-          customer_name: customer.fullName || customer.name || 'Customer',
-          customer_email: customer.email || '',
-          customer_phone: customer.phone || '',
-          shipping_address: customer,
-          subtotal: pricing.subtotalInr ?? expectedAmount,
-          discount_amount: pricing.discountInr ?? 0,
-          shipping_amount: pricing.shippingInr ?? 0,
-          tax_amount: 0,
-          total_amount: expectedAmount,
-          currency: snapshot.currency || 'INR',
-          payment_method: 'cashfree',
-          payment_status: 'paid',
-          order_status: 'confirmed',
-          fulfillment_status: 'unfulfilled',
-          cashfree_order_id: cfOrderId,
-          cashfree_payment_id: cfPaymentId,
-          confirmed_at: new Date().toISOString(),
-        })
-        .select('id')
-        .single()
-
-      if (insertErr) {
-        await failIdempotency(lockKey, insertErr.message)
-        return NextResponse.json(
-          { success: false, error: insertErr.message },
-          { status: 500 }
-        )
-      }
-
-      if (insertedOrder && items.length > 0) {
-        const orderItemsRows = items.map((item) => ({
-          order_id: insertedOrder.id,
-          product_id: item.productId || item.slug || 'unknown',
-          product_name: item.name || 'Product',
-          product_variant: item.sizeLabel || item.variant || '',
-          quantity: Number(item.quantity || 1),
-          unit_price: Number(item.unitPrice ?? item.price ?? 0),
-          total_price: Number(
-            item.totalPrice ?? (item.unitPrice ?? item.price ?? 0) * (item.quantity || 1)
-          ),
-        }))
-        await supabase.from('store_order_items').insert(orderItemsRows)
-      }
+    if (rpcErr) {
+      await failIdempotency(lockKey, rpcErr.message)
+      return NextResponse.json(
+        { success: false, error: rpcErr.message },
+        { status: 500 }
+      )
     }
 
     const result = {

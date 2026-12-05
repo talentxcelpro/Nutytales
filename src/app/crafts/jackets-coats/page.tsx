@@ -220,7 +220,7 @@ export default function JacketsCoatsPage() {
           </div>
         ) : (
           <div className="py-16 text-center bg-white rounded-3xl border border-stone-200 space-y-3">
-            <span className="text-3xl block">🔍</span>
+            <span className="text-3xl block"><svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></span>
             <h3 className="font-serif font-bold text-lg text-[#17233B]">No outerwear matched your filters</h3>
             <p className="text-xs text-stone-500">Try adjusting your filter selections.</p>
           </div>

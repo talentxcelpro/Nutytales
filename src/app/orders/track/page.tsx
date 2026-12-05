@@ -136,7 +136,7 @@ function OrderTrackContent() {
         {/* Search Order Bar */}
         <form onSubmit={handleSearchSubmit} className="max-w-xl mx-auto">
           <div className="flex items-center gap-2 bg-white p-2 rounded-2xl border-2 border-stone-200 shadow-sm focus-within:border-[#17233B] transition-colors">
-            <span className="pl-3 text-stone-400">🔍</span>
+            <span className="pl-3 text-stone-400"><svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></span>
             <input
               type="text"
               value={orderIdInput}

@@ -162,7 +162,7 @@ export default function GiftingMarketplaceShell({
                     className="absolute right-1 w-9 h-9 bg-[#C9A45C] hover:bg-[#b5924d] text-white rounded-full flex items-center justify-center transition-transform active:scale-95 shadow-sm"
                     aria-label="Submit search"
                   >
-                    🔍
+                    <svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
                   </button>
                 </div>
               </form>
@@ -290,7 +290,7 @@ export default function GiftingMarketplaceShell({
                 className="absolute right-2 text-stone-500 p-1"
                 aria-label="Search"
               >
-                🔍
+                <svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
               </button>
             </form>
           </div>
@@ -556,7 +556,7 @@ export default function GiftingMarketplaceShell({
           <span>Home</span>
         </Link>
         <Link href="/gifting/explore" className="flex flex-col items-center gap-0.5">
-          <span className="text-lg">🔍</span>
+          <span className="text-lg"><svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></span>
           <span>Explore</span>
         </Link>
         <button

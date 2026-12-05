@@ -229,6 +229,11 @@ export async function acquireIdempotencyLock(
     }
   }
 
+  // In production / Cloudflare Workers, fail closed rather than using local filesystem
+  if (process.env.NODE_ENV === 'production' && !process.env.VITEST) {
+    throw new Error('Idempotency database unavailable.')
+  }
+
   // 2. Local atomic file-backed fallback (for offline local development or unit testing)
   ensureDir()
   const filePath = getFilePath(key)

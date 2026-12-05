@@ -448,7 +448,7 @@ export default function TryWithSIModal({
                     onClick={() => setZoomLevel(!zoomLevel)}
                     className="bg-white/95 px-3 py-1.5 rounded-full border border-stone-200 text-xs font-semibold text-[#17233B] hover:bg-white shadow-sm transition-colors"
                   >
-                    {zoomLevel ? 'Fit' : '🔍 Zoom'}
+                    {zoomLevel ? 'Fit' : '<svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg> Zoom'}
                   </button>
                 </div>
               </div>

@@ -5,6 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { WHATSAPP_NUMBERS, DEFAULT_CONTACT_PHONE, FSSAI_NUMBER } from '@/lib/constants'
 import { calculateDiscount } from '@/lib/coupons'
+import { calculateShipping } from '@/lib/orders/pricing'
 import { useAuth } from '@/context/AuthContext'
 import { trackMetaEvent } from '@/lib/meta-pixel'
 
@@ -37,6 +38,8 @@ export default function CheckoutPage() {
   const [paymentId, setPaymentId] = useState<string | null>(null)
   const [paymentError, setPaymentError] = useState<string | null>(null)
   const hasFiredInitiateCheckout = useRef(false)
+  const hasVerifiedCashfreeReturn = useRef(false)
+  const cashfreeAttemptKeyRef = useRef<string | null>(null)
 
   // Form state
   const [fullName, setFullName] = useState('')
@@ -49,7 +52,10 @@ export default function CheckoutPage() {
   const [isB2B, setIsB2B] = useState(false)
   const [companyName, setCompanyName] = useState('')
   const [gstin, setGstin] = useState('')
-  const [paymentMethod, setPaymentMethod] = useState<'upi' | 'cashfree' | 'neft' | 'cod' | 'whatsapp'>('upi')
+  const isCashfreeDefault = process.env.NEXT_PUBLIC_DEFAULT_PAYMENT_GATEWAY === 'cashfree'
+  const [paymentMethod, setPaymentMethod] = useState<'upi' | 'cashfree' | 'neft' | 'cod' | 'whatsapp'>(
+    isCashfreeDefault ? 'cashfree' : 'upi'
+  )
   const [notes, setNotes] = useState('')
   const [hasAutoPopulated, setHasAutoPopulated] = useState(false)
   const [savedAddresses, setSavedAddresses] = useState<Array<{
@@ -119,6 +125,59 @@ export default function CheckoutPage() {
           if (retPayId) setPaymentId(retPayId)
           setSubmitted(true)
           setIsLoaded(true)
+          return
+        }
+
+        const cfOrderIdParam = urlParams.get('cf_order_id')
+        if (cfOrderIdParam && !hasVerifiedCashfreeReturn.current) {
+          hasVerifiedCashfreeReturn.current = true
+          setIsSubmitting(true)
+          fetch('/api/cashfree/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ cfOrderId: cfOrderIdParam }),
+          })
+            .then(async (res) => {
+              const data = await res.json()
+              if (res.ok && data?.success) {
+                const confirmedId = data.orderNumber || urlParams.get('order_number') || cfOrderIdParam
+                const payId = data.cfPaymentId
+                const rawPending = localStorage.getItem('nt_pending_order')
+                if (rawPending) {
+                  try {
+                    const pending = JSON.parse(rawPending)
+                    const completedRecord = {
+                      ...pending,
+                      orderId: confirmedId,
+                      paymentId: payId,
+                      paymentMethod: 'cashfree',
+                    }
+                    localStorage.setItem('nt_last_order', JSON.stringify(completedRecord))
+                    const history = JSON.parse(localStorage.getItem('nt_order_history') || '[]')
+                    history.unshift(completedRecord)
+                    localStorage.setItem('nt_order_history', JSON.stringify(history.slice(0, 20)))
+                    localStorage.removeItem('nt_pending_order')
+                  } catch {}
+                }
+                localStorage.removeItem('nt_cart')
+                window.dispatchEvent(new Event('nt_cart_updated'))
+                setPlacedOrderId(confirmedId)
+                if (payId) setPaymentId(payId)
+                setSubmitted(true)
+                window.history.replaceState({}, '', '/checkout')
+              } else {
+                setPaymentError(
+                  data?.error || 'Cashfree payment could not be verified. Please retry or contact support.'
+                )
+              }
+            })
+            .catch(() => {
+              setPaymentError('Unable to verify Cashfree payment. Please refresh or contact support.')
+            })
+            .finally(() => {
+              setIsSubmitting(false)
+              setIsLoaded(true)
+            })
           return
         }
       }
@@ -273,7 +332,7 @@ export default function CheckoutPage() {
     return acc + itemTotal
   }, 0)
   const discount = calculateDiscount(subtotal, appliedCoupon)
-  const shipping = subtotal > 999 || subtotal === 0 || appliedCoupon === 'FREESHIP' ? 0 : 99
+  const shipping = calculateShipping(subtotal, appliedCoupon)
   const estimatedTotal = Math.max(0, subtotal - discount + shipping)
 
   const whatsappPhone = (WHATSAPP_NUMBERS.SUPPORT || DEFAULT_CONTACT_PHONE).replace(/\D/g, '')
@@ -308,9 +367,12 @@ export default function CheckoutPage() {
     })
   }
 
-  const finalizeOrder = (confirmedOrderId: string, payId?: string) => {
+  const finalizeOrder = (confirmedOrderId: string, payId?: string, methodOverride?: string) => {
     setPlacedOrderId(confirmedOrderId)
     if (payId) setPaymentId(payId)
+
+    const resolvedMethod =
+      methodOverride || (payId ? 'razorpay_online' : paymentMethod)
 
     const fullOrderRecord = {
       orderId: confirmedOrderId,
@@ -331,7 +393,7 @@ export default function CheckoutPage() {
       subtotal,
       shipping,
       total: estimatedTotal,
-      paymentMethod: payId ? 'razorpay_online' : paymentMethod,
+      paymentMethod: resolvedMethod,
       createdAt: new Date().toISOString(),
       estimatedDelivery: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
     }
@@ -433,6 +495,10 @@ export default function CheckoutPage() {
           return
         }
 
+        if (!cashfreeAttemptKeyRef.current) {
+          cashfreeAttemptKeyRef.current = `cf_${confirmedOrderId}_${Date.now()}`
+        }
+
         const createRes = await fetch('/api/cashfree/create-order', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -440,6 +506,7 @@ export default function CheckoutPage() {
             items: cart,
             couponCode: appliedCoupon,
             existingOrderNumber: confirmedOrderId,
+            idempotencyKey: cashfreeAttemptKeyRef.current,
             customer: { fullName, phone, email, address, city, state, pincode, isB2B },
           }),
         })
@@ -478,7 +545,7 @@ export default function CheckoutPage() {
           return
         }
 
-        finalizeOrder(verifyData.orderNumber || confirmedOrderId, verifyData.cfPaymentId)
+        finalizeOrder(verifyData.orderNumber || confirmedOrderId, verifyData.cfPaymentId, 'cashfree')
       } catch (err: any) {
         setPaymentError(err?.message || 'Cashfree checkout error. Please try again.')
       } finally {
@@ -1244,9 +1311,15 @@ export default function CheckoutPage() {
                   className="w-full py-4 bg-[#176B68] hover:bg-[#125350] disabled:bg-stone-300 text-white font-bold rounded-2xl text-xs uppercase tracking-widest shadow-md transition-colors cursor-pointer"
                 >
                   {isSubmitting
-                    ? (paymentMethod === 'upi' ? 'Connecting to Razorpay...' : 'Processing Order...')
+                    ? paymentMethod === 'upi'
+                      ? 'Connecting to Razorpay...'
+                      : paymentMethod === 'cashfree'
+                      ? 'Connecting to Cashfree...'
+                      : 'Processing Order...'
                     : paymentMethod === 'upi'
                     ? `Pay via Razorpay (UPI / Cards) — ₹${estimatedTotal.toLocaleString('en-IN')}`
+                    : paymentMethod === 'cashfree'
+                    ? `Pay Securely via Cashfree — ₹${estimatedTotal.toLocaleString('en-IN')}`
                     : `Confirm Order — ₹${estimatedTotal.toLocaleString('en-IN')}`}
                 </button>
 

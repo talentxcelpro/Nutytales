@@ -240,7 +240,7 @@ export default function EnterpriseB2BShell({ children }: EnterpriseB2BShellProps
               placeholder="Search commodities, lots, vendors, quotes, POs..."
               className="w-full pl-9 pr-4 py-1.5 bg-[#12274A] hover:bg-[#16305A] focus:bg-[#16305A] border border-white/10 focus:border-white/30 rounded-lg text-xs text-white placeholder-stone-400 outline-none transition-all"
             />
-            <span className="absolute left-3 top-2 text-stone-400 text-xs">🔍</span>
+            <span className="absolute left-3 top-2 text-stone-400 text-xs"><svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></span>
           </form>
         </div>
 

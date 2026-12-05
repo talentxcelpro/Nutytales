@@ -419,7 +419,7 @@ export default function B2BProcurementDashboardPage() {
                 placeholder="Search vendors by name, category, city..."
                 className="w-full pl-9 pr-4 py-2 bg-white border border-stone-200 rounded-lg text-xs text-stone-800 placeholder-stone-400 outline-none focus:ring-1 focus:ring-[#081830]"
               />
-              <span className="absolute left-3 top-2.5 text-stone-400 text-xs">🔍</span>
+              <span className="absolute left-3 top-2.5 text-stone-400 text-xs"><svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></span>
             </div>
 
             {/* Filters */}

@@ -400,7 +400,7 @@ export default function ProductDetailClient({
             {/* Zoom hint badge */}
             <div className="absolute bottom-4 left-4 pointer-events-none opacity-80 group-hover:opacity-0 transition-opacity z-10">
               <span className="bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-full text-[10px] text-stone-700 font-medium border border-stone-200/60 shadow-xs">
-                🔍 Hover to zoom in HD
+                <svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg> Hover to zoom in HD
               </span>
             </div>
           </div>

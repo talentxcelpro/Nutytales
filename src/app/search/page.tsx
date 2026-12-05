@@ -106,7 +106,7 @@ function SearchContent() {
         {/* ── Search Header ── */}
         <div className="text-center max-w-3xl mx-auto space-y-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#17233B]/5 border border-[#17233B]/10 text-xs font-semibold tracking-wider uppercase text-[#17233B]">
-            <span>🔍</span> Nuty Tales Unified Commercial Search
+            <span><svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></span> Nuty Tales Unified Commercial Search
           </div>
           <h1 className="font-serif text-3xl sm:text-5xl font-bold tracking-tight text-[#17233B]">
             Search the Global Marketplace
@@ -119,7 +119,7 @@ function SearchContent() {
         {/* ── Main Search Input Bar ── */}
         <div className="max-w-4xl mx-auto space-y-3">
           <div className="relative flex items-center bg-white rounded-2xl border-2 border-stone-200 focus-within:border-[#17233B] shadow-md overflow-hidden transition">
-            <span className="pl-5 text-xl text-stone-400">🔍</span>
+            <span className="pl-5 text-xl text-stone-400"><svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></span>
             <input
               type="text"
               value={query}

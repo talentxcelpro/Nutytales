@@ -205,7 +205,7 @@ export default function CraftsShell({
                   className="w-full h-10 px-3.5 rounded-xl bg-stone-100 hover:bg-stone-200/80 border border-stone-200 text-stone-500 text-xs flex items-center justify-between transition-colors text-left"
                 >
                   <span className="flex items-center gap-2 truncate">
-                    <span className="text-stone-400">🔍</span>
+                    <span className="text-stone-400"><svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></span>
                     <span className="truncate">Search for handlooms, sarees, kurtas, crafts...</span>
                   </span>
                   <span className="text-[10px] bg-white px-1.5 py-0.5 rounded border border-stone-300 font-mono text-stone-400">
@@ -223,7 +223,7 @@ export default function CraftsShell({
                   className="md:hidden p-2 rounded-xl text-stone-600 hover:bg-stone-100 text-base"
                   aria-label="Search"
                 >
-                  🔍
+                  <svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
                 </button>
 
                 {/* Wishlist Button */}

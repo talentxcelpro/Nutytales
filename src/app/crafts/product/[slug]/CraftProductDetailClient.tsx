@@ -383,7 +383,7 @@ export default function CraftProductDetailClient() {
                     onClick={() => setLightboxOpen(true)}
                     className="px-3 py-1.5 rounded-xl bg-white/95 hover:bg-white text-[#17233B] text-xs font-bold uppercase tracking-wider backdrop-blur-md shadow-md flex items-center gap-1.5 transition-transform active:scale-95"
                   >
-                    <span>🔍</span>
+                    <span><svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></span>
                     <span>HD Zoom</span>
                   </button>
                   {product.is3DSupported && (
