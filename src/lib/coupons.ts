@@ -12,24 +12,34 @@ export interface Coupon {
 
 export const DYNAMIC_COUPONS: Coupon[] = [
   {
+    code: 'NUTY05',
+    title: '5% OFF B2C Welcome Perk',
+    description: 'Flat 5% off on all B2C retail harvest packs (not valid on wholesale)',
+    discountType: 'percentage',
+    discountValue: 5,
+    minOrderValue: 0,
+    badge: 'B2C WELCOME',
+    categoryScope: 'all',
+  },
+  {
     code: 'NUTY10',
-    title: '10% OFF Welcome Perk',
-    description: 'Flat 10% off on all harvest packs over ₹999 + Free 100g Kashmiri Walnut sample',
+    title: '10% OFF Orders ₹2,500+',
+    description: 'Flat 10% off on B2C retail orders above ₹2,500 (not valid on wholesale)',
     discountType: 'percentage',
     discountValue: 10,
-    minOrderValue: 999,
+    minOrderValue: 2500,
     badge: 'MOST POPULAR',
     categoryScope: 'all',
   },
   {
-    code: 'KASHMIR200',
-    title: '₹200 OFF Kashmir Reserve',
-    description: 'Instant ₹200 discount on authentic Mamra Badam, Akhrot & Saffron',
-    discountType: 'fixed',
-    discountValue: 200,
-    minOrderValue: 1499,
-    badge: 'VALLEY RESERVE',
-    categoryScope: 'kashmir',
+    code: 'NUTY15',
+    title: '15% OFF Orders ₹5,000+',
+    description: 'Flat 15% off on B2C retail orders above ₹5,000 (not valid on wholesale)',
+    discountType: 'percentage',
+    discountValue: 15,
+    minOrderValue: 5000,
+    badge: 'HIGH VALUE',
+    categoryScope: 'all',
   },
   {
     code: 'FREESHIP',
@@ -40,19 +50,14 @@ export const DYNAMIC_COUPONS: Coupon[] = [
     minOrderValue: 499,
     badge: 'ZERO FREIGHT',
   },
-  {
-    code: 'FESTIVE15',
-    title: '15% OFF Connoisseur Box',
-    description: 'Save 15% on cart values above ₹2,499 including luxury hampers',
-    discountType: 'percentage',
-    discountValue: 15,
-    minOrderValue: 2499,
-    badge: 'FESTIVE PERK',
-  },
 ]
 
-export function calculateDiscount(subtotal: number, couponCode: string | null): number {
-  if (!couponCode) return 0
+export function calculateDiscount(
+  subtotal: number,
+  couponCode: string | null,
+  isWholesale = false
+): number {
+  if (!couponCode || isWholesale) return 0
   const coupon = DYNAMIC_COUPONS.find((c) => c.code.toUpperCase() === couponCode.toUpperCase())
   if (!coupon) return 0
   if (subtotal < coupon.minOrderValue) return 0

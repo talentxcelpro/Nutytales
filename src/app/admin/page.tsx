@@ -402,7 +402,16 @@ export default function AdminDashboardPage() {
               <p className="text-[10px]">FSSAI Lic: 22724441000048 · Noida HQ (201304)</p>
             </div>
             <span className="font-mono font-bold text-xs border border-black px-2 py-0.5">
-              {printLabelOrder.paymentMethod === 'COD' ? 'COD' : 'PREPAID'}
+              {printLabelOrder.paymentMethod === 'COD'
+                ? 'COD'
+                : printLabelOrder.status === 'Paid' ||
+                    printLabelOrder.status === 'Confirmed' ||
+                    printLabelOrder.status === 'Packed' ||
+                    printLabelOrder.status === 'Dispatched' ||
+                    printLabelOrder.status === 'Delivered' ||
+                    Boolean(printLabelOrder.paymentId)
+                  ? 'PREPAID · PAID'
+                  : (printLabelOrder.status || 'PENDING').toUpperCase()}
             </span>
           </div>
           <div className="space-y-1">
@@ -801,7 +810,16 @@ export default function AdminDashboardPage() {
               <p className="text-[10px]">FSSAI Lic: 22724441000048 · Noida HQ (201304)</p>
             </div>
             <span className="font-mono font-bold text-xs border border-black px-2 py-0.5">
-              {printLabelOrder.paymentMethod === 'COD' ? 'COD' : 'PREPAID'}
+              {printLabelOrder.paymentMethod === 'COD'
+                ? 'COD'
+                : printLabelOrder.status === 'Paid' ||
+                    printLabelOrder.status === 'Confirmed' ||
+                    printLabelOrder.status === 'Packed' ||
+                    printLabelOrder.status === 'Dispatched' ||
+                    printLabelOrder.status === 'Delivered' ||
+                    Boolean(printLabelOrder.paymentId)
+                  ? 'PREPAID · PAID'
+                  : (printLabelOrder.status || 'PENDING').toUpperCase()}
             </span>
           </div>
           <div className="space-y-1">

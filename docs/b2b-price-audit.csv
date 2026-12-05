@@ -1,0 +1,53 @@
+ID,Name,Category,Origin,B2B_Base_Per_Kg,5_9kg,10_24kg,25_49kg,50_99kg,100kg_Plus
+nut-office-001,"Office Goers Daily Nutrition Pack (30 Days Monthly Pack)","Daily Nutrition","Kashmir & Mithila, India",1450,1624,1537,1450,1378,1305
+nut-kids-001,"Kids Daily Nutrition Pack (30 Days Monthly Pack)","Daily Nutrition","Kashmir & Mithila, India",1450,1624,1537,1450,1378,1305
+mkh-001,"NutyTales Premium Makhana (Jumbo 6 Suta Whole)","Makhana","Darbhanga & Mithila, Bihar, India",1150,1288,1219,1150,1093,1035
+alm-001,"California Almonds Premium","Almonds","California, USA",1120,1254,1187,1120,1064,1008
+alm-002,"Mamra Almonds (Kashmiri Badam)","Almonds","Kashmir, India",3600,4032,3816,3600,3420,3240
+alm-003,"Roasted Salted Almonds","Almonds","California, USA",1891,2118,2004,1891,1796,1702
+alm-004,"Kashmiri Kagzi Badam (Soft Shell)","Almonds","Kashmir Valley, India",980,1098,1039,980,931,882
+alm-005,"Gurbandi Badam (High-Oil Afghan Almonds)","Almonds","Gurband Valley, Afghanistan",1620,1814,1717,1620,1539,1458
+csw-001,"W240 Premium Cashews","Cashews","Goa & Kerala, India",1280,1434,1357,1280,1216,1152
+csw-002,"Cashew Pieces (W320 Splits)","Cashews","Kerala, India",1180,1322,1251,1180,1121,1062
+csw-003,"Roasted Cashews (Unsalted)","Cashews","Goa, India",2139,2396,2267,2139,2032,1925
+csw-004,"King Jumbo W180 Cashews (Royal Reserve)","Cashews","Goan Coastal Groves, India",1620,1814,1717,1620,1539,1458
+wln-001,"Kashmiri Kagzi Akhrot (Paper Shell)","Walnuts","Kashmir Valley, India",850,952,901,850,808,765
+wln-002,"Walnut Kernels (Halves & Pieces)","Walnuts","Kashmir, India",1720,1926,1823,1720,1634,1548
+pst-001,"Iranian Pistachios (Roasted & Salted)","Pistachios","Iran",2248,2518,2383,2248,2136,2023
+pst-002,"Raw Pistachios (Unsalted)","Pistachios","Afghanistan",2100,2352,2226,2100,1995,1890
+pst-003,"Green Peeled Pista Slivers (Peshawari Slivers)","Pistachios","Kashmir Valley (Peshawari Style)",3350,3752,3551,3350,3183,3015
+rsn-001,"Kishmish Green (Afghan Raisins)","Raisins","Afghanistan",490,549,519,490,466,441
+rsn-002,"Black Raisins (Munakka)","Raisins","Afghanistan & Kashmir",550,616,583,550,523,495
+rsn-003,"Jumbo Black Munakka (Seedless Antioxidant Raisins)","Raisins","Afghanistan & Nashik, India",820,918,869,820,779,738
+dat-001,"Medjool Dates Premium","Dates","Jordan / Israel",1050,1176,1113,1050,998,945
+dat-002,"Safawi Dates (Saudi)","Dates","Madinah, Saudi Arabia",820,918,869,820,779,738
+dat-003,"Royal Ajwa Dates (Madinah Al-Aliya)","Dates","Madinah Al-Munawwarah, Saudi Arabia",2150,2408,2279,2150,2043,1935
+anj-001,"Dried Anjeer (Turkish Figs)","Anjeer","Turkey",1450,1624,1537,1450,1378,1305
+anj-002,"Afghan Anjeer (Wild Figs)","Anjeer","Afghanistan",1720,1926,1823,1720,1634,1548
+anj-003,"Afghan Kandahari Mala Anjeer (String Wreath Figs)","Anjeer","Kandahar Mountains, Afghanistan",2150,2408,2279,2150,2043,1935
+apr-001,"Ladakh Halman Organic Wild Apricots (Khubani)","Apricots & Berries","Nubra Valley, Ladakh, India",1080,1210,1145,1080,1026,972
+mkh-002,"Makhana Grade B (Fox Nuts Economy)","Makhana","Sitamarhi, Bihar, India",1520,1702,1611,1520,1444,1368
+mkh-003,"Masala Makhana (Roasted)","Makhana","Bihar, India",3255,3646,3450,3255,3092,2930
+sed-001,"Chia Seeds Premium","Seeds","Mexico / South America",350,392,371,350,333,315
+sed-002,"Pumpkin Seeds (Roasted)","Seeds","India / China",1050,1176,1113,1050,998,945
+mxn-001,"Premium Mixed Nuts (7 Variety)","Mixed Nuts","Multi-origin",1700,1904,1802,1700,1615,1530
+mxn-002,"Dry Fruit & Nut Mix (Classic)","Mixed Nuts","Multi-origin",1280,1434,1357,1280,1216,1152
+snk-001,"Trail Mix (Fitness Blend)","Healthy Snacks","Multi-origin",850,952,901,850,808,765
+snk-002,"Roasted Mixed Seeds","Healthy Snacks","India",605,678,641,605,575,545
+gft-001,"Diwali Dry Fruit Gift Box (Premium)","Gift Packs","Multi-origin",3000,3360,3180,3000,2850,2700
+gft-002,"Dry Fruit Family Pack","Gift Packs","Multi-origin",1450,1624,1537,1450,1378,1305
+saf-001,"Pure Kashmiri Mongra Saffron","Saffron","Pampore, Kashmir, India",180000,201600,190800,180000,171000,162000
+saf-002,"Iranian Super Negin Saffron","Saffron","Khorasan, Iran",145000,162400,153700,145000,137750,130500
+hny-001,"Pure Kashmiri Acacia Honey","Honey","Kashmir Valley, India",1100,1232,1166,1100,1045,990
+hny-002,"Kashmiri Wild Forest Sidr Honey","Honey","Kashmir Foothills, India",2200,2464,2332,2200,2090,1980
+mkh-004,"Desi Ghee & Pink Salt Roasted Makhana","Makhana","Bihar & A2 Cow Ghee, India",3596,4028,3812,3596,3416,3236
+exo-001,"Afghan Hindu Kush Chilgoza (Pine Nuts In-Shell)","Pine Nuts & Exotic","Hindu Kush, Afghanistan",5100,5712,5406,5100,4845,4590
+rai-004,"Afghan Kandahari Abjosh Jumbo Golden Sultanas","Raisins","Kandahar, Afghanistan",820,918,869,820,779,738
+dat-004,"Royal Mabroom Dates (Madinah Al-Munawwarah)","Dates","Madinah, Saudi Arabia",1420,1590,1505,1420,1349,1278
+ber-001,"Iranian Ruby Wild Barberries (Pofaki Zereshk)","Berries & Superfoods","South Khorasan, Iran",1250,1400,1325,1250,1188,1125
+ber-002,"USA Whole Dried Cranberries (Tart-Sweet Grade A)","Berries & Superfoods","Wisconsin, USA",980,1098,1039,980,931,882
+ber-003,"USA Wild Dried Blueberries (Antioxidant Superfood)","Berries & Superfoods","Pacific Northwest, USA",1580,1770,1675,1580,1501,1422
+ber-004,"California Sun-Dried Pitted Prunes (Sweet D\","Berries & Superfoods","Sacramento Valley, California, USA",920,1030,975,920,874,828
+exo-002,"California Golden Pecan Halves (Raw Mammoth Halves)","Pine Nuts & Exotic","California, USA",2050,2296,2173,2050,1948,1845
+snk-004,"Malabar Black Pepper Roasted Cashews (Tellicherry Pepper)","Healthy Snacks","Malabar Coast, Kerala, India",2201,2465,2333,2201,2091,1981
+wal-003,"Kinnaur Wild Mountain Walnuts (High-Altitude Akhrot)","Walnuts","Kinnaur, Himachal Pradesh, India",1500,1680,1590,1500,1425,1350
