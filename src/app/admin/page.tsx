@@ -404,8 +404,7 @@ export default function AdminDashboardPage() {
             <span className="font-mono font-bold text-xs border border-black px-2 py-0.5">
               {printLabelOrder.paymentMethod === 'COD'
                 ? 'COD'
-                : printLabelOrder.status === 'Paid' ||
-                    printLabelOrder.status === 'Confirmed' ||
+                : printLabelOrder.status === 'Confirmed' ||
                     printLabelOrder.status === 'Packed' ||
                     printLabelOrder.status === 'Dispatched' ||
                     printLabelOrder.status === 'Delivered' ||
@@ -812,8 +811,7 @@ export default function AdminDashboardPage() {
             <span className="font-mono font-bold text-xs border border-black px-2 py-0.5">
               {printLabelOrder.paymentMethod === 'COD'
                 ? 'COD'
-                : printLabelOrder.status === 'Paid' ||
-                    printLabelOrder.status === 'Confirmed' ||
+                : printLabelOrder.status === 'Confirmed' ||
                     printLabelOrder.status === 'Packed' ||
                     printLabelOrder.status === 'Dispatched' ||
                     printLabelOrder.status === 'Delivered' ||
