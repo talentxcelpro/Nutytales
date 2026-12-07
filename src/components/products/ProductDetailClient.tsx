@@ -233,7 +233,7 @@ export default function ProductDetailClient({
       existing.push(item)
       localStorage.setItem('nt_cart', JSON.stringify(existing))
       window.dispatchEvent(new Event('nt_cart_updated'))
-      window.dispatchEvent(new Event('nt_open_cart'))
+      router.push('/checkout')
       trackMetaEvent('AddToCart', {
         content_ids: [product.id],
         content_name: product.name,
@@ -302,7 +302,7 @@ export default function ProductDetailClient({
       })
       localStorage.setItem('nt_cart', JSON.stringify(existing))
       window.dispatchEvent(new Event('nt_cart_updated'))
-      window.dispatchEvent(new Event('nt_open_cart'))
+      router.push('/checkout')
       trackMetaEvent('AddToCart', {
         content_ids: [product.id],
         content_name: product.name,

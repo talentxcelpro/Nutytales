@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation'
 import { WHATSAPP_NUMBERS, DEFAULT_CONTACT_PHONE } from '@/lib/constants'
 import { calculateDiscount, DYNAMIC_COUPONS } from '@/lib/coupons'
 import { useMarketCurrency } from '@/hooks/useMarketCurrency'
+import { consolidateCart } from '@/lib/cart-utils'
 
 export interface CartItem {
   productId: string
@@ -80,10 +81,11 @@ export default function CartDrawer() {
           }
           return item
         })
-        if (migrated) {
-          localStorage.setItem('nt_cart', JSON.stringify(normalized))
+        const consolidated = consolidateCart(normalized)
+        if (migrated || consolidated.length !== normalized.length) {
+          localStorage.setItem('nt_cart', JSON.stringify(consolidated))
         }
-        setCart(normalized)
+        setCart(consolidated)
       } else {
         setCart([])
       }
@@ -304,27 +306,6 @@ export default function CartDrawer() {
             </p>
           )}
         </div>
-        <div className="px-5 py-3 bg-[#176B68]/10 border-b border-[#176B68]/15">
-          {remainingForFreeShipping > 0 ? (
-            <div className="space-y-1.5">
-              <p className="text-xs text-[#176B68] font-semibold flex items-center justify-between">
-                <span>Add {formatPrice(remainingForFreeShipping)} more for Free Express Shipping!</span>
-                <span className="text-[10px]">{freeShippingProgress}%</span>
-              </p>
-              <div className="w-full bg-white rounded-full h-1.5 overflow-hidden">
-                <div
-                  className="bg-[#176B68] h-full rounded-full transition-all duration-300"
-                  style={{ width: `${freeShippingProgress}%` }}
-                />
-              </div>
-            </div>
-          ) : (
-            <p className="text-xs text-emerald-800 font-bold flex items-center gap-1.5">
-              <span>✨</span>
-              <span>Congratulations! You have unlocked Complimentary Express Delivery!</span>
-            </p>
-          )}
-        </div>
 
         {/* Items List */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
@@ -512,18 +493,8 @@ export default function CartDrawer() {
                 onClick={() => setIsOpen(false)}
                 className="w-full py-3.5 bg-[#17233B] hover:bg-[#176B68] text-white rounded-xl text-xs font-bold uppercase tracking-wider text-center block transition-all shadow-md active:scale-[0.98]"
               >
-                Proceed to Checkout →
+                Proceed to Pay →
               </Link>
-
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold uppercase tracking-wider text-center flex items-center justify-center gap-1.5 transition-colors"
-              >
-                <span>💬</span>
-                <span>Instant Order via WhatsApp</span>
-              </a>
 
               <Link
                 href="/cart"

@@ -18,11 +18,12 @@ export interface MetaPixelParams {
 
 export function trackMetaEvent(
   eventName: 'PageView' | 'ViewContent' | 'AddToCart' | 'InitiateCheckout' | 'Purchase',
-  params?: MetaPixelParams
+  params?: MetaPixelParams,
+  eventId?: string
 ) {
   if (typeof window === 'undefined' || typeof window.fbq !== 'function') return
   if (params) {
-    window.fbq('track', eventName, params)
+    window.fbq('track', eventName, params, eventId ? { eventID: eventId } : undefined)
   } else {
     window.fbq('track', eventName)
   }
