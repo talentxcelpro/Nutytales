@@ -92,7 +92,7 @@ export function calculateAuthoritativeOrderTotal(
 
 export function calculateShipping(subtotal: number, couponCode?: string | null): number {
   if (subtotal <= 0) return 0
-  if (subtotal > 999) return 0
+  if (subtotal >= 1500) return 0
   if (couponCode && couponCode.toUpperCase().trim() === 'FREESHIP' && subtotal >= 499) {
     return 0
   }

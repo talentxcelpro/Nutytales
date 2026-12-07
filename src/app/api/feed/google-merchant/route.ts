@@ -50,6 +50,8 @@ export async function GET() {
         const variantPrice = `${v.retailPrice.toFixed(2)} INR`
         const weightString = v.sizeG >= 1000 ? `${(v.sizeG / 1000).toFixed(1)} kg` : `${v.sizeG} g`
 
+        const variantShipping = v.retailPrice >= 1500 ? '0.00 INR' : '99.00 INR'
+
         foodItems.push(`    <item>
       <g:id>${variantId}</g:id>
       <g:item_group_id>NT-${product.id}</g:item_group_id>
@@ -68,7 +70,7 @@ export async function GET() {
       <g:shipping>
         <g:country>IN</g:country>
         <g:service>Express Surface / Air</g:service>
-        <g:price>0.00 INR</g:price>
+        <g:price>${variantShipping}</g:price>
       </g:shipping>
     </item>`)
       }
