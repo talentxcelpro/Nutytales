@@ -436,7 +436,7 @@ export default function CheckoutPage() {
         currency: 'INR',
         num_items: cart.reduce((acc, item) => acc + (item.quantity || 1), 0),
       },
-      finalOrderId ? `order_${finalOrderId}` : undefined
+      placedOrderId ? `order_${placedOrderId}` : undefined
     )
     localStorage.removeItem('nt_cart')
     window.dispatchEvent(new Event('nt_cart_updated'))
