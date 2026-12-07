@@ -199,7 +199,7 @@ export default function MonthlyHarvestBox({
           <span className="text-xs font-semibold uppercase tracking-wider text-amber-700">
             Custom Family Assortment • Save up to 28%
           </span>
-          <h2 className="text-2xl md:text-3xl font-bold text-stone-900 mt-1">
+          <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#17233B] mt-1">
             Curate Your Monthly Harvest Box
           </h2>
           <p className="text-sm text-stone-600 mt-1">

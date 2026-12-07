@@ -414,7 +414,7 @@ export default function HeroBannerSuite() {
                 <p className="text-[9px] sm:text-[11px] uppercase tracking-[0.15em] text-[#8B6D3B] font-bold line-clamp-1">
                   {slide.title}
                 </p>
-                <h2 className="font-serif text-base sm:text-2xl lg:text-[28px] font-bold text-[#17233B] tracking-tight leading-tight line-clamp-1">
+                <h2 className="font-serif text-base sm:text-xl lg:text-2xl font-bold text-[#17233B] tracking-tight leading-tight line-clamp-1">
                   {slide.highlight}
                 </h2>
               </div>
