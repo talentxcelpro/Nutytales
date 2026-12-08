@@ -47,6 +47,13 @@ function wrapHtml(title: string, bodyHtml: string): string {
             </td>
           </tr>
           <tr>
+            <td style="background-color:#0F1828;padding:8px 16px;text-align:center;font-size:11px;color:#FAF6EE;border-top:1px solid #233354;">
+              <span style="color:#C9A45C;font-weight:700;">Free Air Shipping ₹1,500+</span> &nbsp;✦&nbsp;
+              <span>Mithila Jumbo Makhana: <strong style="color:#C9A45C;">₹1,699/kg</strong></span> &nbsp;✦&nbsp;
+              <span>✓ 100% Certified Single-Origin Harvests</span>
+            </td>
+          </tr>
+          <tr>
             <td style="padding:24px;font-size:14px;line-height:1.6;color:#292524;">
               ${bodyHtml}
             </td>
