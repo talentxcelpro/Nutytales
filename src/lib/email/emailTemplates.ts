@@ -30,9 +30,18 @@ function wrapHtml(title: string, bodyHtml: string): string {
       <td align="center">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background-color:#FFFFFF;border:1px solid #EAE3D5;border-radius:12px;overflow:hidden;">
           <tr>
-            <td style="background-color:#17233B;padding:20px 24px;text-align:left;">
-              <span style="font-size:20px;font-weight:700;color:#FAF6EE;letter-spacing:0.5px;">Nuty Tales</span>
-              <span style="display:block;font-size:11px;color:#C9A45C;margin-top:2px;">Single-Origin Dry Fruits, Saffron &amp; Gourmet Harvest</span>
+            <td style="background-color:#17233B;padding:18px 24px;text-align:left;">
+              <table role="presentation" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td style="vertical-align:middle;padding-right:12px;">
+                    <img src="https://nutytales.com/icon.png" alt="Nuty Tales" width="36" height="36" style="display:block;border-radius:8px;border:1px solid #C9A45C;" />
+                  </td>
+                  <td style="vertical-align:middle;">
+                    <span style="font-size:19px;font-weight:700;color:#FAF6EE;letter-spacing:0.5px;">Nuty Tales</span>
+                    <span style="display:block;font-size:11px;color:#C9A45C;margin-top:2px;">Single-Origin Dry Fruits, Saffron &amp; Gourmet Harvest</span>
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
           <tr>

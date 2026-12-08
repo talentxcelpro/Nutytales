@@ -1,7 +1,7 @@
 // ─── Nuty Tales — Razorpay Webhook Handler ──────────────────────────────────
 // POST /api/razorpay/webhook
 import { sendMetaCapiPurchase } from '@/lib/meta-capi'
-import { sendTransactionalEmail } from '@/lib/email/emailService'
+import { sendTransactionalEmail, EMAIL_SENDERS } from '@/lib/email/emailService'
 import { paymentConfirmationTemplate } from '@/lib/email/emailTemplates'
 //
 // Receives asynchronous payment event notifications from Razorpay.
@@ -102,6 +102,7 @@ export async function POST(request: Request) {
           })
           await sendTransactionalEmail({
             to: customerEmail,
+            from: EMAIL_SENDERS.payment,
             ...tpl,
             idempotencyKey: `pay_conf_${internalOrderId}`,
           })

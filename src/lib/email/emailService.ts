@@ -16,7 +16,14 @@ export interface SendEmailResult {
   error?: string
 }
 
-const DEFAULT_FROM = 'orders@nutytales.com'
+export const EMAIL_SENDERS = {
+  orders: 'orders@nutytales.com',
+  payment: 'payment@nutytales.com',
+  feedback: 'feedback@nutytales.com',
+  support: 'support@nutytales.com',
+} as const
+
+const DEFAULT_FROM = EMAIL_SENDERS.orders
 const sentKeys = new Set<string>()
 
 function isValidEmail(email: string): boolean {
