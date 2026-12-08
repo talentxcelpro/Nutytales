@@ -1,6 +1,8 @@
 // ─── Nuty Tales — Cashfree Webhook Handler ───────────────────────────────────
 // POST /api/webhooks/cashfree
 import { sendMetaCapiPurchase } from '@/lib/meta-capi'
+import { sendTransactionalEmail } from '@/lib/email/emailService'
+import { paymentConfirmationTemplate } from '@/lib/email/emailTemplates'
 //
 // Verifies raw-body HMAC-SHA256 signature, enforces idempotency,
 // and never downgrades an already-paid order on delayed failure webhooks.

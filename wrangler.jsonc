@@ -11,9 +11,15 @@
   "observability": {
     "enabled": true
   },
+  "send_email": [
+    {
+      "name": "EMAIL"
+    }
+  ],
   "vars": {
     "NEXT_PUBLIC_RAZORPAY_KEY_ID": "rzp_live_TtEFSPjrXgDeoB",
-    "RAZORPAY_KEY_ID": "rzp_live_TtEFSPjrXgDeoB"
+    "RAZORPAY_KEY_ID": "rzp_live_TtEFSPjrXgDeoB",
+    "CASHFREE_ENVIRONMENT": "production"
   },
   "triggers": {
     "crons": ["0 2 * * *"]

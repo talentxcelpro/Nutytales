@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server'
+import { sendTransactionalEmail } from '@/lib/email/emailService'
+import { orderConfirmationTemplate } from '@/lib/email/emailTemplates'
 import { cookies } from 'next/headers'
 import { getSupabaseAdmin } from '@/lib/supabase'
 import { syncConsumerOrderToSellers } from '@/lib/seller-portal/order-sync'
@@ -179,6 +181,19 @@ export async function POST(request: Request) {
               notificationType: isPaid ? 'payment_successful' : 'order_placed',
               channel: 'email',
               recipient: email,
+            })
+          }
+          if (email) {
+            const tpl = orderConfirmationTemplate({
+              orderId,
+              customerName,
+              totalInr: Number(total) || 0,
+              shippingAddress: [body?.customer?.address, city, body?.customer?.state, body?.customer?.pincode].filter(Boolean).join(', '),
+            })
+            await sendTransactionalEmail({
+              to: email,
+              ...tpl,
+              idempotencyKey: `order_conf_${orderId}`,
             })
           }
         }
