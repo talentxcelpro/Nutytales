@@ -34,7 +34,9 @@ function wrapHtml(title: string, bodyHtml: string): string {
               <table role="presentation" cellspacing="0" cellpadding="0">
                 <tr>
                   <td style="vertical-align:middle;padding-right:12px;">
-                    <img src="https://nutytales.com/icon.png" alt="Nuty Tales" width="36" height="36" style="display:block;border-radius:8px;border:1px solid #C9A45C;" />
+                    <div style="background-color:#FAF6EE;padding:4px;border-radius:10px;border:1px solid #C9A45C;display:inline-block;">
+                      <img src="https://nutytales.com/icon.png" alt="Nuty Tales" width="36" height="36" style="display:block;border-radius:6px;" />
+                    </div>
                   </td>
                   <td style="vertical-align:middle;">
                     <span style="font-size:19px;font-weight:700;color:#FAF6EE;letter-spacing:0.5px;">Nuty Tales</span>
@@ -47,6 +49,15 @@ function wrapHtml(title: string, bodyHtml: string): string {
           <tr>
             <td style="padding:24px;font-size:14px;line-height:1.6;color:#292524;">
               ${bodyHtml}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:14px 24px;background-color:#FAF5ED;border-top:1px solid #EAE3D5;">
+              <p style="margin:0 0 6px;font-size:12px;font-weight:700;color:#17233B;">Curate Your Next Monthly Harvest Box</p>
+              <p style="margin:0;font-size:12px;color:#57534E;">
+                Pick Any 4 Half-Kg Packs for <strong>₹2,199</strong> (Free Air Shipping + Free NutyTales Card) →
+                <a href="https://nutytales.com/#harvest-box" style="color:#176B68;font-weight:700;text-decoration:none;">Build Your Box</a>
+              </p>
             </td>
           </tr>
           <tr>
