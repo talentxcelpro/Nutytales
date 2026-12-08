@@ -291,9 +291,9 @@ export default function HeroBannerSuite() {
         slug: 'makhana-grade-a-fox-nuts',
         mode: 'retail',
         sizeLabel: '1 kg Best Value',
-        unitPrice: 1599,
+        unitPrice: 1699,
         quantity: 1,
-        totalPrice: 1599,
+        totalPrice: 1699,
         image: '/images/promo-makhana-899.webp',
       }
       existing.push(cartItem)
