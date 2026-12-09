@@ -14,8 +14,8 @@ import { calculateAuthoritativeOrderTotal } from '@/lib/orders/pricing'
 
 // ── Environment validation ────────────────────────────────────────────────────
 function getRazorpayCredentials() {
-  const keyId = process.env.RAZORPAY_KEY_ID ?? ''
-  const keySecret = process.env.RAZORPAY_KEY_SECRET ?? ''
+  const keyId = (process.env.RAZORPAY_KEY_ID ?? '').trim()
+  const keySecret = (process.env.RAZORPAY_KEY_SECRET ?? '').trim()
   if (!keyId || !keySecret) {
     throw new Error('Razorpay keys are not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.')
   }
@@ -217,6 +217,7 @@ export async function POST(request: Request) {
         error: isConfigError
           ? 'Payment gateway not configured. Please contact support.'
           : 'Could not initiate payment. Please try again.',
+        detail: err?.message || undefined,
       },
       { status: isConfigError ? 503 : 500 }
     )
