@@ -711,6 +711,7 @@ export default function CheckoutPage() {
               if (verifyData.success) {
                 finalizeOrder(confirmedOrderId, response.razorpay_payment_id)
               } else {
+                console.error('[Razorpay Verify Failed]', verifyData)
                 setPaymentError(
                   `Payment verification issue. If your account was debited, reference ID: ${response.razorpay_payment_id}`
                 )

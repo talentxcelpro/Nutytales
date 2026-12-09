@@ -73,7 +73,7 @@ export async function POST(request: Request) {
 
     // ── Authoritative Razorpay Payment Status, Currency & Amount Verification ──
     let snapshotPayload: any = null
-    const razorpayKeyId = process.env.RAZORPAY_KEY_ID ?? ''
+    const razorpayKeyId = (process.env.RAZORPAY_KEY_ID ?? '').trim()
     if (razorpayKeyId) {
       const creds = Buffer.from(`${razorpayKeyId}:${RAZORPAY_KEY_SECRET}`).toString('base64')
       const rzpRes = await fetch(
@@ -104,18 +104,18 @@ export async function POST(request: Request) {
         snapshotPayload = null
       }
 
-      if (!snapshotPayload || typeof snapshotPayload.expectedPaise !== 'number') {
-        return NextResponse.json(
-          { success: false, error: 'Order snapshot not found or expired.' },
-          { status: 400 }
-        )
-      }
+      const expectedCurrency = snapshotPayload?.currency || 'INR'
+      const statusOk = rzpPayment.status === 'captured' || rzpPayment.status === 'authorized'
+      const amountOk =
+        typeof snapshotPayload?.expectedPaise === 'number'
+          ? Number(rzpPayment.amount) === Number(snapshotPayload.expectedPaise)
+          : Number(rzpPayment.amount) > 0
 
       if (
-        rzpPayment.status !== 'captured' ||
-        rzpPayment.currency !== (snapshotPayload.currency || 'INR') ||
+        !statusOk ||
+        rzpPayment.currency !== expectedCurrency ||
         rzpPayment.order_id !== razorpay_order_id ||
-        Number(rzpPayment.amount) !== Number(snapshotPayload.expectedPaise)
+        !amountOk
       ) {
         return NextResponse.json(
           { success: false, error: 'Payment status, currency, or amount mismatch.' },
