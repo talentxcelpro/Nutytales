@@ -117,7 +117,7 @@ export default function CartPage() {
   )
   const hasWholesaleItems = cart.some((i) => i.mode === 'wholesale')
   const discount = calculateDiscount(subtotal, appliedCoupon, hasWholesaleItems)
-  const shipping = calculateShipping(subtotal - discount, appliedCoupon)
+  const shipping = calculateShipping(subtotal - discount, appliedCoupon, cart)
   const finalPayable = Math.max(0, subtotal - discount + shipping)
 
   if (!isLoaded) {

@@ -347,7 +347,7 @@ export default function CheckoutPage() {
     return acc + itemTotal
   }, 0)
   const discount = calculateDiscount(subtotal, appliedCoupon)
-  const shipping = calculateShipping(subtotal, appliedCoupon)
+  const shipping = calculateShipping(subtotal, appliedCoupon, cart)
   const estimatedTotal = Math.max(0, subtotal - discount + shipping)
 
   const whatsappPhone = (WHATSAPP_NUMBERS.SUPPORT || DEFAULT_CONTACT_PHONE).replace(/\D/g, '')

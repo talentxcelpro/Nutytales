@@ -189,7 +189,8 @@ export default function CartDrawer() {
   const nutyCardProgress = Math.min(100, Math.round((subtotal / nutyCardTarget) * 100))
   const remainingForFreeShipping = Math.max(0, freeShippingTarget - subtotal)
   const remainingForNutyCard = Math.max(0, nutyCardTarget - subtotal)
-  const isFreeShip = remainingForFreeShipping === 0 || appliedCoupon === 'FREESHIP'
+  const isOnlyAdminTest = cart.length > 0 && cart.every((i) => i.productId === 'nt-admin-test-10')
+  const isFreeShip = isOnlyAdminTest || remainingForFreeShipping === 0 || appliedCoupon === 'FREESHIP'
   const isNutyCardUnlocked = subtotal >= nutyCardTarget
   const estimatedShipping = isFreeShip ? 0 : 99
   const finalTotal = Math.max(0, subtotal - discount + estimatedShipping)

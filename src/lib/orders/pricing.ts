@@ -77,7 +77,7 @@ export function calculateAuthoritativeOrderTotal(
   }
 
   const discount = couponCode ? calculateDiscount(subtotal, couponCode) : 0
-  const shipping = calculateShipping(subtotal, couponCode)
+  const shipping = calculateShipping(subtotal, couponCode, normalizedItems)
   const totalInr = Math.max(1, subtotal - discount + shipping)
 
   return {
@@ -90,8 +90,15 @@ export function calculateAuthoritativeOrderTotal(
   }
 }
 
-export function calculateShipping(subtotal: number, couponCode?: string | null): number {
+export function calculateShipping(
+  subtotal: number,
+  couponCode?: string | null,
+  items?: Array<{ productId?: string; id?: string }>
+): number {
   if (subtotal <= 0) return 0
+  if (items && items.length > 0 && items.every((i) => (i.productId || i.id) === 'nt-admin-test-10')) {
+    return 0
+  }
   if (subtotal >= 1500) return 0
   if (couponCode && couponCode.toUpperCase().trim() === 'FREESHIP' && subtotal >= 499) {
     return 0
