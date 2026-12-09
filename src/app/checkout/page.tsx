@@ -347,7 +347,7 @@ export default function CheckoutPage() {
     return acc + itemTotal
   }, 0)
   const discount = calculateDiscount(subtotal, appliedCoupon)
-  const shipping = calculateShipping(subtotal, appliedCoupon, cart)
+  const shipping = calculateShipping(subtotal, appliedCoupon)
   const estimatedTotal = Math.max(0, subtotal - discount + shipping)
 
   const whatsappPhone = (WHATSAPP_NUMBERS.SUPPORT || DEFAULT_CONTACT_PHONE).replace(/\D/g, '')
@@ -637,9 +637,10 @@ export default function CheckoutPage() {
             currency: 'INR',
             receipt: generatedId.slice(0, 40),
             notes: {
-              customerName: fullName,
-              customerPhone: phone,
-              customerEmail: email,
+              internal_order_id: generatedId,
+              customer_name: fullName,
+              customer_phone: phone,
+              customer_email: email,
             },
           }),
         })
