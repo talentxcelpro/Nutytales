@@ -187,7 +187,7 @@ export async function POST(request: Request) {
       orderId: razorpayOrder.id,
       amount: razorpayOrder.amount,
       currency: razorpayOrder.currency,
-      keyId: RAZORPAY_KEY_ID,
+      keyId: getRazorpayCredentials().keyId,
     }
 
     // ── Complete durable idempotency record ──────────────────────────────────
