@@ -131,6 +131,11 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(redirectUrl, { status: 301 })
   }
 
+  // Block removed internal QA test product SKU even if cached in ISR/R2
+  if (pathname === '/shop/admin-live-payment-test') {
+    return new NextResponse('Not Found', { status: 404 })
+  }
+
   // 2. Firebase Auth custom domain proxy handler
   // Must intercept /__/auth/* before any subdomain routing so that OAuth popups
   // on subdomains (nri.nutytales.com, crafts.nutytales.com, etc.) are proxied
