@@ -21,8 +21,8 @@ export const metadata: Metadata = {
   ],
 }
 
-// Prerender to static edge cache with 60-second revalidation
-export const revalidate = 60
+// Force dynamic rendering so /shop always reflects the latest catalog
+export const dynamic = 'force-dynamic'
 
 export default function ShopPage() {
   return (
