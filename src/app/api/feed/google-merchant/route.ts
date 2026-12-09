@@ -31,7 +31,6 @@ export async function GET() {
   const foodItems: string[] = []
 
   for (const product of PRODUCTS) {
-    if (product.id === 'nt-admin-test-10') continue
     const rawImage = product.image || (product.images && product.images[0]) || '/opengraph-image'
     const fullImageUrl = rawImage.startsWith('http') ? rawImage : `${APP_URL}${rawImage}`
     const productUrl = `${APP_URL}/shop/${product.slug}`
