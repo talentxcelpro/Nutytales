@@ -21,8 +21,8 @@ export const metadata: Metadata = {
   ],
 }
 
-// Prerender to static edge cache with 1-hour revalidation
-export const revalidate = 3600
+// Prerender to static edge cache with 60-second revalidation
+export const revalidate = 60
 
 export default function ShopPage() {
   return (
