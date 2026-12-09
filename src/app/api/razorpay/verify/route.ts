@@ -14,18 +14,18 @@ import crypto from 'crypto'
 import { WhatsAppAutomationEngine } from '@/lib/whatsapp/automations'
 import { calculateAuthoritativeOrderTotal } from '@/lib/orders/pricing'
 
-const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET ?? ''
-
-function ensureSecretConfigured() {
-  if (!RAZORPAY_KEY_SECRET) {
+function getRazorpaySecret(): string {
+  const secret = process.env.RAZORPAY_KEY_SECRET ?? ''
+  if (!secret) {
     throw new Error('RAZORPAY_KEY_SECRET is not configured.')
   }
+  return secret
 }
 
 // ── POST handler ─────────────────────────────────────────────────────────────
 export async function POST(request: Request) {
   try {
-    ensureSecretConfigured()
+    const keySecret = getRazorpaySecret()
 
     const body = await request.json()
     const {
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
     // Razorpay signs: razorpay_order_id + "|" + razorpay_payment_id
     // using HMAC-SHA256 with the key secret.
     const expectedSignature = crypto
-      .createHmac('sha256', RAZORPAY_KEY_SECRET)
+      .createHmac('sha256', keySecret)
       .update(`${razorpay_order_id}|${razorpay_payment_id}`)
       .digest('hex')
 
