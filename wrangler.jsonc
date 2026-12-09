@@ -17,8 +17,8 @@
     }
   ],
   "vars": {
-    "NEXT_PUBLIC_RAZORPAY_KEY_ID": "rzp_live_TtEFSPjrXgDeoB",
-    "RAZORPAY_KEY_ID": "rzp_live_TtEFSPjrXgDeoB",
+    "NEXT_PUBLIC_RAZORPAY_KEY_ID": "rzp_live_U9uDiTwLcfJ2Sc",
+    "RAZORPAY_KEY_ID": "rzp_live_U9uDiTwLcfJ2Sc",
     "CASHFREE_ENVIRONMENT": "production"
   },
   "triggers": {
