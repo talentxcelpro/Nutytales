@@ -14,18 +14,18 @@ import crypto from 'crypto'
 import { WhatsAppAutomationEngine } from '@/lib/whatsapp/automations'
 import { calculateAuthoritativeOrderTotal } from '@/lib/orders/pricing'
 
-function getRazorpaySecret(): string {
-  const secret = process.env.RAZORPAY_KEY_SECRET ?? ''
-  if (!secret) {
+const RAZORPAY_KEY_SECRET = (process.env.RAZORPAY_KEY_SECRET ?? '').trim()
+
+function ensureSecretConfigured() {
+  if (!RAZORPAY_KEY_SECRET) {
     throw new Error('RAZORPAY_KEY_SECRET is not configured.')
   }
-  return secret
 }
 
 // ── POST handler ─────────────────────────────────────────────────────────────
 export async function POST(request: Request) {
   try {
-    const keySecret = getRazorpaySecret()
+    ensureSecretConfigured()
 
     const body = await request.json()
     const {
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
     // Razorpay signs: razorpay_order_id + "|" + razorpay_payment_id
     // using HMAC-SHA256 with the key secret.
     const expectedSignature = crypto
-      .createHmac('sha256', keySecret)
+      .createHmac('sha256', RAZORPAY_KEY_SECRET)
       .update(`${razorpay_order_id}|${razorpay_payment_id}`)
       .digest('hex')
 
@@ -75,7 +75,7 @@ export async function POST(request: Request) {
     let snapshotPayload: any = null
     const razorpayKeyId = process.env.RAZORPAY_KEY_ID ?? ''
     if (razorpayKeyId) {
-      const creds = Buffer.from(`${razorpayKeyId}:${keySecret}`).toString('base64')
+      const creds = Buffer.from(`${razorpayKeyId}:${RAZORPAY_KEY_SECRET}`).toString('base64')
       const rzpRes = await fetch(
         `https://api.razorpay.com/v1/payments/${encodeURIComponent(razorpay_payment_id)}`,
         { headers: { Authorization: `Basic ${creds}` } }
