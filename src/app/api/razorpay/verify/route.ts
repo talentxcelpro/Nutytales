@@ -75,7 +75,7 @@ export async function POST(request: Request) {
     let snapshotPayload: any = null
     const razorpayKeyId = process.env.RAZORPAY_KEY_ID ?? ''
     if (razorpayKeyId) {
-      const creds = Buffer.from(`${razorpayKeyId}:${RAZORPAY_KEY_SECRET}`).toString('base64')
+      const creds = Buffer.from(`${razorpayKeyId}:${keySecret}`).toString('base64')
       const rzpRes = await fetch(
         `https://api.razorpay.com/v1/payments/${encodeURIComponent(razorpay_payment_id)}`,
         { headers: { Authorization: `Basic ${creds}` } }
