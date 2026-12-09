@@ -13,13 +13,17 @@ import {
 import { calculateAuthoritativeOrderTotal } from '@/lib/orders/pricing'
 
 // ── Environment validation ────────────────────────────────────────────────────
-const RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID ?? ''
-const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET ?? ''
-
-function ensureRazorpayConfigured() {
-  if (!RAZORPAY_KEY_ID || !RAZORPAY_KEY_SECRET) {
+function getRazorpayCredentials() {
+  const keyId = process.env.RAZORPAY_KEY_ID ?? ''
+  const keySecret = process.env.RAZORPAY_KEY_SECRET ?? ''
+  if (!keyId || !keySecret) {
     throw new Error('Razorpay keys are not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.')
   }
+  return { keyId, keySecret }
+}
+
+function ensureRazorpayConfigured() {
+  getRazorpayCredentials()
 }
 
 // ── Razorpay REST helper ──────────────────────────────────────────────────────
@@ -29,9 +33,9 @@ async function createRazorpayOrder(params: {
   receipt: string
   notes?: Record<string, string>
 }) {
-  ensureRazorpayConfigured()
+  const { keyId, keySecret } = getRazorpayCredentials()
 
-  const credentials = Buffer.from(`${RAZORPAY_KEY_ID}:${RAZORPAY_KEY_SECRET}`).toString('base64')
+  const credentials = Buffer.from(`${keyId}:${keySecret}`).toString('base64')
 
   const response = await fetch('https://api.razorpay.com/v1/orders', {
     method: 'POST',
