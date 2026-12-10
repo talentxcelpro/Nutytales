@@ -7,6 +7,7 @@
 // Non-blocking: Responds HTTP 200 to Meta promptly to prevent retry storms.
 
 import { NextResponse } from 'next/server'
+import crypto from 'crypto'
 import { getWhatsAppProvider } from '@/lib/whatsapp/provider'
 import { WhatsAppDbService } from '@/lib/whatsapp/db'
 import { WhatsAppConsentManager } from '@/lib/whatsapp/consent'
@@ -15,10 +16,17 @@ import { normalizePhoneNumber } from '@/lib/whatsapp/phone'
 
 function getConfiguredVerifyToken(): string {
   return (
-    process.env.META_WHATSAPP_VERIFY_TOKEN ||
-    process.env.META_WHATSAPP_WEBHOOK_VERIFY_TOKEN ||
+    process.env.META_WHATSAPP_VERIFY_TOKEN?.trim() ||
+    process.env.META_WHATSAPP_WEBHOOK_VERIFY_TOKEN?.trim() ||
     'nutytales_meta_verify_2026'
   )
+}
+
+function timingSafeTokenMatch(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8')
+  const bufB = Buffer.from(b, 'utf8')
+  if (bufA.length !== bufB.length) return false
+  return crypto.timingSafeEqual(bufA, bufB)
 }
 
 // ── GET: Webhook Verification ─────────────────────────────────────────────────
@@ -31,7 +39,7 @@ export async function GET(request: Request) {
 
     const configuredToken = getConfiguredVerifyToken()
 
-    if (mode === 'subscribe' && token && token === configuredToken) {
+    if (mode === 'subscribe' && token && timingSafeTokenMatch(token.trim(), configuredToken)) {
       console.info('[Meta WhatsApp Webhook] Verification challenge successful.')
       return new Response(challenge || '', {
         status: 200,
