@@ -19,7 +19,9 @@
   "vars": {
     "NEXT_PUBLIC_RAZORPAY_KEY_ID": "rzp_live_U9uDiTwLcfJ2Sc",
     "RAZORPAY_KEY_ID": "rzp_live_U9uDiTwLcfJ2Sc",
-    "CASHFREE_ENVIRONMENT": "production"
+    "CASHFREE_ENVIRONMENT": "production",
+    "META_WHATSAPP_PHONE_NUMBER_ID": "320969971109407",
+    "META_WHATSAPP_API_VERSION": "v27.0"
   },
   "triggers": {
     "crons": ["0 2 * * *"]
