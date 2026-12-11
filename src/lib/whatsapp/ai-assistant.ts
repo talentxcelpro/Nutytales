@@ -47,6 +47,51 @@ export class NutyTalesAiAssistant {
     // 2. Detect Language: Hindi or English
     const isHindi = this.detectHindi(lower)
 
+    // 2b. Handle numeric menu selections (1, 2, 3, 4)
+    if (lower === '1') {
+      const makhana = PRODUCTS.find((p) => p.slug === 'makhana-grade-a-fox-nuts')
+      const signature = PRODUCTS.find((p) => p.slug === 'signature-royale-box')
+      const almonds = PRODUCTS.find((p) => p.slug === 'mamra-almonds-kashmiri-badam')
+      return {
+        replyText:
+          `Here are our most popular Nuty Tales selections:\n\n` +
+          (signature ? `👑 *${signature.name}* — ₹${signature.retailPrice.toLocaleString('en-IN')}\n👉 https://nutytales.com/shop/${signature.slug}\n\n` : '') +
+          (makhana ? `⚪ *${makhana.name}* — ₹${makhana.retailPrice.toLocaleString('en-IN')}/kg\n👉 https://nutytales.com/shop/${makhana.slug}\n\n` : '') +
+          (almonds ? `🌰 *${almonds.name}* — ₹${almonds.retailPrice.toLocaleString('en-IN')}/kg\n👉 https://nutytales.com/shop/${almonds.slug}\n\n` : '') +
+          `Type any product name (e.g., "Walnuts", "Saffron", "Dates", "Signature") for full details & pack sizes!`,
+        detectedIntent: 'product_enquiry',
+        requiresHumanHandover: false,
+      }
+    }
+    if (lower === '2') {
+      return {
+        replyText:
+          'Please share your Order ID (e.g. NT-ORD-2026-XXXXXX) so I can retrieve your live tracking information for you.',
+        detectedIntent: 'order_tracking_query',
+        requiresHumanHandover: false,
+      }
+    }
+    if (lower === '3') {
+      return {
+        replyText:
+          'Thank you for considering NutyTales for your wedding & corporate gifting! 🎁\n\n' +
+          'We offer our **NutyTales Signature** navy-and-gold reusable tins (starting ₹749) and bespoke hampers.\n' +
+          'May I know approximately how many gift boxes you need and your preferred budget per box? Or browse here: https://nutytales.com/shop?category=nutytales-corporate',
+        detectedIntent: 'corporate_gifting',
+        requiresHumanHandover: false,
+      }
+    }
+    if (lower === '4') {
+      return {
+        replyText:
+          'Welcome to NutyTales Wholesale B2B! 📦\n\n' +
+          'We supply bulk dry fruits, makhana, and saffron with tiered B2B pricing (5 kg to 100+ kg) and GST invoicing.\n' +
+          'Explore wholesale rates or request a bulk quote here: https://nutytales.com/wholesale',
+        detectedIntent: 'wholesale_enquiry',
+        requiresHumanHandover: false,
+      }
+    }
+
     // 3. Match Order Status & Tracking Enquiries (extract preserving uppercase from raw)
     const rawOrderMatch = raw.match(/NT-ORD-[A-Za-z0-9\-]+/i) || raw.match(/order\s*#?([A-Za-z0-9\-]{5,})/i)
     if (
