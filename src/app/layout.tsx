@@ -135,7 +135,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const gtmId = process.env.NEXT_PUBLIC_GTM_ID || 'GTM-59G8LCPM';
-  const gaId  = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+  const gaId  = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-4SM6DNED6M';
 
   return (
     <html
