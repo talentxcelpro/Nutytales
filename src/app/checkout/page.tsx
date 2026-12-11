@@ -40,8 +40,25 @@ export default function CheckoutPage() {
   const [paymentId, setPaymentId] = useState<string | null>(null)
   const [paymentError, setPaymentError] = useState<string | null>(null)
   const hasFiredInitiateCheckout = useRef(false)
+  const hasFiredPurchase = useRef(false)
   const hasVerifiedCashfreeReturn = useRef(false)
   const cashfreeAttemptKeyRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (placedOrderId && !hasFiredPurchase.current) {
+      hasFiredPurchase.current = true
+      trackMetaEvent(
+        'Purchase',
+        {
+          value: grandTotal > 0 ? grandTotal : 1,
+          currency: 'INR',
+          content_type: 'product',
+          order_id: placedOrderId,
+        },
+        placedOrderId
+      )
+    }
+  }, [placedOrderId])
 
   // Form state
   const [fullName, setFullName] = useState('')
