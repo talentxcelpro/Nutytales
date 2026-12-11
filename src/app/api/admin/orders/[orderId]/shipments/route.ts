@@ -4,6 +4,7 @@ import { verifyAdminToken } from '@/lib/auth/jwt-verifier'
 import { getSupabaseAdmin } from '@/lib/supabase'
 import { getShipmentProvider } from '@/lib/orders/courier-provider'
 import { recordOrderNotification } from '@/lib/orders/notifications'
+import { WhatsAppAutomationEngine } from '@/lib/whatsapp/automations'
 
 export async function POST(
   request: Request,
@@ -35,7 +36,7 @@ export async function POST(
 
   const { data: order, error: orderErr } = await supabase
     .from('store_orders')
-    .select('id, order_number, user_id, customer_email')
+    .select('id, order_number, user_id, customer_email, customer_phone, customer_name')
     .eq('id', orderId)
     .maybeSingle()
 
@@ -123,6 +124,19 @@ export async function POST(
       notificationType: 'order_shipped',
       channel: 'email',
       recipient: order.customer_email,
+    })
+  }
+
+  if (order.customer_phone) {
+    WhatsAppAutomationEngine.handleOrderDispatch({
+      orderId: order.order_number || order.id,
+      customerPhone: order.customer_phone,
+      customerName: order.customer_name || 'Customer',
+      carrierName: courierName,
+      trackingNumber: providerRes.trackingNumber || trackingNumber || 'Pending AWB',
+      trackingUrl: providerRes.trackingUrl || trackingUrl || undefined,
+    }).catch((err: any) => {
+      console.warn('[Shipments] Non-blocking WhatsApp dispatch alert error:', err?.message)
     })
   }
 
