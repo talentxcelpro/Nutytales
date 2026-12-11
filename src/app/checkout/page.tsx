@@ -50,10 +50,8 @@ export default function CheckoutPage() {
       trackMetaEvent(
         'Purchase',
         {
-          value: grandTotal > 0 ? grandTotal : 1,
           currency: 'INR',
           content_type: 'product',
-          order_id: placedOrderId,
         },
         placedOrderId
       )
