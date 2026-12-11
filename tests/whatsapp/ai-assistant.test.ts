@@ -13,7 +13,7 @@ describe('Nuty Tales AI Shopping Assistant', () => {
 
     expect(res.detectedIntent).toBe('product_enquiry')
     expect(res.replyText).toContain('NutyTales Premium Makhana')
-    expect(res.replyText).toContain('899') // Special ₹899/kg launch price from products-data.ts
+    expect(res.replyText).toContain('1,699') // Live catalog price from products-data.ts
     expect(res.replyText).toContain('Mithila') // Factual origin
     expect(res.requiresHumanHandover).toBe(false)
   })
@@ -27,7 +27,7 @@ describe('Nuty Tales AI Shopping Assistant', () => {
     })
 
     expect(res.detectedIntent).toBe('product_enquiry')
-    expect(res.replyText).toContain('899')
+    expect(res.replyText).toContain('1,699')
     expect(res.replyText).toContain('Aap ise direct hamari website par order kar sakte hain')
   })
 
