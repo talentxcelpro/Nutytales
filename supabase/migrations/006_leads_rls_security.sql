@@ -14,6 +14,20 @@
 -- 4. Confidentiality: Anonymous users are strictly REVOKED from SELECT, UPDATE, DELETE.
 -- 5. Service-Role Isolation: Full administrative management is restricted to server-side service_role.
 
+-- 0. Ensure public.leads exists on fresh databases
+CREATE TABLE IF NOT EXISTS public.leads (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id TEXT,
+  name TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  email TEXT,
+  message TEXT,
+  source TEXT,
+  metadata JSONB DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- 1. Enable Row Level Security on the leads table
 ALTER TABLE IF EXISTS public.leads ENABLE ROW LEVEL SECURITY;
 

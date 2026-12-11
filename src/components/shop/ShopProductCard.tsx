@@ -3,6 +3,7 @@
 import React, { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { getProductRatingSummary } from '@/lib/reviews-data'
 import { Product } from '@/lib/products-data'
 import { useMarketCurrency } from '@/hooks/useMarketCurrency'
 import TransparentProductImage, { getTransparentImageUrl } from '@/components/products/TransparentProductImage'
@@ -179,6 +180,17 @@ export default function ShopProductCard({
           >
             {product.name}
           </Link>
+
+          {/* Rating Summary */}
+          {(() => {
+            const { average, count } = getProductRatingSummary(product.slug, product.categorySlug)
+            return (
+              <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-[#704B32]">
+                <span className="text-[#d4a037] font-semibold">★ {average.toFixed(1)}</span>
+                <span className="text-gray-400">({count})</span>
+              </div>
+            )
+          })()}
 
           {/* 3. Product Benefit Tags (Desktop only to keep mobile cards clean) */}
           {product.sensory?.tastingNotes && product.sensory.tastingNotes.length > 0 ? (

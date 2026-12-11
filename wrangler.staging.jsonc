@@ -1,0 +1,19 @@
+﻿{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nutytales-staging",
+  "account_id": "7981f95337defdce487f36edee7ef429",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-23",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "CASHFREE_ENVIRONMENT": "sandbox",
+    "NEXT_PUBLIC_DEFAULT_PAYMENT_GATEWAY": "cashfree"
+  }
+}

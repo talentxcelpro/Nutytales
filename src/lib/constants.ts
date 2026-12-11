@@ -92,6 +92,8 @@ export const PRODUCT_CATEGORIES: ProductCategory[] = [
   { name: 'Mixed Nuts', slug: 'mixed-nuts', icon: '🥗' },
   { name: 'Healthy Snacks', slug: 'healthy-snacks', icon: '🍿' },
   { name: 'Gift Packs', slug: 'gift-packs', icon: '🎁' },
+  { name: 'NutyTales Signature', slug: 'nutytales-signature', icon: '👑' },
+  { name: 'NutyTales Corporate', slug: 'nutytales-corporate', icon: '🏢' },
   { name: 'Daily Nutrition', slug: 'daily-nutrition', icon: '🥗' },
 ]
 

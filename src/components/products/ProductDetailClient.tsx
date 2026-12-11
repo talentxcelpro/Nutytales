@@ -12,6 +12,7 @@ import { trackMetaEvent } from '@/lib/meta-pixel'
 import { trackMetaEvent as trackHighAovEvent } from '@/lib/analytics'
 import PanIndiaDeliveryWidget from '@/components/products/PanIndiaDeliveryWidget'
 import FrequentlyBoughtTogether, { FBTProduct } from '@/components/products/FrequentlyBoughtTogether'
+import ProductReviewsSection from '@/components/products/ProductReviewsSection'
 
 function getCompanionProduct(product: Product): FBTProduct {
   const cat = (product.categorySlug || '').toLowerCase()
@@ -751,6 +752,13 @@ export default function ProductDetailClient({
 
             {/* Pan-India Air Dispatch Countdown & Pincode ETA */}
             <PanIndiaDeliveryWidget />
+
+            {/* Verified Customer & Corporate Reviews */}
+            <ProductReviewsSection
+              productSlug={product.slug}
+              productName={product.name}
+              categorySlug={product.categorySlug}
+            />
 
             {/* 1-Click Frequently Bought Together */}
             {mode === 'retail' && (

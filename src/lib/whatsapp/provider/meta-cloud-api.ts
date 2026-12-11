@@ -34,7 +34,7 @@ export class MetaCloudApiAdapter implements WhatsAppProviderAdapter {
       phoneNumberId:
         customConfig?.phoneNumberId ||
         process.env.META_WHATSAPP_PHONE_NUMBER_ID ||
-        '',
+        '320969971109407',
       businessAccountId:
         customConfig?.businessAccountId ||
         process.env.META_WHATSAPP_BUSINESS_ACCOUNT_ID ||
@@ -54,7 +54,7 @@ export class MetaCloudApiAdapter implements WhatsAppProviderAdapter {
       apiVersion:
         customConfig?.apiVersion ||
         process.env.META_WHATSAPP_API_VERSION ||
-        'v21.0',
+        'v27.0',
       baseUrl: customConfig?.baseUrl || 'https://graph.facebook.com',
     }
   }

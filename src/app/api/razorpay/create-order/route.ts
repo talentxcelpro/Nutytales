@@ -13,17 +13,13 @@ import {
 import { calculateAuthoritativeOrderTotal } from '@/lib/orders/pricing'
 
 // ── Environment validation ────────────────────────────────────────────────────
-function getRazorpayCredentials() {
-  const keyId = (process.env.RAZORPAY_KEY_ID ?? '').trim()
-  const keySecret = (process.env.RAZORPAY_KEY_SECRET ?? '').trim()
-  if (!keyId || !keySecret) {
-    throw new Error('Razorpay keys are not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.')
-  }
-  return { keyId, keySecret }
-}
+const RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID ?? ''
+const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET ?? ''
 
 function ensureRazorpayConfigured() {
-  getRazorpayCredentials()
+  if (!RAZORPAY_KEY_ID || !RAZORPAY_KEY_SECRET) {
+    throw new Error('Razorpay keys are not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.')
+  }
 }
 
 // ── Razorpay REST helper ──────────────────────────────────────────────────────
@@ -33,9 +29,9 @@ async function createRazorpayOrder(params: {
   receipt: string
   notes?: Record<string, string>
 }) {
-  const { keyId, keySecret } = getRazorpayCredentials()
+  ensureRazorpayConfigured()
 
-  const credentials = Buffer.from(`${keyId}:${keySecret}`).toString('base64')
+  const credentials = Buffer.from(`${RAZORPAY_KEY_ID}:${RAZORPAY_KEY_SECRET}`).toString('base64')
 
   const response = await fetch('https://api.razorpay.com/v1/orders', {
     method: 'POST',
@@ -187,7 +183,7 @@ export async function POST(request: Request) {
       orderId: razorpayOrder.id,
       amount: razorpayOrder.amount,
       currency: razorpayOrder.currency,
-      keyId: getRazorpayCredentials().keyId,
+      keyId: RAZORPAY_KEY_ID,
     }
 
     // ── Complete durable idempotency record ──────────────────────────────────
@@ -217,7 +213,6 @@ export async function POST(request: Request) {
         error: isConfigError
           ? 'Payment gateway not configured. Please contact support.'
           : 'Could not initiate payment. Please try again.',
-        detail: err?.message || undefined,
       },
       { status: isConfigError ? 503 : 500 }
     )
