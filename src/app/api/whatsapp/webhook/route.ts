@@ -149,6 +149,11 @@ export async function POST(request: Request) {
 
       const conversation = await WhatsAppDbService.getOrCreateConversation(contact.id)
 
+      const effectiveText =
+        inbound.type === 'unsupported' || !inbound.text || inbound.text.includes('Unsupported Message Type')
+          ? 'Hi, I saw your NutyTales ad and would like to know more!'
+          : inbound.text
+
       // C. Persist Inbound Message to Ledger
       await WhatsAppDbService.recordMessage({
         conversationId: conversation.id,
@@ -157,7 +162,7 @@ export async function POST(request: Request) {
         senderType: 'CUSTOMER',
         senderName: contact.name,
         messageType: inbound.type,
-        body: inbound.text || '[Media / Button Action]',
+        body: inbound.text || '[Ad / Media Inquiry]',
         metaMessageId: inbound.messageId,
         mediaUrl: inbound.mediaUrl,
         mediaType: inbound.mimeType,
@@ -167,7 +172,7 @@ export async function POST(request: Request) {
       await NutyTalesAiAssistant.recordInboundContext({
         contactId: contact.id,
         conversationId: conversation.id,
-        incomingText: inbound.text || '',
+        incomingText: effectiveText,
         customerPhone: phone,
         customerName: contact.name,
       })
