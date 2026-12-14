@@ -55,6 +55,14 @@ export default function CheckoutPage() {
         },
         placedOrderId
       )
+      if (typeof window !== 'undefined' && typeof (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag === 'function') {
+        ;(window as unknown as { gtag: (...args: unknown[]) => void }).gtag('event', 'conversion', {
+          send_to: 'AW-18633950705/fCNnCPumg8wdEPGLrrVF',
+          value: 1.0,
+          currency: 'INR',
+          transaction_id: placedOrderId,
+        })
+      }
     }
   }, [placedOrderId])
 
