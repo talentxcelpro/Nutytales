@@ -4,14 +4,21 @@ import { PRODUCTS } from '@/lib/products-data'
 import ShopCatalogClient from '@/components/shop/ShopCatalogClient'
 
 export const metadata: Metadata = {
-  title: 'Shop Premium Dry Fruits Online | Retail & Wholesale | Nuty Tales',
+  title: 'Dry Fruits Online | Dry Fruits Gift Box, Mamra Badam & Wholesale | Nuty Tales',
   description:
-    'Browse our full dry fruits catalog. California Almonds, Kashmiri Mamra Badam, W240 Cashews, Kashmiri Walnuts, Saffron, Turkish Anjeer & Bihar Makhana. Fast express dispatch across India. FSSAI & GI certified.',
+    'Buy premium dry fruits online from NutyTales. Shop Kashmiri Mamra Badam, W180 Cashews, Kagzi Walnuts, Makhana, Signature Dry Fruits Gift Box & Gift Packs at wholesale and retail prices across India.',
   alternates: {
     canonical: 'https://nutytales.com/shop',
   },
   keywords: [
+    'dry fruits online',
     'buy dry fruits online',
+    'dry fruits gift box',
+    'dry fruits gift pack',
+    'dry fruits hamper',
+    'mamra badam',
+    'kashmiri dry fruits',
+    'wholesale dry fruits',
     'shop almonds cashews online',
     'kashmir mamra badam online',
     'dry fruits wholesale shop',
