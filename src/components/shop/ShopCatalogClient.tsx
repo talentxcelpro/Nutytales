@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useEffect } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { Product } from '@/lib/products-data'
+import { Product, PRODUCTS } from '@/lib/products-data'
 import { PRODUCT_CATEGORIES } from '@/lib/constants'
 import ShopProductCard from './ShopProductCard'
 
@@ -12,7 +12,7 @@ const QuickViewModal = dynamic(() => import('./QuickViewModal'), {
 })
 
 interface ShopCatalogClientProps {
-  products: Product[]
+  products?: Product[]
   initialCategory?: string
   initialOrigin?: string
   initialSort?: string
@@ -41,7 +41,7 @@ const PRICE_TIERS = [
 ]
 
 export default function ShopCatalogClient({
-  products,
+  products = PRODUCTS,
   initialCategory,
   initialOrigin,
   initialSort = 'featured',
@@ -149,7 +149,7 @@ export default function ShopCatalogClient({
       return true
     })
   }, [
-    products,
+    products = PRODUCTS,
     selectedCategory,
     selectedOrigin,
     selectedPriceTier,

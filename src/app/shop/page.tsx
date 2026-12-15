@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
-import { PRODUCTS } from '@/lib/products-data'
 import ShopCatalogClient from '@/components/shop/ShopCatalogClient'
 
 export const revalidate = 3600
@@ -36,7 +35,7 @@ export const dynamic = 'force-dynamic'
 export default function ShopPage() {
   return (
     <Suspense>
-      <ShopCatalogClient products={PRODUCTS} />
+      <ShopCatalogClient />
     </Suspense>
   )
 }
