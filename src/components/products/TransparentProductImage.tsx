@@ -57,10 +57,10 @@ export function getTransparentImageUrl(rawSrc: string): { webp: string; png: str
     }
   }
 
-  // If .jpg or .jpeg
+  // If .jpg or .jpeg, serve directly to avoid 404 round-trips on non-existent .webp/.png files
   return {
-    webp: cleanPath.replace(/\.(jpe?g)$/, '.webp'),
-    png: cleanPath.replace(/\.(jpe?g)$/, '.png'),
+    webp: cleanPath,
+    png: cleanPath,
     original: cleanPath,
   }
 }
