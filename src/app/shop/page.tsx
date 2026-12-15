@@ -3,6 +3,8 @@ import { Suspense } from 'react'
 import { PRODUCTS } from '@/lib/products-data'
 import ShopCatalogClient from '@/components/shop/ShopCatalogClient'
 
+export const revalidate = 3600
+
 export const metadata: Metadata = {
   title: 'Dry Fruits Online | Dry Fruits Gift Box, Mamra Badam & Wholesale | Nuty Tales',
   description:
