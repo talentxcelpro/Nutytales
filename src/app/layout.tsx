@@ -136,6 +136,7 @@ export default function RootLayout({
 }>) {
   const gtmId = process.env.NEXT_PUBLIC_GTM_ID || 'GTM-TLNSZP5J';
   const gaId  = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-4SM6DNED6M';
+  const clarityId = process.env.NEXT_PUBLIC_CLARITY_ID;
 
   return (
     <html
@@ -218,6 +219,15 @@ export default function RootLayout({
           </>
         )}
         <MetaPixel />
+        {clarityId && (
+          <Script
+            id="microsoft-clarity"
+            strategy="afterInteractive"
+            dangerouslySetInnerHTML={{
+              __html: `(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, "clarity", "script", "${clarityId}");`,
+            }}
+          />
+        )}
       </body>
     </html>
   );
