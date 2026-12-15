@@ -136,7 +136,7 @@ export default function RootLayout({
 }>) {
   const gtmId = process.env.NEXT_PUBLIC_GTM_ID || 'GTM-TLNSZP5J';
   const gaId  = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-4SM6DNED6M';
-  const clarityId = process.env.NEXT_PUBLIC_CLARITY_ID;
+  const clarityId = process.env.NEXT_PUBLIC_CLARITY_ID || 'ztcg8dgw41';
 
   return (
     <html
