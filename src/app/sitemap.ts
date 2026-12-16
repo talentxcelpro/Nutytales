@@ -84,6 +84,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${APP_URL}/weddings/planner`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
     // Gifting
     { url: `${APP_URL}/gifting`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
+    { url: `${APP_URL}/gifts/under-1000`, lastModified: now, changeFrequency: "weekly", priority: 0.95 },
+    { url: `${APP_URL}/gifts/under-2000`, lastModified: now, changeFrequency: "weekly", priority: 0.95 },
+    { url: `${APP_URL}/gifts/employee-gifts`, lastModified: now, changeFrequency: "weekly", priority: 0.92 },
+    { url: `${APP_URL}/dry-fruits-name`, lastModified: now, changeFrequency: "weekly", priority: 0.95 },
     { url: `${APP_URL}/corporate-gifting`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
     { url: `${APP_URL}/corporate-gifts`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
     { url: `${APP_URL}/corporate-gifts/diwali`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
