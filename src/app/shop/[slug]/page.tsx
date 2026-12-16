@@ -136,13 +136,14 @@ export async function generateMetadata({
     })
   }
 
+  const displayPrice = matchedVariant?.retailPrice ?? product.retailPrice
   const pageTitle = matchedVariant
-    ? `${product.name} (${matchedVariant.label}) — Retail & Wholesale | Nuty Tales`
-    : `${product.name} — Retail & Wholesale | Nuty Tales`
+    ? `${product.name} (${matchedVariant.label}) — ₹${displayPrice.toLocaleString('en-IN')} | Nuty Tales`
+    : `${product.name} — ₹${displayPrice.toLocaleString('en-IN')} | Buy Online | Nuty Tales`
 
   return {
     title: pageTitle,
-    description: `${product.shortDesc} Origin: ${product.origin}. Available in 250g, 500g, 1kg retail and 5kg to 50kg bulk wholesale. FSSAI Lic. ${FSSAI_NUMBER}.`,
+    description: `Buy ${product.name} at ₹${displayPrice.toLocaleString('en-IN')}. ${product.shortDesc} Origin: ${product.origin}. Free delivery on orders ₹1,500+. FSSAI Lic. ${FSSAI_NUMBER}.`,
     keywords: [
       product.name.toLowerCase(),
       `${product.name.toLowerCase()} wholesale`,
