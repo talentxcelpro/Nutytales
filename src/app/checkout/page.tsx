@@ -1052,7 +1052,6 @@ export default function CheckoutPage() {
                   <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl px-4 py-3 text-xs font-semibold text-emerald-900">
                     ⚡ Express Guest Checkout — No login required. Enter your delivery details below.
                   </div>
-                  </div>
                 )}
 
                 {savedAddresses.length > 0 && (
