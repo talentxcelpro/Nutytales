@@ -78,7 +78,7 @@ export default function CheckoutPage() {
   const [isB2B, setIsB2B] = useState(false)
   const [companyName, setCompanyName] = useState('')
   const [gstin, setGstin] = useState('')
-  const isCashfreeDefault = process.env.NEXT_PUBLIC_DEFAULT_PAYMENT_GATEWAY === 'cashfree'
+  const isCashfreeDefault = false
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'cashfree' | 'neft' | 'cod' | 'whatsapp'>(
     isCashfreeDefault ? 'cashfree' : 'upi'
   )
