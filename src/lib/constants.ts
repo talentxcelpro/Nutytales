@@ -97,6 +97,8 @@ export const PRODUCT_CATEGORIES: ProductCategory[] = [
   { name: 'Daily Nutrition', slug: 'daily-nutrition', icon: '🥗' },
 ]
 
+export const YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/@NutyTales'
+
 // ─── Order & Quote Statuses ────────────────────────────────────────────────────
 export const ORDER_STATUS: Record<string, string> = {
   PENDING: 'Pending',
