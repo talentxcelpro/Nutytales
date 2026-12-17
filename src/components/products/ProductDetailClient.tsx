@@ -501,8 +501,8 @@ export default function ProductDetailClient({
 
           {/* Pricing & Selection Box */}
           <div className="bg-white p-6 sm:p-7 rounded-3xl border border-stone-200/70 shadow-[0_4px_24px_rgba(0,0,0,0.03)] space-y-6">
-            {/* Purchase Model: One-Time vs Subscribe & Save (10% Off) */}
-            {mode === 'retail' && (
+            {/* Purchase Model: One-Time only (Subscribe & Save hidden to streamline cold-ad checkout) */}
+            {false && mode === 'retail' && (
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   <button

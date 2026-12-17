@@ -1049,8 +1049,9 @@ export default function CheckoutPage() {
                     </button>
                   </div>
                 ) : (
-                  <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl px-4 py-3 text-xs font-semibold text-emerald-900">
-                    ⚡ Express Guest Checkout — No login required. Enter your delivery details below.
+                  <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl px-4 py-3 text-xs font-semibold text-emerald-900 space-y-1">
+                    <div>⚡ Express Guest Checkout — No login required. Enter your delivery details below.</div>
+                    <div className="text-[11px] text-emerald-800 font-medium">🚚 Free Shipping ₹1,500+ · 2–4 Day Express Delivery</div>
                   </div>
                 )}
 
