@@ -77,12 +77,12 @@ const COLLECTION: ProductSummary[] = [
   },
   {
     id: 'dat-001',
-    name: 'Royal Medjool Dates',
+    name: 'Royal Medjool Dates (Normal / XL Jumbo)',
     slug: 'medjool-dates-premium',
     category: 'Dates',
     origin: 'Jordan Valley',
-    retailPrice: 1350,
-    wholesalePrice: 1180,
+    retailPrice: 1299,
+    wholesalePrice: 1120,
     image: '/images/dates-box-250g.webp',
   },
   {
