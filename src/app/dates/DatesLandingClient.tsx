@@ -33,7 +33,7 @@ const DATES_SKUS: DateSKU[] = [
     mrp250g: 2199,
     shortDesc: 'Top 5% harvest. Extra-large, velvety skin with deep caramel-toffee richness.',
     badge: 'Bestseller',
-    image: '/images/dates-box-250g.webp',
+    image: '/images/anbara-dates-1.jpg',
   },
   {
     id: 'dat-001',
@@ -61,7 +61,7 @@ const DATES_SKUS: DateSKU[] = [
     mrp250g: 1399,
     shortDesc: 'Deep mahogany-black Kalmi khajoor — firm, tender bite with zero added sugar.',
     badge: '66.7% Customer Pick',
-    image: '/images/dates-box-250g.webp',
+    image: '/images/wanan-dates-1.jpg',
   },
   {
     id: 'dat-003',
@@ -88,7 +88,7 @@ const DATES_SKUS: DateSKU[] = [
     basePrice250g: 950,
     mrp250g: 1150,
     shortDesc: 'Dark, semi-dry Safawi dates — mild sweetness, ideal for daily snacking.',
-    image: '/images/dates-box-250g.webp',
+    image: '/images/wanan-dates-2.jpg',
   },
   {
     id: 'dat-005',
@@ -101,7 +101,7 @@ const DATES_SKUS: DateSKU[] = [
     basePrice250g: 1349,
     mrp250g: 1599,
     shortDesc: 'Long, slender bronze-brown dates with a pleasant chewy texture and low GI.',
-    image: '/images/dates-box-250g.webp',
+    image: '/images/mabroom-dates-pouch-250g.webp',
   },
   {
     id: 'dat-006',
@@ -114,7 +114,7 @@ const DATES_SKUS: DateSKU[] = [
     basePrice250g: 1149,
     mrp250g: 1350,
     shortDesc: 'Melt-in-the-mouth golden honeyed dates — naturally creamy and indulgent.',
-    image: '/images/dates-box-250g.webp',
+    image: '/images/sukkari-dates-1.jpg',
   },
   {
     id: 'dat-007',
@@ -127,7 +127,7 @@ const DATES_SKUS: DateSKU[] = [
     basePrice250g: 699,
     mrp250g: 850,
     shortDesc: 'Plump, dark, ultra-soft Iranian Kimia dates — high moisture and rich cocoa notes.',
-    image: '/images/dates-box-250g.webp',
+    image: '/images/ajwa-dates-macro.jpg',
   },
   {
     id: 'dat-008',
@@ -140,7 +140,7 @@ const DATES_SKUS: DateSKU[] = [
     basePrice250g: 849,
     mrp250g: 999,
     shortDesc: 'Dark-brown, moderately sweet dates with a wrinkled skin and energising bite.',
-    image: '/images/dates-box-250g.webp',
+    image: '/images/mabroom-dates-macro.jpg',
   },
   {
     id: 'dat-009',
@@ -153,7 +153,7 @@ const DATES_SKUS: DateSKU[] = [
     basePrice250g: 649,
     mrp250g: 799,
     shortDesc: 'Everyday favourite — rich dark skin, tender flesh, and balanced sweetness.',
-    image: '/images/dates-box-250g.webp',
+    image: '/images/amber-dates-1.jpg',
   },
   {
     id: 'dat-010',
@@ -166,7 +166,7 @@ const DATES_SKUS: DateSKU[] = [
     basePrice250g: 899,
     mrp250g: 1099,
     shortDesc: 'Translucent amber "Dates of Light" — delicate nutty-honey flavour, never cloying.',
-    image: '/images/dates-box-250g.webp',
+    image: '/images/amber-dates-2.jpg',
   },
   {
     id: 'dat-011',
@@ -179,7 +179,7 @@ const DATES_SKUS: DateSKU[] = [
     basePrice250g: 599,
     mrp250g: 749,
     shortDesc: 'Firm, golden-amber semi-dry dates with a mild nutty finish — great for baking.',
-    image: '/images/dates-box-250g.webp',
+    image: '/images/sukkari-dates-2.jpg',
   },
   {
     id: 'dat-012',
@@ -192,7 +192,7 @@ const DATES_SKUS: DateSKU[] = [
     basePrice250g: 1399,
     mrp250g: 1649,
     shortDesc: 'Hand-pitted Jordan Medjool — ready for smoothies, energy balls, and snacking.',
-    image: '/images/dates-box-250g.webp',
+    image: '/images/anbara-dates-2.jpg',
   },
   {
     id: 'dat-013',
@@ -206,7 +206,7 @@ const DATES_SKUS: DateSKU[] = [
     mrp250g: 1899,
     shortDesc: 'Jumbo Medjool dates hand-stuffed with roasted Mamra almonds & Iranian pistachios.',
     badge: 'Gift Favourite',
-    image: '/images/dates-box-250g.webp',
+    image: '/images/amber-dates-3.jpg',
     isGiftOrCombo: true,
   },
   {
@@ -221,7 +221,7 @@ const DATES_SKUS: DateSKU[] = [
     mrp250g: 2399,
     shortDesc: 'Curated tasting box featuring Ajwa, Kalmi, and Mabroom dates in a gold-foiled tin.',
     badge: 'Gift Box',
-    image: '/images/dates-box-250g.webp',
+    image: '/images/sukkari-dates-3.jpg',
     isGiftOrCombo: true,
   },
   {
@@ -236,7 +236,7 @@ const DATES_SKUS: DateSKU[] = [
     mrp250g: 3098,
     shortDesc: 'Our #1 customer duo: Royal Medjool XL Jumbo + Madinah Kalmi Dates with combo savings.',
     badge: 'Save ₹299',
-    image: '/images/dates-box-250g.webp',
+    image: '/images/amber-dates-5.jpg',
     isGiftOrCombo: true,
   },
 ]
