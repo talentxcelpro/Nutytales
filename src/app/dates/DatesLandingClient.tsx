@@ -33,7 +33,7 @@ const DATES_SKUS: DateSKU[] = [
     mrp250g: 2199,
     shortDesc: 'Top 5% harvest. Extra-large, velvety skin with deep caramel-toffee richness.',
     badge: 'Bestseller',
-    image: '/images/anbara-dates-1.jpg',
+    image: '/images/medjool-xl-jumbo.jpg',
   },
   {
     id: 'dat-001',
@@ -61,7 +61,7 @@ const DATES_SKUS: DateSKU[] = [
     mrp250g: 1399,
     shortDesc: 'Deep mahogany-black Kalmi khajoor — firm, tender bite with zero added sugar.',
     badge: '66.7% Customer Pick',
-    image: '/images/wanan-dates-1.jpg',
+    image: '/images/kalmi-dates-madinah.jpg',
   },
   {
     id: 'dat-003',
