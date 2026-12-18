@@ -214,27 +214,37 @@ export default function ProductDetailClient({
     }, 400)
   }
 
+  const buildCartItem = () => ({
+    productId: product.id,
+    name: product.name,
+    slug: product.slug,
+    mode,
+    sizeLabel:
+      mode === 'retail'
+        ? `${currentVariant.label}${purchaseType === 'subscribe' ? ` (Auto-ship every ${subscribeInterval}d)` : ''}`
+        : `${currentTier.minQtyKg} kg (Wholesale)`,
+    unitPrice,
+    quantity,
+    totalPrice,
+    image: activeImage || product.image,
+  })
+
   const handleAddToCart = () => {
     try {
       const existing = JSON.parse(localStorage.getItem('nt_cart') || '[]')
-      const item = {
-        productId: product.id,
-        name: product.name,
-        slug: product.slug,
-        mode,
-        sizeLabel:
-          mode === 'retail'
-            ? `${currentVariant.label}${purchaseType === 'subscribe' ? ` (Auto-ship every ${subscribeInterval}d)` : ''}`
-            : `${currentTier.minQtyKg} kg (Wholesale)`,
-        unitPrice,
-        quantity,
-        totalPrice,
-        image: activeImage || product.image,
+      const item = buildCartItem()
+      const matchIdx = existing.findIndex(
+        (c: { productId?: string; sizeLabel?: string; mode?: string }) =>
+          c.productId === item.productId && c.sizeLabel === item.sizeLabel && c.mode === item.mode
+      )
+      if (matchIdx >= 0) {
+        existing[matchIdx].quantity += item.quantity
+        existing[matchIdx].totalPrice = existing[matchIdx].unitPrice * existing[matchIdx].quantity
+      } else {
+        existing.push(item)
       }
-      existing.push(item)
       localStorage.setItem('nt_cart', JSON.stringify(existing))
       window.dispatchEvent(new Event('nt_cart_updated'))
-      router.push('/checkout')
       trackMetaEvent('AddToCart', {
         content_ids: [product.id],
         content_name: product.name,
@@ -256,8 +266,23 @@ export default function ProductDetailClient({
   }
 
   const handleBuyNow = () => {
-    handleAddToCart()
-    router.push('/checkout')
+    try {
+      const item = buildCartItem()
+      // Express Buy Now checks out only the selected item/pack without merging stale cart items
+      localStorage.setItem('nt_cart', JSON.stringify([item]))
+      window.dispatchEvent(new Event('nt_cart_updated'))
+      trackMetaEvent('AddToCart', {
+        content_ids: [product.id],
+        content_name: product.name,
+        content_type: 'product',
+        value: product.variants?.[selectedVariantIndex]?.retailPrice ?? product.retailPrice,
+        currency: 'INR',
+        num_items: quantity,
+      })
+      router.push('/checkout')
+    } catch {
+      // fallback
+    }
   }
 
   // ── Curated Companion Harvest Bundle ──

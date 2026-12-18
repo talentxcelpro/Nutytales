@@ -1348,37 +1348,88 @@ export default function CheckoutPage() {
                 </h2>
 
                 {/* Items preview */}
-                <div className="max-h-60 overflow-y-auto space-y-3 pr-1">
-                  {cart.map((item, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-center justify-between text-xs py-1 border-b border-stone-100 last:border-none"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                        {item.image && (
-                          <div className="relative w-8 h-8 rounded-md overflow-hidden bg-stone-100 flex-shrink-0">
-                            <Image
-                              src={item.image}
-                              alt={item.name}
-                              fill
-                              className="object-contain p-0.5"
-                            />
+                <div className="max-h-64 overflow-y-auto space-y-3 pr-1">
+                  {cart.map((item, idx) => {
+                    const unit = item.unitPrice ?? item.price ?? 0
+                    const lineTotal = item.totalPrice ?? unit * item.quantity
+                    const updateItemQty = (delta: number) => {
+                      const nextQty = item.quantity + delta
+                      const nextCart =
+                        nextQty <= 0
+                          ? cart.filter((_, i) => i !== idx)
+                          : cart.map((c, i) =>
+                              i === idx
+                                ? { ...c, quantity: nextQty, totalPrice: (c.unitPrice ?? c.price ?? 0) * nextQty, formattedPrice: undefined }
+                                : c
+                            )
+                      setCart(nextCart)
+                      localStorage.setItem('nt_cart', JSON.stringify(nextCart))
+                      window.dispatchEvent(new Event('nt_cart_updated'))
+                    }
+                    return (
+                      <div
+                        key={idx}
+                        className="flex items-center justify-between text-xs py-1.5 border-b border-stone-100 last:border-none gap-2"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          {item.image && (
+                            <div className="relative w-8 h-8 rounded-md overflow-hidden bg-stone-100 flex-shrink-0">
+                              <Image
+                                src={item.image}
+                                alt={item.name}
+                                fill
+                                className="object-contain p-0.5"
+                              />
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <span className="font-semibold text-[#17233B] block truncate">
+                              {item.name}
+                            </span>
+                            <div className="flex items-center gap-2 mt-1">
+                              <span className="text-[10px] text-stone-500 truncate">
+                                {item.sizeLabel || item.variant || 'Standard Pack'}
+                              </span>
+                              <div className="inline-flex items-center border border-stone-200 rounded-md bg-stone-50">
+                                <button
+                                  type="button"
+                                  onClick={() => updateItemQty(-1)}
+                                  aria-label={`Decrease quantity of ${item.name}`}
+                                  className="px-1.5 py-0.5 text-[11px] font-bold text-[#17233B] hover:bg-stone-200 rounded-l-md cursor-pointer"
+                                >
+                                  −
+                                </button>
+                                <span className="px-1.5 text-[11px] font-semibold text-[#17233B]">
+                                  {item.quantity}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => updateItemQty(1)}
+                                  aria-label={`Increase quantity of ${item.name}`}
+                                  className="px-1.5 py-0.5 text-[11px] font-bold text-[#17233B] hover:bg-stone-200 rounded-r-md cursor-pointer"
+                                >
+                                  +
+                                </button>
+                              </div>
+                            </div>
                           </div>
-                        )}
-                        <div className="truncate">
-                          <span className="font-semibold text-[#17233B] block truncate">
-                            {item.name}
+                        </div>
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          <span className="font-bold text-[#17233B]">
+                            {item.formattedPrice || `₹${lineTotal.toLocaleString('en-IN')}`}
                           </span>
-                          <span className="text-[10px] text-stone-500">
-                            {item.sizeLabel || item.variant || 'Standard Pack'} × {item.quantity}
-                          </span>
+                          <button
+                            type="button"
+                            onClick={() => updateItemQty(-item.quantity)}
+                            aria-label={`Remove ${item.name}`}
+                            className="text-stone-400 hover:text-red-600 text-xs font-bold px-1 cursor-pointer"
+                          >
+                            ✕
+                          </button>
                         </div>
                       </div>
-                      <span className="font-bold text-[#17233B] flex-shrink-0">
-                        {item.formattedPrice || `₹${(item.totalPrice ?? ((item.unitPrice ?? item.price ?? 0) * item.quantity)).toLocaleString('en-IN')}`}
-                      </span>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
 
                 <div className="border-t border-[#17233B]/10 pt-4 space-y-2.5 text-xs text-[#17233B]/80">
