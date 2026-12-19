@@ -74,7 +74,7 @@ const DEFAULT_COURIERS: CourierPartner[] = [
 
 export default function AdminDashboardPage() {
   const { user, openAuthModal, signOut } = useAuth()
-  const [tab, setTab] = useState<'orders' | 'couriers' | 'customers' | 'returns' | 'audit'>('orders')
+  const [tab, setTab] = useState<'orders' | 'payments' | 'couriers' | 'customers' | 'returns' | 'audit'>('orders')
   const [kpiFilter, setKpiFilter] = useState<'all' | 'revenue' | 'pending' | 'paid' | 'cancelled' | 'returned' | 'aov'>('all')
   const [orders, setOrders] = useState<AdminOrder[]>([])
   const [couriers, setCouriers] = useState<CourierPartner[]>(DEFAULT_COURIERS)
@@ -413,6 +413,12 @@ export default function AdminDashboardPage() {
     return { totalOrders, revenue, paid, pending, cancelled, returned, aov }
   }, [orders])
 
+  const paidOrders = useMemo(() => orders.filter((o) => Boolean(o.paymentId)), [orders])
+  const paidRevenue = useMemo(
+    () => paidOrders.reduce((sum, o) => sum + (o.total || 0), 0),
+    [paidOrders]
+  )
+
   const customers = useMemo(() => {
     const map = new Map<string, { name: string; phone: string; email: string; address: string; orders: number; spent: number }>()
     orders.forEach((o) => {
@@ -563,7 +569,10 @@ export default function AdminDashboardPage() {
             { id: 'returned' as const, label: 'Returned / RTO', value: stats.returned },
             { id: 'aov' as const, label: 'Avg Order Value', value: `₹${stats.aov.toLocaleString('en-IN')}` },
           ].map((kpi) => {
-            const isActive = (kpi.id === 'returned' && tab === 'returns') || (tab === 'orders' && kpiFilter === kpi.id)
+            const isActive =
+              (kpi.id === 'returned' && tab === 'returns') ||
+              (kpi.id === 'paid' && tab === 'payments') ||
+              (tab === 'orders' && kpiFilter === kpi.id)
             return (
               <button
                 key={kpi.label}
@@ -572,6 +581,9 @@ export default function AdminDashboardPage() {
                   if (kpi.id === 'returned') {
                     setKpiFilter('returned')
                     setTab('returns')
+                  } else if (kpi.id === 'paid') {
+                    setKpiFilter('paid')
+                    setTab('payments')
                   } else {
                     setKpiFilter(kpi.id)
                     setTab('orders')
@@ -594,6 +606,7 @@ export default function AdminDashboardPage() {
         <div className="flex flex-wrap gap-2 border-b border-stone-200 pb-3">
           {[
             { id: 'orders', label: 'Orders & Dispatch' },
+            { id: 'payments', label: `Payment Made (${stats.paid})` },
             { id: 'couriers', label: 'Courier Partners' },
             { id: 'customers', label: 'Customers' },
             { id: 'returns', label: 'Returns & RTO' },
@@ -613,6 +626,147 @@ export default function AdminDashboardPage() {
             </button>
           ))}
         </div>
+
+        {/* Payment Made Tab */}
+        {tab === 'payments' && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                  Verified Paid Orders
+                </p>
+                <p className="text-xl font-bold text-emerald-900 mt-1">{paidOrders.length}</p>
+              </div>
+              <div className="bg-white border border-stone-200 rounded-xl p-4">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-stone-500">
+                  Total Received (Online)
+                </p>
+                <p className="text-xl font-bold text-[#17233B] mt-1">
+                  ₹{paidRevenue.toLocaleString('en-IN')}
+                </p>
+              </div>
+              <div className="bg-white border border-stone-200 rounded-xl p-4">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-stone-500">
+                  Awaiting Dispatch (No AWB)
+                </p>
+                <p className="text-xl font-bold text-amber-700 mt-1">
+                  {paidOrders.filter((o) => !o.shipment?.awb && o.status !== 'Delivered' && o.status !== 'Cancelled').length}
+                </p>
+              </div>
+            </div>
+
+            {paidOrders.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-stone-200 p-8 text-center text-sm text-stone-500">
+                No verified paid online orders yet.
+              </div>
+            ) : (
+              <div className="bg-white rounded-2xl border border-stone-200 overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-stone-50 border-b border-stone-200 text-stone-600 uppercase text-[10px]">
+                    <tr>
+                      <th className="p-3">Order</th>
+                      <th className="p-3">Customer</th>
+                      <th className="p-3">Items</th>
+                      <th className="p-3">Payment Ref</th>
+                      <th className="p-3">Amount</th>
+                      <th className="p-3">Status</th>
+                      <th className="p-3">Dispatch / AWB</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {paidOrders.map((order) => (
+                      <tr key={order.orderId} className="border-b border-stone-100 last:border-none align-top">
+                        <td className="p-3 whitespace-nowrap">
+                          <span className="font-mono font-bold text-[#17233B] block">#{order.orderId}</span>
+                          <span className="text-[11px] text-stone-500">
+                            {new Date(order.createdAt).toLocaleString('en-IN')}
+                          </span>
+                        </td>
+                        <td className="p-3">
+                          <p className="font-semibold text-[#17233B]">{order.customer?.fullName}</p>
+                          <p className="text-stone-600">{order.customer?.phone}</p>
+                          <p className="text-[11px] text-stone-500">{order.customer?.email}</p>
+                          <p className="text-[11px] text-stone-400">
+                            {[order.customer?.city, order.customer?.pincode].filter(Boolean).join(' ')}
+                          </p>
+                        </td>
+                        <td className="p-3">
+                          {order.items?.map((item, idx) => (
+                            <p key={idx} className="text-stone-700">
+                              {item.quantity} × {item.name} {item.sizeLabel ? `(${item.sizeLabel})` : ''}
+                            </p>
+                          ))}
+                        </td>
+                        <td className="p-3 whitespace-nowrap">
+                          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-800">
+                            {order.paymentMethod || 'Online'} · Paid
+                          </span>
+                          {order.paymentId && order.paymentId !== 'paid' && (
+                            <span className="block font-mono text-[10px] text-stone-500 mt-1">
+                              {order.paymentId}
+                            </span>
+                          )}
+                        </td>
+                        <td className="p-3 font-bold text-[#17233B] whitespace-nowrap">
+                          ₹{(order.total || 0).toLocaleString('en-IN')}
+                        </td>
+                        <td className="p-3 whitespace-nowrap">
+                          <span className="px-2.5 py-1 rounded-full bg-[#17233B]/5 text-[#17233B] text-[11px] font-semibold">
+                            {order.status || 'Pending'}
+                          </span>
+                        </td>
+                        <td className="p-3 whitespace-nowrap">
+                          {order.shipment ? (
+                            <div className="space-y-1">
+                              <p className="text-stone-700 font-semibold">{order.shipment.courier}</p>
+                              <p className="font-mono text-[11px] text-stone-600">
+                                {order.shipment.awb || 'Pending AWB'} · {order.shipment.stage}
+                              </p>
+                              <div className="flex items-center gap-2">
+                                {order.shipment.trackingUrl && (
+                                  <a
+                                    href={order.shipment.trackingUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-[11px] font-semibold text-[#176B68] hover:underline"
+                                  >
+                                    Track ↗
+                                  </a>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setCourierInput(order.shipment?.courier || 'Shadowfax')
+                                    setAwbInput(order.shipment?.awb || '')
+                                    setSelectedOrder(order)
+                                  }}
+                                  className="text-[11px] font-semibold text-stone-500 hover:text-[#17233B] underline cursor-pointer"
+                                >
+                                  Edit AWB
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAwbInput('')
+                                setSelectedOrder(order)
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-[#17233B] text-[#F3E5C8] text-[11px] font-semibold cursor-pointer"
+                            >
+                              + Add AWB
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Orders & Dispatch Tab */}
         {tab === 'orders' && (
