@@ -345,6 +345,37 @@ export default function AdminDashboardPage() {
     }
   }
 
+  const syncShadowfaxLive = async (order: AdminOrder) => {
+    setApiError(null)
+    const dbId = order.id || order.orderId
+    try {
+      const res = await fetch(`/api/admin/orders/${encodeURIComponent(dbId)}/shipments`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          shipmentId: order.shipment?.id,
+          action: 'sync',
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setApiError(data?.error || `Shadowfax live sync failed (${res.status})`)
+        return
+      }
+      if (data?.sync?.reason === 'token_not_configured') {
+        setApiError('Add SHADOWFAX_API_TOKEN in Cloudflare Secrets to pull live Shadowfax scans automatically.')
+        return
+      }
+      logAction(
+        `Synced Shadowfax live tracking (${data?.sync?.inserted || 0} new scan${data?.sync?.inserted === 1 ? '' : 's'})`,
+        order.orderId
+      )
+      await loadData()
+    } catch {
+      setApiError('Network error while syncing Shadowfax tracking.')
+    }
+  }
+
   const updateRtoStatus = (orderId: string, rtoStatus: AdminOrder['rtoStatus']) => {
     const next = orders.map((o) => (o.orderId === orderId ? { ...o, rtoStatus } : o))
     persistOrders(next)
@@ -657,6 +688,15 @@ export default function AdminDashboardPage() {
                                 Track ↗
                               </a>
                             )}
+                            {order.shipment.courier.toLowerCase().includes('shadowfax') && order.shipment.awb && (
+                              <button
+                                type="button"
+                                onClick={() => syncShadowfaxLive(order)}
+                                className="text-[11px] font-semibold text-[#17233B] hover:text-[#176B68] underline cursor-pointer"
+                              >
+                                Sync Live
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => {
@@ -749,7 +789,7 @@ export default function AdminDashboardPage() {
             <div className="bg-white rounded-2xl border border-stone-200 p-5 space-y-3">
               <h2 className="font-serif text-lg font-bold text-[#17233B]">Active Courier Partners</h2>
               <p className="text-xs text-stone-500">
-                Manual AWB entry is active. Automated booking requires Shiprocket/Delhivery API credentials in Cloudflare Secrets.
+                Shadowfax real-time tracking is wired (v4 Track API + webhook at <code>/api/webhooks/shadowfax</code>). Add <code>SHADOWFAX_API_TOKEN</code> and <code>SHADOWFAX_WEBHOOK_SECRET</code> in Cloudflare Secrets to activate live scan sync.
               </p>
               <div className="space-y-2">
                 {couriers.map((c) => (

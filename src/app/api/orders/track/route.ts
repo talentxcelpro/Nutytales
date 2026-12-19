@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase'
+import { syncShadowfaxShipment } from '@/lib/orders/shadowfax-sync'
 
 // Simple in-memory rate limiter for guest tracking (per IP)
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>()
@@ -87,14 +88,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: genericError }, { status: 404 })
     }
 
-    const [{ data: items }, { data: shipments }, { data: events }] = await Promise.all([
+    const [{ data: items }, { data: initialShipments }, { data: initialEvents }] = await Promise.all([
       supabase
         .from('store_order_items')
         .select('id, product_id, product_name, product_image, product_variant, quantity, unit_price, total_price')
         .eq('order_id', order.id),
       supabase
         .from('store_shipments')
-        .select('id, courier_name, tracking_number, tracking_url, shipment_status, shipping_method, estimated_delivery, shipped_at, delivered_at')
+        .select('id, order_id, courier_name, courier_slug, tracking_number, tracking_url, shipment_status, shipping_method, estimated_delivery, shipped_at, delivered_at, updated_at')
         .eq('order_id', order.id)
         .order('created_at', { ascending: true }),
       supabase
@@ -105,6 +106,54 @@ export async function POST(request: Request) {
         .order('event_timestamp', { ascending: true }),
     ])
 
+    let shipments = initialShipments || []
+    let events = initialEvents || []
+    let refreshedOrderStatus = order.order_status
+    let refreshedFulfillmentStatus = order.fulfillment_status
+    let refreshedDeliveredAt = order.delivered_at
+
+    if (shipments.length > 0 && process.env.SHADOWFAX_API_TOKEN?.trim()) {
+      let needsRefetch = false
+      for (const s of shipments) {
+        try {
+          const syncRes = await syncShadowfaxShipment(supabase, s)
+          if (syncRes.inserted > 0 || syncRes.statusChanged) {
+            needsRefetch = true
+          }
+        } catch (syncErr: any) {
+          console.warn('[TrackOrder API] Shadowfax live sync skipped:', syncErr?.message || syncErr)
+        }
+      }
+      if (needsRefetch) {
+        const [{ data: updatedOrder }, { data: updatedShipments }, { data: updatedEvents }] =
+          await Promise.all([
+            supabase
+              .from('store_orders')
+              .select('order_status, fulfillment_status, delivered_at')
+              .eq('id', order.id)
+              .maybeSingle(),
+            supabase
+              .from('store_shipments')
+              .select('id, order_id, courier_name, courier_slug, tracking_number, tracking_url, shipment_status, shipping_method, estimated_delivery, shipped_at, delivered_at, updated_at')
+              .eq('order_id', order.id)
+              .order('created_at', { ascending: true }),
+            supabase
+              .from('order_tracking_events')
+              .select('id, shipment_id, status, title, description, location, event_timestamp')
+              .eq('order_id', order.id)
+              .eq('is_customer_visible', true)
+              .order('event_timestamp', { ascending: true }),
+          ])
+        if (updatedOrder) {
+          refreshedOrderStatus = updatedOrder.order_status
+          refreshedFulfillmentStatus = updatedOrder.fulfillment_status
+          refreshedDeliveredAt = updatedOrder.delivered_at
+        }
+        shipments = updatedShipments || shipments
+        events = updatedEvents || events
+      }
+    }
+
     const addr = (order.shipping_address || {}) as Record<string, unknown>
 
     return NextResponse.json({
@@ -112,15 +161,15 @@ export async function POST(request: Request) {
       order: {
         orderNumber: order.order_number,
         customerFirstName: String(order.customer_name || 'Customer').split(' ')[0],
-        orderStatus: order.order_status,
+        orderStatus: refreshedOrderStatus,
         paymentStatus: order.payment_status,
-        fulfillmentStatus: order.fulfillment_status,
+        fulfillmentStatus: refreshedFulfillmentStatus,
         paymentMethod: order.payment_method,
         totalAmount: Number(order.total_amount),
         currency: order.currency,
         createdAt: order.created_at,
         confirmedAt: order.confirmed_at,
-        deliveredAt: order.delivered_at,
+        deliveredAt: refreshedDeliveredAt,
         // Privacy-controlled shipping summary (no full street/flat exposed to guest lookup)
         shippingSummary: {
           city: String(addr.city || ''),

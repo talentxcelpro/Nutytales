@@ -4,10 +4,12 @@ import { verifyAdminToken } from '@/lib/auth/jwt-verifier'
 import { getSupabaseAdmin } from '@/lib/supabase'
 import {
   getShipmentProvider,
+  isShadowfaxCourier,
   mapShipmentStatusToUiStage,
   mapUiStageToShipmentStatus,
   resolveCourierTrackingUrl,
 } from '@/lib/orders/courier-provider'
+import { syncShadowfaxShipment } from '@/lib/orders/shadowfax-sync'
 import { recordOrderNotification } from '@/lib/orders/notifications'
 import { WhatsAppAutomationEngine } from '@/lib/whatsapp/automations'
 
@@ -56,7 +58,10 @@ export async function POST(
     return NextResponse.json({ success: false, error: 'Order not found' }, { status: 404 })
   }
 
-  const provider = getShipmentProvider(body?.courierSlug || 'manual')
+  const resolvedSlug = isShadowfaxCourier(courierName, body?.courierSlug)
+    ? 'shadowfax'
+    : String(body?.courierSlug || 'manual')
+  const provider = getShipmentProvider(resolvedSlug)
   const providerRes = await provider.createShipment({
     orderId: order.id,
     orderNumber: order.order_number,
@@ -159,7 +164,16 @@ export async function POST(
     })
   }
 
-  return NextResponse.json({ success: true, shipment })
+  let liveSync: Awaited<ReturnType<typeof syncShadowfaxShipment>> | null = null
+  if (isShadowfaxCourier(courierName, provider.slug) && finalTrackingNumber) {
+    try {
+      liveSync = await syncShadowfaxShipment(supabase, shipment, { force: true })
+    } catch (err: any) {
+      console.warn('[Shipments] Non-blocking Shadowfax initial sync error:', err?.message)
+    }
+  }
+
+  return NextResponse.json({ success: true, shipment, sync: liveSync })
 }
 
 export async function PATCH(
@@ -198,6 +212,18 @@ export async function PATCH(
   const { data: existingShipment, error: shipFetchErr } = await shipmentQuery.maybeSingle()
   if (shipFetchErr || !existingShipment) {
     return NextResponse.json({ success: false, error: 'Shipment not found' }, { status: 404 })
+  }
+
+  if (body?.action === 'sync') {
+    try {
+      const sync = await syncShadowfaxShipment(supabase, existingShipment, { force: true })
+      return NextResponse.json({ success: true, shipment: existingShipment, sync })
+    } catch (err: any) {
+      return NextResponse.json(
+        { success: false, error: err?.message || 'Shadowfax live sync failed' },
+        { status: 502 }
+      )
+    }
   }
 
   const now = new Date().toISOString()
@@ -289,5 +315,18 @@ export async function PATCH(
 
   await Promise.all(tasks)
 
-  return NextResponse.json({ success: true, shipment: updatedShipment })
+  let liveSync: Awaited<ReturnType<typeof syncShadowfaxShipment>> | null = null
+  if (
+    body?.trackingNumber !== undefined &&
+    isShadowfaxCourier(nextCourier, updatedShipment.courier_slug) &&
+    nextAwb
+  ) {
+    try {
+      liveSync = await syncShadowfaxShipment(supabase, updatedShipment, { force: true })
+    } catch (err: any) {
+      console.warn('[Shipments] Non-blocking Shadowfax sync error after AWB edit:', err?.message)
+    }
+  }
+
+  return NextResponse.json({ success: true, shipment: updatedShipment, sync: liveSync })
 }
