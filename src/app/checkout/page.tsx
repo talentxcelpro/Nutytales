@@ -1195,8 +1195,16 @@ export default function CheckoutPage() {
                     type="button"
                     onClick={() => {
                       const cleanPhone = phone.replace(/\D/g, '').slice(-10)
-                      if (!fullName.trim() || !/^[6-9]\d{9}$/.test(cleanPhone) || !/^[1-9]\d{5}$/.test(pincode.trim()) || !address.trim()) {
-                        setPaymentError('Please enter your Full Name, valid 10-digit Mobile, 6-digit PIN code, and Address.')
+                      if (
+                        !fullName.trim() ||
+                        !/^[6-9]\d{9}$/.test(cleanPhone) ||
+                        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+                        !address.trim() ||
+                        !city.trim() ||
+                        !state.trim() ||
+                        !/^[1-9]\d{5}$/.test(pincode.trim())
+                      ) {
+                        setPaymentError('Please enter your Full Name, valid 10-digit Mobile, Email, Address, City, State, and 6-digit PIN code.')
                         return
                       }
                       setPaymentError(null)
