@@ -359,7 +359,7 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] pt-24 pb-20 md:pt-32">
+    <div className="min-h-screen bg-[#FAF7F2] pt-20 pb-20 lg:pt-32">
       {/* Schema.org Structured Data */}
       <script
         type="application/ld+json"
@@ -370,25 +370,25 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 space-y-4 lg:space-y-12">
         {/* Breadcrumb */}
-        <nav className="flex items-center gap-2 text-xs text-stone-500">
-          <Link href="/" className="hover:text-[#D4870A]">
+        <nav className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-stone-500 overflow-hidden whitespace-nowrap">
+          <Link href="/" className="hover:text-[#D4870A] shrink-0">
             Home
           </Link>
-          <span>/</span>
-          <Link href="/shop" className="hover:text-[#D4870A]">
+          <span className="shrink-0">/</span>
+          <Link href="/shop" className="hover:text-[#D4870A] shrink-0">
             Shop
           </Link>
-          <span>/</span>
+          <span className="shrink-0">/</span>
           <Link
             href={`/shop?category=${product.categorySlug}`}
-            className="hover:text-[#D4870A]"
+            className="hover:text-[#D4870A] shrink-0"
           >
             {product.category}
           </Link>
-          <span>/</span>
-          <span className="text-stone-800 font-semibold">{product.name}</span>
+          <span className="shrink-0">/</span>
+          <span className="text-stone-800 font-semibold truncate">{product.name}</span>
         </nav>
 
         {/* Main Product Component */}

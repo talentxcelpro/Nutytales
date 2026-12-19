@@ -351,18 +351,18 @@ export default function ProductDetailClient({
   )}`
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-6 lg:space-y-12">
       {/* ── Product Header Grid ────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:gap-10">
         {/* Left: Product Images (6 cols on large) */}
-        <div className="lg:col-span-6 space-y-4">
+        <div className="lg:col-span-6 space-y-2 lg:space-y-4">
           {/* Main Stage Image with Interactive HD Magnifier */}
           <div
             ref={imageContainerRef}
             onMouseEnter={() => setIsZoomed(true)}
             onMouseLeave={() => setIsZoomed(false)}
             onMouseMove={handleMouseMove}
-            className="relative aspect-square rounded-3xl overflow-hidden bg-[#FAF8F5] border border-stone-200/70 shadow-[0_4px_24px_rgba(0,0,0,0.03)] flex items-center justify-center cursor-crosshair group"
+            className="relative h-[220px] sm:h-[320px] lg:h-auto lg:aspect-square rounded-2xl lg:rounded-3xl overflow-hidden bg-[#FAF8F5] border border-stone-200/70 shadow-[0_4px_24px_rgba(0,0,0,0.03)] flex items-center justify-center cursor-crosshair group"
           >
             {isVideoActive && product.video ? (
               <div className="relative w-full h-full bg-black flex items-center justify-center">
@@ -382,13 +382,13 @@ export default function ProductDetailClient({
                 alt={product.name}
                 fill
                 priority
-                quality={95}
+                quality={80}
                 sizes="(max-width: 1024px) 100vw, 50vw"
                 className={`transition-transform duration-300 ${
                   isZoomed ? 'scale-125' : 'scale-100'
                 } ${
                   activeImage.includes('pouch') || activeImage.includes('jar') || activeImage.includes('box') || activeImage.includes('promo')
-                    ? 'object-contain p-4 drop-shadow-[0_16px_32px_rgba(0,0,0,0.07)]'
+                    ? 'object-contain p-2 lg:p-4 drop-shadow-[0_16px_32px_rgba(0,0,0,0.07)]'
                     : 'object-cover'
                 }`}
                 style={
@@ -409,23 +409,23 @@ export default function ProductDetailClient({
             )}
 
             {/* Badges Overlay - Apple-style Frosted Glass Pills */}
-            <div className="absolute top-4 left-4 flex flex-col gap-2 pointer-events-none z-10">
-              <span className="px-3.5 py-1.5 rounded-full bg-[#17233B]/90 backdrop-blur-md text-white text-[11px] font-semibold tracking-wide shadow-xs">
+            <div className="absolute top-2.5 left-2.5 lg:top-4 lg:left-4 flex flex-col gap-1 lg:gap-2 pointer-events-none z-10">
+              <span className="px-2.5 py-1 lg:px-3.5 lg:py-1.5 rounded-full bg-[#17233B]/90 backdrop-blur-md text-white text-[10px] lg:text-[11px] font-semibold tracking-wide shadow-xs">
                 {product.origin}
               </span>
-              <span className="px-3.5 py-1.5 rounded-full bg-white/95 backdrop-blur-md text-[#17233B] text-[11px] font-semibold border border-stone-200/80 shadow-xs">
+              <span className="hidden sm:inline-flex px-3.5 py-1.5 rounded-full bg-white/95 backdrop-blur-md text-[#17233B] text-[11px] font-semibold border border-stone-200/80 shadow-xs">
                 Grade: {product.grade}
               </span>
             </div>
 
-            <div className="absolute top-4 right-4 pointer-events-none z-10">
-              <span className="px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-md text-[#17233B] text-[11px] font-semibold border border-stone-200/80 shadow-xs">
-                ★ 4.9 (148 Reviews)
+            <div className="absolute top-2.5 right-2.5 lg:top-4 lg:right-4 pointer-events-none z-10">
+              <span className="px-2.5 py-1 lg:px-3 lg:py-1.5 rounded-full bg-white/95 backdrop-blur-md text-[#17233B] text-[10px] lg:text-[11px] font-semibold border border-stone-200/80 shadow-xs">
+                ★ 4.9 (148)
               </span>
             </div>
 
             {/* Zoom hint badge */}
-            <div className="absolute bottom-4 left-4 pointer-events-none opacity-80 group-hover:opacity-0 transition-opacity z-10">
+            <div className="hidden lg:block absolute bottom-4 left-4 pointer-events-none opacity-80 group-hover:opacity-0 transition-opacity z-10">
               <span className="bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-full text-[10px] text-stone-700 font-medium border border-stone-200/60 shadow-xs">
                 <svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg> Hover to zoom in HD
               </span>
@@ -433,20 +433,20 @@ export default function ProductDetailClient({
           </div>
 
           {/* Clean Curated Thumbnails Row (Strictly Relevant Product Angles Only) */}
-          <div className="flex items-center gap-3 overflow-x-auto py-1 scrollbar-none">
+          <div className="flex items-center gap-2 lg:gap-3 overflow-x-auto py-0.5 lg:py-1 scrollbar-none">
             {product.video && (
               <button
                 type="button"
                 onClick={() => setIsVideoActive(true)}
-                className={`relative w-20 h-20 sm:w-22 sm:h-22 rounded-2xl overflow-hidden bg-stone-900 border-2 transition-all p-1.5 flex-shrink-0 flex flex-col items-center justify-center text-white ${
+                className={`relative w-12 h-12 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-xl lg:rounded-2xl overflow-hidden bg-stone-900 border-2 transition-all p-1 flex-shrink-0 flex flex-col items-center justify-center text-white ${
                   isVideoActive
                     ? 'border-emerald-500 ring-2 ring-emerald-500/20 scale-102 shadow-xs'
                     : 'border-stone-200/80 opacity-80 hover:opacity-100 hover:border-stone-400'
                 }`}
                 aria-label="Play Product Video"
               >
-                <span className="text-xl">▶</span>
-                <span className="text-[9px] font-bold mt-1 text-emerald-400 uppercase">Video</span>
+                <span className="text-base lg:text-xl">▶</span>
+                <span className="text-[8px] lg:text-[9px] font-bold mt-0.5 text-emerald-400 uppercase">Video</span>
               </button>
             )}
             {gallery.map((img, idx) => (
@@ -457,7 +457,7 @@ export default function ProductDetailClient({
                   setIsVideoActive(false)
                   setActiveImage(img)
                 }}
-                className={`relative w-20 h-20 sm:w-22 sm:h-22 rounded-2xl overflow-hidden bg-[#FAF8F5] border-2 transition-all p-1.5 flex-shrink-0 flex items-center justify-center ${
+                className={`relative w-12 h-12 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-xl lg:rounded-2xl overflow-hidden bg-[#FAF8F5] border-2 transition-all p-1 flex-shrink-0 flex items-center justify-center ${
                   !isVideoActive && activeImage === img
                     ? 'border-[#17233B] ring-2 ring-[#17233B]/20 scale-102 shadow-xs'
                     : 'border-stone-200/80 opacity-70 hover:opacity-100 hover:border-stone-400'
@@ -468,11 +468,12 @@ export default function ProductDetailClient({
                   src={img}
                   alt={`${product.name} angle ${idx + 1}`}
                   fill
-                  quality={90}
-                  sizes="90px"
+                  loading="lazy"
+                  quality={75}
+                  sizes="80px"
                   className={
                     img.includes('pouch') || img.includes('jar') || img.includes('box') || img.includes('promo')
-                      ? 'object-contain p-1 drop-shadow-xs'
+                      ? 'object-contain p-0.5 lg:p-1 drop-shadow-xs'
                       : 'object-cover'
                   }
                 />
@@ -480,18 +481,18 @@ export default function ProductDetailClient({
             ))}
           </div>
 
-          {/* 3D Interactive Inspection Trigger */}
+          {/* 3D Interactive Inspection Trigger (desktop above fold; mobile below CTAs) */}
           <button
             type="button"
             onClick={() => setViewer3DOpen(true)}
-            className="w-full py-3.5 px-5 rounded-full bg-stone-100 hover:bg-stone-200/80 text-[#17233B] text-xs font-semibold tracking-wide flex items-center justify-center gap-2 border border-stone-200/80 transition-all group active:scale-[0.99] shadow-2xs"
+            className="hidden lg:flex w-full py-3.5 px-5 rounded-full bg-stone-100 hover:bg-stone-200/80 text-[#17233B] text-xs font-semibold tracking-wide items-center justify-center gap-2 border border-stone-200/80 transition-all group active:scale-[0.99] shadow-2xs"
           >
             <span className="w-2 h-2 rounded-full bg-[#C9A45C] group-hover:scale-125 transition-transform" />
             <span>Inspect Packaging in 3D (360° PBR Model)</span>
           </button>
 
-          {/* Origin & Trust Strip */}
-          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-stone-200/70 shadow-2xs grid grid-cols-3 gap-2 text-center text-xs">
+          {/* Origin & Trust Strip (desktop above fold; mobile below CTAs) */}
+          <div className="hidden lg:grid bg-white p-5 rounded-2xl border border-stone-200/70 shadow-2xs grid-cols-3 gap-2 text-center text-xs">
             <div className="p-2 border-r border-stone-100">
               <span className="text-[10px] uppercase font-bold text-stone-400 block tracking-wider">FSSAI License</span>
               <span className="text-emerald-800 font-bold text-xs mt-0.5 block">{FSSAI_NUMBER}</span>
@@ -508,25 +509,25 @@ export default function ProductDetailClient({
         </div>
 
         {/* Right: Dual Commerce Engine (6 cols) */}
-        <div className="lg:col-span-6 space-y-6">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-widest text-[#176B68]">
+        <div className="lg:col-span-6 space-y-3 lg:space-y-6">
+          <div className="space-y-1 lg:space-y-2">
+            <div className="flex items-center gap-1.5 lg:gap-2">
+              <span className="text-[11px] lg:text-xs font-semibold uppercase tracking-widest text-[#176B68]">
                 {product.category}
               </span>
               <span className="text-stone-300">•</span>
-              <span className="text-xs text-stone-500 font-medium">{product.origin}</span>
+              <span className="text-[11px] lg:text-xs text-stone-500 font-medium truncate">{product.grade}</span>
             </div>
-            <h1 className="text-3xl sm:text-4xl font-serif font-bold text-[#17233B] tracking-tight leading-tight">
+            <h1 className="text-xl sm:text-3xl lg:text-4xl font-serif font-bold text-[#17233B] tracking-tight leading-snug lg:leading-tight">
               {product.name}
             </h1>
-            <p className="text-xs sm:text-sm text-[#17233B]/70 leading-relaxed font-light">
+            <p className="hidden sm:block text-xs sm:text-sm text-[#17233B]/70 leading-relaxed font-light">
               {product.shortDesc}
             </p>
           </div>
 
           {/* Pricing & Selection Box */}
-          <div className="bg-white p-6 sm:p-7 rounded-3xl border border-stone-200/70 shadow-[0_4px_24px_rgba(0,0,0,0.03)] space-y-6">
+          <div className="bg-white p-3.5 sm:p-6 lg:p-7 rounded-2xl lg:rounded-3xl border border-stone-200/70 shadow-[0_4px_24px_rgba(0,0,0,0.03)] space-y-3 lg:space-y-6">
             {/* Purchase Model: One-Time only (Subscribe & Save hidden to streamline cold-ad checkout) */}
             {false && mode === 'retail' && (
               <div className="space-y-3">
@@ -599,16 +600,16 @@ export default function ProductDetailClient({
 
             {mode === 'retail' ? (
               /* Retail Pack Size Selector */
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-[#17233B]/80">
+              <div className="space-y-2 lg:space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[11px] lg:text-xs font-semibold uppercase tracking-wider text-[#17233B]/80">
                     Select Pack Size:
                   </label>
-                  <span className="text-[11px] text-emerald-800 font-semibold bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                    Vacuum Flushed Fresh Batch
+                  <span className="text-[10px] lg:text-[11px] text-emerald-800 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 whitespace-nowrap">
+                    Fresh Nitrogen Seal
                   </span>
                 </div>
-                <div className="grid grid-cols-3 gap-3">
+                <div className={`grid gap-2 lg:gap-3 ${product.variants.length === 2 ? 'grid-cols-2' : product.variants.length === 1 ? 'grid-cols-1' : 'grid-cols-3'}`}>
                   {product.variants.map((v, idx) => {
                     const isSelected = selectedVariantIndex === idx
                     const variantUnitPrice =
@@ -620,23 +621,23 @@ export default function ProductDetailClient({
                         key={v.sizeG}
                         type="button"
                         onClick={() => handleVariantSelect(idx)}
-                        className={`p-4 rounded-2xl border text-center transition-all relative ${
+                        className={`p-2.5 lg:p-4 rounded-xl lg:rounded-2xl border text-center transition-all relative ${
                           isSelected
                             ? 'border-[#17233B] bg-[#17233B]/[0.03] ring-1 ring-[#17233B] shadow-xs'
                             : 'border-stone-200/80 hover:border-stone-300 bg-white'
                         }`}
                       >
-                        {idx === 2 && (
-                          <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-[#C9A45C] text-[#17233B] text-[8px] font-black uppercase px-2.5 py-0.5 rounded-full tracking-wider shadow-xs">
+                        {product.variants.length > 1 && idx === product.variants.length - 1 && (
+                          <span className="absolute -top-2 left-1/2 -translate-x-1/2 bg-[#C9A45C] text-[#17233B] text-[8px] font-black uppercase px-2 py-0.5 rounded-full tracking-wider shadow-xs whitespace-nowrap">
                             BEST VALUE
                           </span>
                         )}
-                        <span className="block text-sm font-bold text-[#17233B]">{v.label}</span>
+                        <span className="block text-xs lg:text-sm font-bold text-[#17233B]">{v.label}</span>
                         <span className="block text-sm font-extrabold text-[#17233B] mt-0.5">
                           {formatPrice(variantUnitPrice)}
                         </span>
                         {v.mrp && (
-                          <span className="text-[10px] text-stone-400 line-through block mt-0.5">
+                          <span className="text-[10px] text-stone-400 line-through block">
                             MRP {formatPrice(v.mrp)}
                           </span>
                         )}
@@ -694,8 +695,8 @@ export default function ProductDetailClient({
               </div>
             )}
 
-            {/* Global Express Air Guarantee Strip */}
-            <div className="p-3.5 bg-stone-50/80 rounded-2xl border border-stone-200/60 flex items-center justify-between text-xs">
+            {/* Global Express Air Guarantee Strip (desktop above CTAs; mobile below CTAs) */}
+            <div className="hidden lg:flex p-3.5 bg-stone-50/80 rounded-2xl border border-stone-200/60 items-center justify-between text-xs">
               <div className="flex items-center gap-2.5">
                 <span className="text-lg">✈️</span>
                 <div>
@@ -717,24 +718,24 @@ export default function ProductDetailClient({
             </div>
 
             {/* Quantity Stepper & Price Calculation */}
-            <div className="pt-3 border-t border-stone-100 flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <span className="text-xs font-semibold text-[#17233B]/80">Quantity:</span>
+            <div className="pt-2 lg:pt-3 border-t border-stone-100 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 lg:gap-3">
+                <span className="text-xs font-semibold text-[#17233B]/80">Qty:</span>
                 <div className="flex items-center border border-stone-200 rounded-full overflow-hidden bg-white shadow-2xs">
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    className="w-9 h-10 flex items-center justify-center font-bold text-stone-500 hover:bg-stone-50 transition-colors"
+                    className="w-8 h-9 lg:w-9 lg:h-10 flex items-center justify-center font-bold text-stone-500 hover:bg-stone-50 transition-colors"
                   >
                     −
                   </button>
-                  <span className="w-8 text-center text-sm font-semibold text-[#17233B]">
+                  <span className="w-7 lg:w-8 text-center text-sm font-semibold text-[#17233B]">
                     {quantity}
                   </span>
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => q + 1)}
-                    className="w-9 h-10 flex items-center justify-center font-bold text-stone-500 hover:bg-stone-50 transition-colors"
+                    className="w-8 h-9 lg:w-9 lg:h-10 flex items-center justify-center font-bold text-stone-500 hover:bg-stone-50 transition-colors"
                   >
                     +
                   </button>
@@ -744,35 +745,77 @@ export default function ProductDetailClient({
               <div className="text-right" itemScope itemType="https://schema.org/Offer">
                 <meta itemProp="priceCurrency" content="INR" />
                 <meta itemProp="price" content={String(unitPrice)} />
-                <span className="text-[10px] uppercase text-stone-400 font-bold block tracking-wider">
+                <span className="text-[9px] lg:text-[10px] uppercase text-stone-400 font-bold block tracking-wider">
                   Total Payable
                 </span>
-                <span className="text-3xl font-bold tracking-tight text-[#17233B]">
+                <span className="text-2xl lg:text-3xl font-bold tracking-tight text-[#17233B]">
                   {formatPrice(totalPrice)}
                 </span>
-                <span className="text-[10px] text-stone-500 block">
-                  {mode === 'wholesale' ? '(Excl. GST & Freight)' : '(Inclusive of all taxes)'}
+                <span className="text-[9px] lg:text-[10px] text-stone-500 block">
+                  {mode === 'wholesale' ? '(Excl. GST & Freight)' : '(Incl. all taxes)'}
                 </span>
               </div>
             </div>
 
-            {/* CTA Buttons - Apple Rounded-Full Shape & Spacing */}
-            <div className="pt-2 flex flex-col sm:flex-row gap-3">
+            {/* CTA Buttons - Side-by-side on mobile so both fit above the fold */}
+            <div className="pt-1 lg:pt-2 grid grid-cols-2 lg:flex lg:flex-row gap-2.5 lg:gap-3">
               <button
                 type="button"
                 onClick={handleAddToCart}
-                className="flex-1 py-4 bg-[#17233B] hover:bg-black text-white font-semibold rounded-full shadow-sm hover:shadow-md transition-all text-xs uppercase tracking-wider active:scale-[0.98] flex items-center justify-center gap-2"
+                className="flex-1 py-3 lg:py-4 bg-[#17233B] hover:bg-black text-white font-semibold rounded-full shadow-sm hover:shadow-md transition-all text-[11px] lg:text-xs uppercase tracking-wider active:scale-[0.98] flex items-center justify-center gap-1.5"
               >
-                <span>🛒</span>
-                <span>{purchaseType === 'subscribe' ? 'Subscribe Now' : 'Add to Basket'}</span>
+                <span>{purchaseType === 'subscribe' ? 'Subscribe' : 'Add to Basket'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleBuyNow}
-                className="flex-1 py-4 bg-[#C9A45C] hover:bg-[#b08e49] text-[#17233B] font-bold rounded-full shadow-sm hover:shadow-md transition-all text-xs uppercase tracking-wider text-center active:scale-[0.98]"
+                className="flex-1 py-3 lg:py-4 bg-[#C9A45C] hover:bg-[#b08e49] text-[#17233B] font-bold rounded-full shadow-sm hover:shadow-md transition-all text-[11px] lg:text-xs uppercase tracking-wider text-center active:scale-[0.98]"
               >
-                Instant Buy Now →
+                Buy Now →
+              </button>
+            </div>
+
+            <div className="lg:hidden space-y-2.5 pt-1">
+              <p className="text-xs text-[#17233B]/75 leading-relaxed">
+                {product.shortDesc}
+              </p>
+              <div className="p-3 bg-stone-50/80 rounded-2xl border border-stone-200/60 flex items-center justify-between text-xs">
+                <div className="flex items-center gap-2">
+                  <span>✈️</span>
+                  <span className="font-semibold text-[#17233B] text-[11px]">
+                    24h Dispatch · {countryConfig.countryName}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowCOAModal(true)}
+                  className="text-[11px] font-semibold text-[#17233B] whitespace-nowrap bg-white px-2.5 py-1 rounded-full border border-stone-200/80"
+                >
+                  Inspect COA
+                </button>
+              </div>
+              <div className="bg-stone-50/60 p-3 rounded-2xl border border-stone-200/70 grid grid-cols-3 gap-1 text-center text-[10px]">
+                <div className="border-r border-stone-200/70 pr-1">
+                  <span className="uppercase font-bold text-stone-400 block">FSSAI</span>
+                  <span className="text-emerald-800 font-bold block mt-0.5 truncate">{FSSAI_NUMBER}</span>
+                </div>
+                <div className="border-r border-stone-200/70 px-1">
+                  <span className="uppercase font-bold text-stone-400 block">Shelf Life</span>
+                  <span className="text-stone-800 font-bold block mt-0.5">{product.shelfLifeMonths} Months</span>
+                </div>
+                <div className="pl-1">
+                  <span className="uppercase font-bold text-stone-400 block">Pure</span>
+                  <span className="text-stone-800 font-bold block mt-0.5">0% Preserv.</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewer3DOpen(true)}
+                className="w-full py-2.5 px-4 rounded-full bg-stone-100 text-[#17233B] text-[11px] font-semibold flex items-center justify-center gap-2 border border-stone-200/80"
+              >
+                <span className="w-2 h-2 rounded-full bg-[#C9A45C]" />
+                <span>Inspect Packaging in 3D</span>
               </button>
             </div>
 
