@@ -37,18 +37,19 @@ export default function B2BHomeClient() {
 
   const whatsappPhone = (WHATSAPP_NUMBERS.SUPPORT || DEFAULT_CONTACT_PHONE).replace(/\D/g, '')
 
-  // ── 4. Multi-Currency Conversion Helpers ───────────────────────────────────
+  // ── 4. Multi-Currency Conversion Helpers (4.5x international markup) ───────
   const formatPrice = (inrVal: number) => {
+    const globalInr = inrVal * 4.5
     if (selectedCurrency === 'USD') {
-      const usdVal = inrVal / 83.5
+      const usdVal = globalInr / 83.5
       return `$${usdVal < 100 ? usdVal.toFixed(2) : Math.round(usdVal).toLocaleString('en-US')}`
     }
     if (selectedCurrency === 'AED') {
-      const aedVal = inrVal / 22.7
+      const aedVal = globalInr / 22.7
       return `د.إ ${aedVal < 100 ? aedVal.toFixed(2) : Math.round(aedVal).toLocaleString('en-US')}`
     }
     if (selectedCurrency === 'EUR') {
-      const eurVal = inrVal / 90.5
+      const eurVal = globalInr / 90.5
       return `€${eurVal < 100 ? eurVal.toFixed(2) : Math.round(eurVal).toLocaleString('en-US')}`
     }
     return `₹${inrVal.toLocaleString('en-IN')}`

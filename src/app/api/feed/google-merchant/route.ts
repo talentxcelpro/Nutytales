@@ -26,7 +26,27 @@ function escapeXml(unsafe: string): string {
     .replace(/'/g, '&apos;')
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url)
+  const isGlobal = searchParams.get('region') === 'global'
+  const formatFeedPrice = (inr: number) =>
+    isGlobal ? `${((inr * 4.5) / 83.5).toFixed(2)} USD` : `${inr.toFixed(2)} INR`
+  const renderShipping = (inr: number) =>
+    isGlobal
+      ? ['US', 'GB', 'AE', 'CA', 'AU', 'DE', 'FR']
+          .map(
+            (country) => `      <g:shipping>
+        <g:country>${country}</g:country>
+        <g:service>International Air Express</g:service>
+        <g:price>25.00 USD</g:price>
+      </g:shipping>`
+          )
+          .join('\n')
+      : `      <g:shipping>
+        <g:country>IN</g:country>
+        <g:service>Express Surface / Air</g:service>
+        <g:price>${inr >= 1500 ? '0.00 INR' : '99.00 INR'}</g:price>
+      </g:shipping>`
   // 1. Food & Gourmet Harvest Items with Pack-Size Variants
   const foodItems: string[] = []
 
@@ -47,10 +67,8 @@ export async function GET() {
         const variantId = `NT-${product.id}-${v.sizeG}g`
         const variantUrl = `${productUrl}?variant=${encodeURIComponent(v.label)}`
         const variantTitle = `${product.name} (${v.label})`
-        const variantPrice = `${v.retailPrice.toFixed(2)} INR`
+        const variantPrice = formatFeedPrice(v.retailPrice)
         const weightString = v.sizeG >= 1000 ? `${(v.sizeG / 1000).toFixed(1)} kg` : `${v.sizeG} g`
-
-        const variantShipping = v.retailPrice >= 1500 ? '0.00 INR' : '99.00 INR'
 
         foodItems.push(`    <item>
       <g:id>${variantId}</g:id>
@@ -67,11 +85,7 @@ export async function GET() {
       <g:google_product_category>${googleCategory}</g:google_product_category>
       <g:product_type>Dry Fruits &gt; ${escapeXml(product.category)}</g:product_type>
       <g:shipping_weight>${weightString}</g:shipping_weight>
-      <g:shipping>
-        <g:country>IN</g:country>
-        <g:service>Express Surface / Air</g:service>
-        <g:price>${variantShipping}</g:price>
-      </g:shipping>
+      ${renderShipping(v.retailPrice)}
     </item>`)
       }
     } else {
