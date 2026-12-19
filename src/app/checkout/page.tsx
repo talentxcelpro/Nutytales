@@ -1459,6 +1459,11 @@ export default function CheckoutPage() {
                     <span>GST (5% / 12% as applicable)</span>
                     <span>Included in total</span>
                   </div>
+                  {subtotal < 999 && (
+                    <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900">
+                      💡 <strong>Recommended ₹999+ order:</strong> Add ₹{(999 - subtotal).toLocaleString('en-IN')} more for better shipping value (Free Shipping at ₹1,500+).
+                    </div>
+                  )}
                   <div className="border-t border-[#17233B]/10 pt-3 flex justify-between items-baseline">
                     <span className="font-serif text-sm sm:text-base font-bold text-[#17233B]">Total Payable</span>
                     <span className="font-serif text-2xl font-bold text-[#176B68]">

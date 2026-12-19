@@ -78,7 +78,6 @@ function buildTiers(baseKgPrice: number): PriceTier[] {
 // ─── Variant helper ─────────────────────────────────────────────────────────────
 function buildVariants(pricePerKg: number, mrpMultiplier = 1.18): ProductVariant[] {
   return [
-    { sizeG: 250,  label: '250g',  retailPrice: Math.round(pricePerKg * 0.25 * 1.05), mrp: Math.round(pricePerKg * 0.25 * 1.05 * mrpMultiplier) },
     { sizeG: 500,  label: '500g',  retailPrice: Math.round(pricePerKg * 0.50 * 1.04), mrp: Math.round(pricePerKg * 0.50 * 1.04 * mrpMultiplier) },
     { sizeG: 1000, label: '1 kg',  retailPrice: pricePerKg, mrp: Math.round(pricePerKg * mrpMultiplier) },
   ]
@@ -1281,7 +1280,6 @@ export const PRODUCTS: Product[] = [
     b2bPricePerKg: 1550,
     mrp: 2199,
     variants: [
-      { sizeG: 250, label: '250g', retailPrice: 450, mrp: 549 },
       { sizeG: 500, label: '500g', retailPrice: 900, mrp: 1099 },
       { sizeG: 1000, label: '1 kg', retailPrice: 1799, mrp: 2199 },
     ],
@@ -1315,7 +1313,6 @@ export const PRODUCTS: Product[] = [
     b2bPricePerKg: 1450,
     mrp: 1999,
     variants: [
-      { sizeG: 250, label: '250g', retailPrice: 420, mrp: 499 },
       { sizeG: 500, label: '500g', retailPrice: 840, mrp: 999 },
       { sizeG: 1000, label: '1 kg', retailPrice: 1679, mrp: 1999 },
     ],
@@ -1349,7 +1346,6 @@ export const PRODUCTS: Product[] = [
     b2bPricePerKg: 1550,
     mrp: 2199,
     variants: [
-      { sizeG: 250, label: '250g', retailPrice: 450, mrp: 549 },
       { sizeG: 500, label: '500g', retailPrice: 900, mrp: 1099 },
       { sizeG: 1000, label: '1 kg', retailPrice: 1799, mrp: 2199 },
     ],
@@ -1381,7 +1377,6 @@ export const PRODUCTS: Product[] = [
     b2bPricePerKg: 4200,
     mrp: 5499,
     variants: [
-      { sizeG: 250, label: '250g', retailPrice: 1200, mrp: 1399 },
       { sizeG: 500, label: '500g', retailPrice: 2400, mrp: 2799 },
       { sizeG: 1000, label: '1 kg', retailPrice: 4799, mrp: 5499 },
     ],
