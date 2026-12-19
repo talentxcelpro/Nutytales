@@ -73,6 +73,7 @@ const DEFAULT_COURIERS: CourierPartner[] = [
 export default function AdminDashboardPage() {
   const { user, openAuthModal, signOut } = useAuth()
   const [tab, setTab] = useState<'orders' | 'couriers' | 'customers' | 'returns' | 'audit'>('orders')
+  const [kpiFilter, setKpiFilter] = useState<'all' | 'revenue' | 'pending' | 'paid' | 'cancelled' | 'returned' | 'aov'>('all')
   const [orders, setOrders] = useState<AdminOrder[]>([])
   const [couriers, setCouriers] = useState<CourierPartner[]>(DEFAULT_COURIERS)
   const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([])
@@ -475,21 +476,39 @@ export default function AdminDashboardPage() {
         {/* Sales KPIs */}
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
           {[
-            { label: 'Revenue', value: `₹${stats.revenue.toLocaleString('en-IN')}` },
-            { label: 'Total Orders', value: stats.totalOrders },
-            { label: 'Pending', value: stats.pending },
-            { label: 'Paid (Online)', value: stats.paid },
-            { label: 'Cancelled', value: stats.cancelled },
-            { label: 'Returned / RTO', value: stats.returned },
-            { label: 'Avg Order Value', value: `₹${stats.aov.toLocaleString('en-IN')}` },
-          ].map((kpi) => (
-            <div key={kpi.label} className="bg-white rounded-xl border border-stone-200/80 p-3.5">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">
-                {kpi.label}
-              </p>
-              <p className="text-lg font-bold text-[#17233B] mt-1">{kpi.value}</p>
-            </div>
-          ))}
+            { id: 'revenue' as const, label: 'Revenue', value: `₹${stats.revenue.toLocaleString('en-IN')}` },
+            { id: 'all' as const, label: 'Total Orders', value: stats.totalOrders },
+            { id: 'pending' as const, label: 'Pending', value: stats.pending },
+            { id: 'paid' as const, label: 'Paid (Online)', value: stats.paid },
+            { id: 'cancelled' as const, label: 'Cancelled', value: stats.cancelled },
+            { id: 'returned' as const, label: 'Returned / RTO', value: stats.returned },
+            { id: 'aov' as const, label: 'Avg Order Value', value: `₹${stats.aov.toLocaleString('en-IN')}` },
+          ].map((kpi) => {
+            const isActive = (kpi.id === 'returned' && tab === 'returns') || (tab === 'orders' && kpiFilter === kpi.id)
+            return (
+              <button
+                key={kpi.label}
+                type="button"
+                onClick={() => {
+                  if (kpi.id === 'returned') {
+                    setKpiFilter('returned')
+                    setTab('returns')
+                  } else {
+                    setKpiFilter(kpi.id)
+                    setTab('orders')
+                  }
+                }}
+                className={`text-left bg-white rounded-xl border p-3.5 transition cursor-pointer hover:border-[#176B68]/60 hover:shadow-sm ${
+                  isActive ? 'border-[#176B68] ring-2 ring-[#176B68]/20' : 'border-stone-200/80'
+                }`}
+              >
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">
+                  {kpi.label}
+                </p>
+                <p className="text-lg font-bold text-[#17233B] mt-1">{kpi.value}</p>
+              </button>
+            )
+          })}
         </div>
 
         {/* Tabs */}
@@ -524,7 +543,15 @@ export default function AdminDashboardPage() {
                 No local orders recorded yet. Orders placed via `/checkout` appear here automatically.
               </div>
             ) : (
-              orders.map((order) => (
+              orders
+                .filter((order) => {
+                  if (kpiFilter === 'pending') return !order.status || order.status === 'Pending' || order.status === 'Confirmed'
+                  if (kpiFilter === 'paid') return Boolean(order.paymentId)
+                  if (kpiFilter === 'cancelled') return order.status === 'Cancelled'
+                  if (kpiFilter === 'revenue' || kpiFilter === 'aov') return order.status !== 'Cancelled'
+                  return true
+                })
+                .map((order) => (
                 <div key={order.orderId} className="bg-white rounded-2xl border border-stone-200 p-4 sm:p-5 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-100 pb-3">
                     <div>
