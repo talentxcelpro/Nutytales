@@ -11,6 +11,10 @@ interface ProductPageProps {
 }
 
 const COMMON_ALIASES: Record<string, string> = {
+  'ajwa-dates-noida': 'royal-ajwa-dates-madinah',
+  'medjool-dates-india': 'royal-medjool-dates-xl-jumbo',
+  'mithila-phool-makhana-online': 'mithila-phool-makhana-200g',
+  'w180-cashews-goan-online': 'king-jumbo-w180-cashews',
   'pure-mongra-saffron': 'kashmiri-mongra-saffron',
   'kashmiri-saffron': 'kashmiri-mongra-saffron',
   'pampore-mongra-saffron': 'kashmiri-mongra-saffron',

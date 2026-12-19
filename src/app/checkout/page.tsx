@@ -9,6 +9,7 @@ import { calculateShipping } from '@/lib/orders/pricing'
 import { useAuth } from '@/context/AuthContext'
 import { trackMetaEvent } from '@/lib/meta-pixel'
 import { consolidateCart } from '@/lib/cart-utils'
+import WhatsAppOrderButton from '@/components/common/WhatsAppOrderButton'
 
 interface CartItem {
   productId: string
@@ -1473,9 +1474,17 @@ export default function CheckoutPage() {
                 </div>
 
                 {paymentError && (
-                  <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2.5">
-                    <span className="text-sm shrink-0">⚠️</span>
-                    <span className="leading-relaxed">{paymentError}</span>
+                  <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-700 space-y-2.5">
+                    <div className="flex items-start gap-2.5">
+                      <span className="text-sm shrink-0">⚠️</span>
+                      <span className="leading-relaxed">{paymentError}</span>
+                    </div>
+                    <WhatsAppOrderButton
+                      productName="NutyTales Order"
+                      price={estimatedTotal}
+                      failedOrderId={paymentId || 'PAYMENT_FAILED'}
+                      label="Complete via WhatsApp / COD"
+                    />
                   </div>
                 )}
 

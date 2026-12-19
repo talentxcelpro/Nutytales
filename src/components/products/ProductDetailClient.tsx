@@ -13,6 +13,7 @@ import { trackMetaEvent as trackHighAovEvent } from '@/lib/analytics'
 import PanIndiaDeliveryWidget from '@/components/products/PanIndiaDeliveryWidget'
 import FrequentlyBoughtTogether, { FBTProduct } from '@/components/products/FrequentlyBoughtTogether'
 import ProductReviewsSection from '@/components/products/ProductReviewsSection'
+import WhatsAppOrderButton from '@/components/common/WhatsAppOrderButton'
 
 function getCompanionProduct(product: Product): FBTProduct {
   const cat = (product.categorySlug || '').toLowerCase()
@@ -773,6 +774,13 @@ export default function ProductDetailClient({
               >
                 Instant Buy Now →
               </button>
+            </div>
+
+            <div className="mt-3">
+              <WhatsAppOrderButton
+                productName={product.name}
+                price={product.retailPrice}
+              />
             </div>
 
             {/* Pan-India Air Dispatch Countdown & Pincode ETA */}
