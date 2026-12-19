@@ -1502,6 +1502,28 @@ export default function CheckoutPage() {
                 </p>
               </div>
             </div>
+            {/* Sticky Mobile PAY Bar on Payment Step */}
+            {checkoutStep === 'payment' && cart.length > 0 && (
+              <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur border-t border-[#17233B]/15 px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] flex items-center justify-between gap-3">
+                <div>
+                  <span className="text-[10px] uppercase tracking-wider text-stone-500 block font-semibold">
+                    Total Payable
+                  </span>
+                  <span className="font-serif text-lg font-bold text-[#176B68]">
+                    ₹{estimatedTotal.toLocaleString('en-IN')}
+                  </span>
+                </div>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="flex-1 max-w-[220px] py-3.5 bg-[#176B68] hover:bg-[#125350] disabled:bg-stone-300 text-white font-bold rounded-xl text-xs uppercase tracking-wider shadow-md transition-colors cursor-pointer"
+                >
+                  {isSubmitting
+                    ? 'Connecting...'
+                    : `PAY ₹${estimatedTotal.toLocaleString('en-IN')} →`}
+                </button>
+              </div>
+            )}
           </form>
         )}
       </div>
