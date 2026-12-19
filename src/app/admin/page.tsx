@@ -38,8 +38,10 @@ interface AdminOrder {
   }
   items: OrderItem[]
   shipment?: {
+    id?: string
     courier: string
     awb: string
+    trackingUrl?: string
     stage: TrackingStage
     updatedAt: string
     history: Array<{ stage: TrackingStage; at: string }>
@@ -236,52 +238,75 @@ export default function AdminDashboardPage() {
   }
 
   const assignShipment = async (orderId: string) => {
-    if (!awbInput.trim()) return
+    const cleanAwb = awbInput.trim()
+    if (!cleanAwb) return
     setApiError(null)
     const target = orders.find((o) => o.orderId === orderId)
     const dbId = target?.id || orderId
+    const isEditing = Boolean(target?.shipment?.id)
+    const selectedCourier = couriers.find((c) => c.name === courierInput)
+    const resolvedTrackingUrl = selectedCourier?.trackingUrlTemplate?.includes('{AWB}')
+      ? selectedCourier.trackingUrlTemplate.replace('{AWB}', encodeURIComponent(cleanAwb))
+      : selectedCourier?.trackingUrlTemplate || ''
     const now = new Date().toISOString()
     const next = orders.map((o) =>
       o.orderId === orderId
         ? {
             ...o,
-            status: 'Dispatched' as OrderStatus,
+            status: (isEditing ? o.status || 'Dispatched' : 'Dispatched') as OrderStatus,
             shipment: {
+              id: o.shipment?.id,
               courier: courierInput,
-              awb: awbInput.trim(),
-              stage: 'Booked' as TrackingStage,
+              awb: cleanAwb,
+              trackingUrl: resolvedTrackingUrl || o.shipment?.trackingUrl,
+              stage: (isEditing ? o.shipment?.stage || 'Picked Up' : 'Picked Up') as TrackingStage,
               updatedAt: now,
-              history: [{ stage: 'Booked' as TrackingStage, at: now }],
+              history: o.shipment?.history?.length
+                ? o.shipment.history
+                : [{ stage: 'Picked Up' as TrackingStage, at: now }],
             },
           }
         : o
     )
     persistOrders(next)
-    logAction(`Assigned ${courierInput} AWB ${awbInput.trim()}`, orderId)
+    logAction(`${isEditing ? 'Updated' : 'Assigned'} ${courierInput} AWB ${cleanAwb}`, orderId)
     try {
       const res = await fetch(`/api/admin/orders/${encodeURIComponent(dbId)}/shipments`, {
-        method: 'POST',
+        method: isEditing ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          courierName: courierInput,
-          trackingNumber: awbInput.trim(),
-          shippingMethod: 'express_air',
-        }),
+        body: JSON.stringify(
+          isEditing
+            ? {
+                shipmentId: target?.shipment?.id,
+                courierName: courierInput,
+                trackingNumber: cleanAwb,
+                trackingUrl: resolvedTrackingUrl || undefined,
+              }
+            : {
+                courierName: courierInput,
+                trackingNumber: cleanAwb,
+                trackingUrl: resolvedTrackingUrl || undefined,
+                shippingMethod: 'express_air',
+              }
+        ),
       })
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}))
-        setApiError(errData?.error || `Failed to create shipment (${res.status})`)
+        setApiError(errData?.error || `Failed to save shipment (${res.status})`)
       } else {
         await loadData()
       }
     } catch {
-      setApiError('Network error while creating shipment.')
+      setApiError('Network error while saving shipment.')
     }
     setAwbInput('')
     setSelectedOrder(null)
   }
 
-  const updateTrackingStage = (orderId: string, stage: TrackingStage) => {
+  const updateTrackingStage = async (orderId: string, stage: TrackingStage) => {
+    setApiError(null)
+    const target = orders.find((o) => o.orderId === orderId)
+    const dbId = target?.id || orderId
     const now = new Date().toISOString()
     const next = orders.map((o) => {
       if (o.orderId !== orderId || !o.shipment) return o
@@ -300,6 +325,24 @@ export default function AdminDashboardPage() {
     })
     persistOrders(next)
     logAction(`Tracking updated to ${stage}`, orderId)
+    try {
+      const res = await fetch(`/api/admin/orders/${encodeURIComponent(dbId)}/shipments`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          shipmentId: target?.shipment?.id,
+          stage,
+        }),
+      })
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}))
+        setApiError(errData?.error || `Failed to update tracking stage (${res.status})`)
+      } else {
+        await loadData()
+      }
+    } catch {
+      setApiError('Network error while updating tracking stage.')
+    }
   }
 
   const updateRtoStatus = (orderId: string, rtoStatus: AdminOrder['rtoStatus']) => {
@@ -424,6 +467,11 @@ export default function AdminDashboardPage() {
             <span className="font-mono font-bold">#{printLabelOrder.orderId}</span>
             <span className="font-bold">Total: ₹{printLabelOrder.total}</span>
           </div>
+          {printLabelOrder.shipment?.awb && (
+            <div className="text-[11px] font-mono border-t border-black/30 pt-1.5">
+              Courier: {printLabelOrder.shipment.courier} · AWB: {printLabelOrder.shipment.awb}
+            </div>
+          )}
         </div>
       )}
     </main>
@@ -593,15 +641,38 @@ export default function AdminDashboardPage() {
                     <div>
                       <p className="font-semibold text-[#17233B] mb-1">Shipment &amp; Tracking</p>
                       {order.shipment ? (
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <p className="text-stone-700">
-                            {order.shipment.courier} · <span className="font-mono">{order.shipment.awb}</span>
+                            {order.shipment.courier} · <span className="font-mono font-semibold">{order.shipment.awb || 'Pending AWB'}</span>
                           </p>
-                          <p className="text-emerald-700 font-semibold">Stage: {order.shipment.stage}</p>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-emerald-700 font-semibold">Stage: {order.shipment.stage}</p>
+                            {order.shipment.trackingUrl && (
+                              <a
+                                href={order.shipment.trackingUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-[11px] font-semibold text-[#176B68] hover:underline"
+                              >
+                                Track ↗
+                              </a>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCourierInput(order.shipment?.courier || 'Shadowfax')
+                                setAwbInput(order.shipment?.awb || '')
+                                setSelectedOrder(order)
+                              }}
+                              className="text-[11px] font-semibold text-stone-500 hover:text-[#17233B] underline cursor-pointer"
+                            >
+                              Edit AWB
+                            </button>
+                          </div>
                           <select
                             value={order.shipment.stage}
                             onChange={(e) => updateTrackingStage(order.orderId, e.target.value as TrackingStage)}
-                            className="mt-1 px-2 py-1 rounded-lg border border-stone-300 text-xs bg-white"
+                            className="mt-0.5 px-2 py-1 rounded-lg border border-stone-300 text-xs bg-white"
                           >
                             {['Booked', 'Picked Up', 'In Transit', 'Out for Delivery', 'Delivered', 'Failed', 'Returned'].map((s) => (
                               <option key={s} value={s}>{s}</option>
@@ -611,8 +682,11 @@ export default function AdminDashboardPage() {
                       ) : (
                         <button
                           type="button"
-                          onClick={() => setSelectedOrder(order)}
-                          className="px-3 py-1.5 rounded-lg bg-[#17233B] text-[#F3E5C8] text-xs font-semibold"
+                          onClick={() => {
+                            setAwbInput('')
+                            setSelectedOrder(order)
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-[#17233B] text-[#F3E5C8] text-xs font-semibold cursor-pointer"
                         >
                           + Create Shipment / AWB
                         </button>
@@ -869,6 +943,11 @@ export default function AdminDashboardPage() {
             <span className="font-mono font-bold">#{printLabelOrder.orderId}</span>
             <span className="font-bold">Total: ₹{printLabelOrder.total}</span>
           </div>
+          {printLabelOrder.shipment?.awb && (
+            <div className="text-[11px] font-mono border-t border-black/30 pt-1.5">
+              Courier: {printLabelOrder.shipment.courier} · AWB: {printLabelOrder.shipment.awb}
+            </div>
+          )}
         </div>
       )}
     </main>

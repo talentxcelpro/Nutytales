@@ -2,9 +2,25 @@ import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { verifyAdminToken } from '@/lib/auth/jwt-verifier'
 import { getSupabaseAdmin } from '@/lib/supabase'
-import { getShipmentProvider } from '@/lib/orders/courier-provider'
+import {
+  getShipmentProvider,
+  mapShipmentStatusToUiStage,
+  mapUiStageToShipmentStatus,
+  resolveCourierTrackingUrl,
+} from '@/lib/orders/courier-provider'
 import { recordOrderNotification } from '@/lib/orders/notifications'
 import { WhatsAppAutomationEngine } from '@/lib/whatsapp/automations'
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+async function findOrderByIdOrNumber(supabase: NonNullable<ReturnType<typeof getSupabaseAdmin>>, orderId: string) {
+  const column = UUID_REGEX.test(orderId) ? 'id' : 'order_number'
+  return supabase
+    .from('store_orders')
+    .select('id, order_number, user_id, customer_email, customer_phone, customer_name, order_status')
+    .eq(column, orderId)
+    .maybeSingle()
+}
 
 export async function POST(
   request: Request,
@@ -34,11 +50,7 @@ export async function POST(
     return NextResponse.json({ success: false, error: 'Database unavailable' }, { status: 503 })
   }
 
-  const { data: order, error: orderErr } = await supabase
-    .from('store_orders')
-    .select('id, order_number, user_id, customer_email, customer_phone, customer_name')
-    .eq('id', orderId)
-    .maybeSingle()
+  const { data: order, error: orderErr } = await findOrderByIdOrNumber(supabase, orderId)
 
   if (orderErr || !order) {
     return NextResponse.json({ success: false, error: 'Order not found' }, { status: 404 })
@@ -63,18 +75,25 @@ export async function POST(
     )
   }
 
+  const finalTrackingNumber = (providerRes.trackingNumber || trackingNumber).trim()
+  const finalTrackingUrl = resolveCourierTrackingUrl(
+    courierName,
+    finalTrackingNumber,
+    providerRes.trackingUrl || trackingUrl
+  )
+
   const { data: shipment, error: shipErr } = await supabase
     .from('store_shipments')
     .insert({
       order_id: order.id,
       courier_name: courierName,
       courier_slug: provider.slug,
-      tracking_number: providerRes.trackingNumber || trackingNumber,
-      tracking_url: providerRes.trackingUrl || trackingUrl,
-      shipment_status: trackingNumber ? 'picked_up' : 'label_created',
+      tracking_number: finalTrackingNumber,
+      tracking_url: finalTrackingUrl,
+      shipment_status: finalTrackingNumber ? 'picked_up' : 'label_created',
       shipping_method: shippingMethod,
       estimated_delivery: estimatedDelivery,
-      shipped_at: trackingNumber ? new Date().toISOString() : null,
+      shipped_at: finalTrackingNumber ? new Date().toISOString() : null,
       shipping_notes: shippingNotes,
       provider_reference: providerRes.providerReference || null,
     })
@@ -133,12 +152,142 @@ export async function POST(
       customerPhone: order.customer_phone,
       customerName: order.customer_name || 'Customer',
       carrierName: courierName,
-      trackingNumber: providerRes.trackingNumber || trackingNumber || 'Pending AWB',
-      trackingUrl: providerRes.trackingUrl || trackingUrl || undefined,
+      trackingNumber: finalTrackingNumber || 'Pending AWB',
+      trackingUrl: finalTrackingUrl || undefined,
     }).catch((err: any) => {
       console.warn('[Shipments] Non-blocking WhatsApp dispatch alert error:', err?.message)
     })
   }
 
   return NextResponse.json({ success: true, shipment })
+}
+
+export async function PATCH(
+  request: Request,
+  { params }: { params: Promise<{ orderId: string }> }
+) {
+  const cookieStore = await cookies()
+  const authResult = await verifyAdminToken(cookieStore.get('nt_uid')?.value)
+  if (!authResult.valid) {
+    return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
+  }
+
+  const { orderId } = await params
+  const body = await request.json()
+  const supabase = getSupabaseAdmin()
+  if (!supabase) {
+    return NextResponse.json({ success: false, error: 'Database unavailable' }, { status: 503 })
+  }
+
+  const { data: order, error: orderErr } = await findOrderByIdOrNumber(supabase, orderId)
+  if (orderErr || !order) {
+    return NextResponse.json({ success: false, error: 'Order not found' }, { status: 404 })
+  }
+
+  let shipmentQuery = supabase
+    .from('store_shipments')
+    .select('*')
+    .eq('order_id', order.id)
+
+  if (body?.shipmentId && UUID_REGEX.test(String(body.shipmentId))) {
+    shipmentQuery = shipmentQuery.eq('id', String(body.shipmentId))
+  } else {
+    shipmentQuery = shipmentQuery.order('created_at', { ascending: false }).limit(1)
+  }
+
+  const { data: existingShipment, error: shipFetchErr } = await shipmentQuery.maybeSingle()
+  if (shipFetchErr || !existingShipment) {
+    return NextResponse.json({ success: false, error: 'Shipment not found' }, { status: 404 })
+  }
+
+  const now = new Date().toISOString()
+  const nextCourier = body?.courierName ? String(body.courierName).trim() : existingShipment.courier_name
+  const nextAwb =
+    body?.trackingNumber !== undefined
+      ? String(body.trackingNumber).trim()
+      : existingShipment.tracking_number
+  const nextUrl = resolveCourierTrackingUrl(
+    nextCourier,
+    nextAwb,
+    body?.trackingUrl !== undefined ? String(body.trackingUrl).trim() : existingShipment.tracking_url
+  )
+  const nextStatus =
+    body?.stage || body?.shipmentStatus
+      ? mapUiStageToShipmentStatus(String(body.stage || body.shipmentStatus))
+      : existingShipment.shipment_status
+
+  const updates: Record<string, unknown> = {
+    courier_name: nextCourier,
+    tracking_number: nextAwb,
+    tracking_url: nextUrl,
+    shipment_status: nextStatus,
+    updated_at: now,
+  }
+  if (nextStatus === 'delivered') updates.delivered_at = now
+  if (nextAwb && !existingShipment.shipped_at) updates.shipped_at = now
+
+  const { data: updatedShipment, error: updateErr } = await supabase
+    .from('store_shipments')
+    .update(updates)
+    .eq('id', existingShipment.id)
+    .select('*')
+    .single()
+
+  if (updateErr) {
+    return NextResponse.json({ success: false, error: updateErr.message }, { status: 500 })
+  }
+
+  const uiStage = mapShipmentStatusToUiStage(nextStatus)
+  const actorId = authResult.payload?.email || authResult.payload?.uid || 'admin'
+  const tasks: PromiseLike<unknown>[] = [
+    supabase.from('order_tracking_events').insert({
+      order_id: order.id,
+      shipment_id: existingShipment.id,
+      status: nextStatus,
+      title: `Shipment ${uiStage}`,
+      description: `${nextCourier}${nextAwb ? ` (AWB: ${nextAwb})` : ''} updated to ${uiStage}.`,
+      source: 'admin',
+      is_customer_visible: true,
+    }),
+    supabase.from('order_audit_logs').insert({
+      order_id: order.id,
+      actor_id: actorId,
+      action: 'shipment_updated',
+      old_value: {
+        courier_name: existingShipment.courier_name,
+        tracking_number: existingShipment.tracking_number,
+        shipment_status: existingShipment.shipment_status,
+      },
+      new_value: {
+        courier_name: nextCourier,
+        tracking_number: nextAwb,
+        shipment_status: nextStatus,
+      },
+    }),
+  ]
+
+  if (nextStatus === 'delivered') {
+    tasks.push(
+      supabase
+        .from('store_orders')
+        .update({
+          order_status: 'delivered',
+          fulfillment_status: 'delivered',
+          delivered_at: now,
+          updated_at: now,
+        })
+        .eq('id', order.id)
+    )
+  } else if (nextStatus === 'returned_to_sender') {
+    tasks.push(
+      supabase
+        .from('store_orders')
+        .update({ order_status: 'returned', updated_at: now })
+        .eq('id', order.id)
+    )
+  }
+
+  await Promise.all(tasks)
+
+  return NextResponse.json({ success: true, shipment: updatedShipment })
 }

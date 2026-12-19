@@ -32,19 +32,64 @@ interface OrderRecord {
   estimatedDelivery?: string
 }
 
+interface LiveShipment {
+  id: string
+  courier_name: string
+  tracking_number: string
+  tracking_url: string
+  shipment_status: string
+  estimated_delivery?: string | null
+  shipped_at?: string | null
+}
+
+interface LiveTrackingEvent {
+  id: string
+  status: string
+  title: string
+  description: string
+  event_timestamp: string
+}
+
 function OrderTrackContent() {
   const searchParams = useSearchParams()
   const paramId = searchParams?.get('id') || ''
   const [orderIdInput, setOrderIdInput] = useState(paramId)
   const [order, setOrder] = useState<OrderRecord | null>(null)
+  const [liveOrderStatus, setLiveOrderStatus] = useState<string | null>(null)
+  const [liveShipments, setLiveShipments] = useState<LiveShipment[]>([])
+  const [liveEvents, setLiveEvents] = useState<LiveTrackingEvent[]>([])
   const [isSearching, setIsSearching] = useState(false)
   const [searchedNotFoundId, setSearchedNotFoundId] = useState<string | null>(null)
 
   const whatsappPhone = (WHATSAPP_NUMBERS.SUPPORT || DEFAULT_CONTACT_PHONE).replace(/\D/g, '')
 
+  const fetchLiveTracking = async (record: OrderRecord) => {
+    const contact = record.customer?.email || record.customer?.phone || ''
+    if (!record.orderId || !contact) return
+    try {
+      const res = await fetch('/api/orders/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderNumber: record.orderId, contact }),
+      })
+      if (!res.ok) return
+      const data = await res.json()
+      if (data?.success) {
+        setLiveOrderStatus(data.order?.orderStatus || null)
+        setLiveShipments(Array.isArray(data.shipments) ? data.shipments : [])
+        setLiveEvents(Array.isArray(data.events) ? data.events : [])
+      }
+    } catch {
+      // Keep local summary visible when live tracking API is unreachable
+    }
+  }
+
   const loadOrder = (idToFind: string) => {
     setIsSearching(true)
     setSearchedNotFoundId(null)
+    setLiveOrderStatus(null)
+    setLiveShipments([])
+    setLiveEvents([])
     try {
       const cleanId = idToFind ? idToFind.toLowerCase().trim() : ''
 
@@ -55,6 +100,7 @@ function OrderTrackContent() {
         if (!cleanId || parsed.orderId.toLowerCase() === cleanId) {
           setOrder(parsed)
           setIsSearching(false)
+          void fetchLiveTracking(parsed)
           return
         }
       }
@@ -69,6 +115,7 @@ function OrderTrackContent() {
         if (match) {
           setOrder(match)
           setIsSearching(false)
+          void fetchLiveTracking(match)
           return
         }
       }
@@ -170,9 +217,15 @@ function OrderTrackContent() {
                 </span>
               </div>
               <div className="text-right">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200 capitalize">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>In Transit — Express Air</span>
+                  <span>
+                    {liveShipments[liveShipments.length - 1]?.shipment_status
+                      ? liveShipments[liveShipments.length - 1].shipment_status.replace(/_/g, ' ')
+                      : liveOrderStatus
+                      ? liveOrderStatus.replace(/_/g, ' ')
+                      : 'Order Confirmed'}
+                  </span>
                 </span>
                 <span className="text-[11px] text-stone-500 block mt-1">
                   Est. Delivery by <strong className="text-stone-900">{estDeliveryStr}</strong>
@@ -180,51 +233,62 @@ function OrderTrackContent() {
               </div>
             </div>
 
-            {/* Live 5-Step Delivery Timeline */}
+            {/* Live Delivery Timeline */}
             <div className="py-4 border-b border-stone-100 space-y-4">
               <span className="text-xs font-bold uppercase tracking-wider text-stone-600 block">
                 Carrier Progress Timeline
               </span>
-              <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 text-xs">
-                {/* Step 1 */}
-                <div className="p-3 bg-emerald-50/80 rounded-2xl border border-emerald-200 text-emerald-950 space-y-1">
-                  <div className="flex items-center gap-1.5 font-bold text-emerald-800 text-xs">
-                    <span>✓</span>
-                    <span>1. Order Placed</span>
+              {liveEvents.length > 0 ? (
+                <ol className="relative border-l border-stone-200 ml-2 space-y-4">
+                  {liveEvents.map((ev) => (
+                    <li key={ev.id} className="ml-5">
+                      <span className="absolute -left-1.5 mt-1.5 w-3 h-3 rounded-full bg-[#176B68] ring-4 ring-white" />
+                      <p className="text-xs font-bold text-[#17233B]">{ev.title}</p>
+                      {ev.description && (
+                        <p className="text-[11px] text-stone-600 mt-0.5">{ev.description}</p>
+                      )}
+                      <p className="text-[10px] text-stone-400 mt-0.5">
+                        {new Date(ev.event_timestamp).toLocaleString('en-IN')}
+                      </p>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 text-xs">
+                  {/* Step 1 */}
+                  <div className="p-3 bg-emerald-50/80 rounded-2xl border border-emerald-200 text-emerald-950 space-y-1">
+                    <div className="flex items-center gap-1.5 font-bold text-emerald-800 text-xs">
+                      <span>✓</span>
+                      <span>1. Order Placed</span>
+                    </div>
+                    <p className="text-[10px] text-emerald-700">Receipt generated &amp; verified</p>
                   </div>
-                  <p className="text-[10px] text-emerald-700">Receipt generated &amp; verified</p>
-                </div>
 
-                {/* Step 2 */}
-                <div className="p-3 bg-emerald-50/80 rounded-2xl border border-emerald-200 text-emerald-950 space-y-1">
-                  <div className="flex items-center gap-1.5 font-bold text-emerald-800 text-xs">
-                    <span>✓</span>
-                    <span>2. Quality Sealed</span>
+                  {/* Step 2 */}
+                  <div className="p-3 bg-stone-50 rounded-2xl border border-stone-200 text-stone-600 space-y-1">
+                    <div className="font-semibold text-xs">2. Quality Sealed</div>
+                    <p className="text-[10px]">Nitrogen-packed at dispatch hub</p>
                   </div>
-                  <p className="text-[10px] text-emerald-700">Nitrogen-packed at Noida hub</p>
-                </div>
 
-                {/* Step 3 */}
-                <div className="p-3 bg-[#17233B] text-white rounded-2xl shadow-xs space-y-1 relative overflow-hidden">
-                  <div className="flex items-center gap-1.5 font-bold text-xs text-[#C9A45C]">
-                    <span className="w-2 h-2 rounded-full bg-[#C9A45C] animate-pulse" />
-                    <span>3. In Transit</span>
+                  {/* Step 3 */}
+                  <div className="p-3 bg-stone-50 rounded-2xl border border-stone-200 text-stone-500 space-y-1 opacity-70">
+                    <div className="font-semibold text-xs">3. In Transit</div>
+                    <p className="text-[10px]">Carrier Express Delivery</p>
                   </div>
-                  <p className="text-[10px] text-stone-300">Carrier Express Delivery</p>
-                </div>
 
-                {/* Step 4 */}
-                <div className="p-3 bg-stone-50 rounded-2xl border border-stone-200 text-stone-500 space-y-1 opacity-70">
-                  <div className="font-semibold text-xs">4. Out for Delivery</div>
-                  <p className="text-[10px]">Courier agent assigned</p>
-                </div>
+                  {/* Step 4 */}
+                  <div className="p-3 bg-stone-50 rounded-2xl border border-stone-200 text-stone-500 space-y-1 opacity-70">
+                    <div className="font-semibold text-xs">4. Out for Delivery</div>
+                    <p className="text-[10px]">Courier agent assigned</p>
+                  </div>
 
-                {/* Step 5 */}
-                <div className="p-3 bg-stone-50 rounded-2xl border border-stone-200 text-stone-500 space-y-1 opacity-70">
-                  <div className="font-semibold text-xs">5. Delivered</div>
-                  <p className="text-[10px]">Doorstep receipt</p>
+                  {/* Step 5 */}
+                  <div className="p-3 bg-stone-50 rounded-2xl border border-stone-200 text-stone-500 space-y-1 opacity-70">
+                    <div className="font-semibold text-xs">5. Delivered</div>
+                    <p className="text-[10px]">Doorstep receipt</p>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
 
             {/* Carrier Logistics Meta */}
@@ -233,10 +297,33 @@ function OrderTrackContent() {
                 <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider block">
                   Carrier Status
                 </span>
-                <span className="font-bold text-stone-900 text-xs mt-0.5 block">
-                  Express Surface / Air
-                </span>
-                <span className="text-[10px] text-stone-500">AWB assigned on dispatch</span>
+                {liveShipments.length > 0 ? (
+                  <>
+                    <span className="font-bold text-stone-900 text-xs mt-0.5 block">
+                      {liveShipments[liveShipments.length - 1].courier_name}
+                    </span>
+                    <span className="text-[11px] font-mono text-stone-700 block">
+                      AWB: {liveShipments[liveShipments.length - 1].tracking_number || 'Pending'}
+                    </span>
+                    {liveShipments[liveShipments.length - 1].tracking_url && (
+                      <a
+                        href={liveShipments[liveShipments.length - 1].tracking_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[11px] font-bold text-[#176B68] hover:underline mt-0.5 inline-block"
+                      >
+                        Track with Courier →
+                      </a>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <span className="font-bold text-stone-900 text-xs mt-0.5 block">
+                      Express Surface / Air
+                    </span>
+                    <span className="text-[10px] text-stone-500">AWB assigned on dispatch</span>
+                  </>
+                )}
               </div>
 
               <div>
@@ -337,7 +424,13 @@ function OrderTrackContent() {
             <p className="text-[11px] text-stone-500">
               Please check your Order Confirmation SMS or email, or connect with our support team with your payment reference.
             </p>
-            <div className="pt-2 flex justify-center gap-3">
+            <div className="pt-2 flex flex-wrap justify-center gap-3">
+              <Link
+                href={`/track-order?order=${encodeURIComponent(searchedNotFoundId)}`}
+                className="px-5 py-2.5 bg-[#17233B] hover:bg-[#203050] text-white rounded-xl text-xs font-bold uppercase tracking-wider transition shadow-xs"
+              >
+                Verify with Email / Phone →
+              </Link>
               <a
                 href={`https://wa.me/${whatsappPhone}?text=${encodeURIComponent(
                   `Hello NutyTales Support, I could not find tracking info for Order reference: ${searchedNotFoundId}. Please help me check.`

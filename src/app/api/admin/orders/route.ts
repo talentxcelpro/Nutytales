@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { verifyAdminToken } from '@/lib/auth/jwt-verifier'
 import { getSupabaseAdmin } from '@/lib/supabase'
+import { mapShipmentStatusToUiStage, resolveCourierTrackingUrl } from '@/lib/orders/courier-provider'
 
 export async function GET(request: Request) {
   const cookieStore = await cookies()
@@ -46,14 +47,31 @@ export async function GET(request: Request) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 })
   }
 
-  // Fetch order items separately (avoids PostgREST foreign-key join issues)
+  // Fetch order items, shipments & tracking events separately (avoids PostgREST foreign-key join issues)
   const orderIds = (orders || []).map((o: any) => o.id).filter(Boolean)
-  let itemsByOrderId: Record<string, any[]> = {}
+  const itemsByOrderId: Record<string, any[]> = {}
+  const shipmentsByOrderId: Record<string, any[]> = {}
+  const eventsByOrderId: Record<string, any[]> = {}
+
   if (orderIds.length > 0) {
-    const { data: itemsData } = await supabase
-      .from('store_order_items')
-      .select('order_id, product_name, product_variant, quantity, unit_price, total_price')
-      .in('order_id', orderIds)
+    const [{ data: itemsData }, { data: shipmentsData }, { data: eventsData }] = await Promise.all([
+      supabase
+        .from('store_order_items')
+        .select('order_id, product_name, product_variant, quantity, unit_price, total_price')
+        .in('order_id', orderIds),
+      supabase
+        .from('store_shipments')
+        .select(
+          'id, order_id, courier_name, courier_slug, tracking_number, tracking_url, shipment_status, shipping_method, estimated_delivery, shipped_at, delivered_at, created_at, updated_at'
+        )
+        .in('order_id', orderIds)
+        .order('created_at', { ascending: true }),
+      supabase
+        .from('order_tracking_events')
+        .select('order_id, shipment_id, status, title, description, event_timestamp')
+        .in('order_id', orderIds)
+        .order('event_timestamp', { ascending: true }),
+    ])
 
     for (const item of itemsData || []) {
       if (!itemsByOrderId[item.order_id]) itemsByOrderId[item.order_id] = []
@@ -65,12 +83,60 @@ export async function GET(request: Request) {
         totalPrice: item.total_price,
       })
     }
+
+    for (const s of shipmentsData || []) {
+      if (!shipmentsByOrderId[s.order_id]) shipmentsByOrderId[s.order_id] = []
+      const resolvedUrl = resolveCourierTrackingUrl(s.courier_name, s.tracking_number, s.tracking_url)
+      shipmentsByOrderId[s.order_id].push({
+        ...s,
+        tracking_url: resolvedUrl,
+      })
+    }
+
+    for (const ev of eventsData || []) {
+      if (!eventsByOrderId[ev.order_id]) eventsByOrderId[ev.order_id] = []
+      eventsByOrderId[ev.order_id].push(ev)
+    }
   }
 
-  const ordersWithItems = (orders || []).map((o: any) => ({
-    ...o,
-    items: itemsByOrderId[o.id] || [],
-  }))
+  const ordersWithItems = (orders || []).map((o: any) => {
+    const orderShipments = shipmentsByOrderId[o.id] || []
+    const latestShipment = orderShipments.length > 0 ? orderShipments[orderShipments.length - 1] : null
+    const orderEvents = eventsByOrderId[o.id] || []
+
+    const shipment = latestShipment
+      ? {
+          id: latestShipment.id,
+          courier: latestShipment.courier_name,
+          awb: latestShipment.tracking_number,
+          trackingUrl: latestShipment.tracking_url || '',
+          status: latestShipment.shipment_status,
+          stage: mapShipmentStatusToUiStage(latestShipment.shipment_status),
+          updatedAt: latestShipment.updated_at || latestShipment.shipped_at || latestShipment.created_at,
+          history:
+            orderEvents.length > 0
+              ? orderEvents.map((ev: any) => ({
+                  stage: mapShipmentStatusToUiStage(ev.status),
+                  status: ev.status,
+                  title: ev.title,
+                  at: ev.event_timestamp,
+                }))
+              : [
+                  {
+                    stage: mapShipmentStatusToUiStage(latestShipment.shipment_status),
+                    at: latestShipment.updated_at || latestShipment.created_at,
+                  },
+                ],
+        }
+      : undefined
+
+    return {
+      ...o,
+      items: itemsByOrderId[o.id] || [],
+      shipments: orderShipments,
+      shipment,
+    }
+  })
 
   // Real database metrics
   const { data: allStats } = await supabase

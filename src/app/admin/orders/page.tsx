@@ -14,6 +14,13 @@ interface AdminOrderRow {
   order_status: string
   fulfillment_status: string
   created_at: string
+  shipment?: {
+    id: string
+    courier: string
+    awb: string
+    trackingUrl?: string
+    stage: string
+  }
 }
 
 interface Metrics {
@@ -164,19 +171,20 @@ export default function AdminOrdersPage() {
               <th className="py-3 px-4">Total</th>
               <th className="py-3 px-4">Payment</th>
               <th className="py-3 px-4">Status</th>
+              <th className="py-3 px-4">Shipment / AWB</th>
               <th className="py-3 px-4">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-100">
             {loading ? (
               <tr>
-                <td colSpan={6} className="py-8 text-center text-stone-400">
+                <td colSpan={7} className="py-8 text-center text-stone-400">
                   Loading orders...
                 </td>
               </tr>
             ) : orders.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-8 text-center text-stone-400">
+                <td colSpan={7} className="py-8 text-center text-stone-400">
                   No orders found.
                 </td>
               </tr>
@@ -195,6 +203,28 @@ export default function AdminOrdersPage() {
                   </td>
                   <td className="py-3 px-4 uppercase">{o.payment_status}</td>
                   <td className="py-3 px-4 uppercase font-semibold">{o.order_status}</td>
+                  <td className="py-3 px-4">
+                    {o.shipment ? (
+                      <div className="space-y-0.5">
+                        <div className="font-semibold text-[#17233B]">{o.shipment.courier}</div>
+                        <div className="font-mono text-[11px] text-stone-600">
+                          {o.shipment.awb || 'Pending AWB'} · {o.shipment.stage}
+                        </div>
+                        {o.shipment.trackingUrl && (
+                          <a
+                            href={o.shipment.trackingUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[11px] font-semibold text-[#176B68] hover:underline"
+                          >
+                            Track ↗
+                          </a>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-stone-400">—</span>
+                    )}
+                  </td>
                   <td className="py-3 px-4 space-x-2 whitespace-nowrap">
                     <button
                       type="button"

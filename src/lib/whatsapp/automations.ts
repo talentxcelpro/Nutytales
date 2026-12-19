@@ -265,7 +265,7 @@ export class WhatsAppAutomationEngine {
 
     const trackingUrl =
       event.trackingUrl ||
-      `https://nutytales.com/orders/track?id=${encodeURIComponent(event.orderId)}`
+      `https://nutytales.com/track-order?order=${encodeURIComponent(event.orderId)}`
 
     const body =
       `Your dry fruits are on the way! 🚚 Order #${event.orderId} has been dispatched via ${event.carrierName} ` +

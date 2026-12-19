@@ -60,7 +60,9 @@ interface TrackingEvent {
 
 function TrackOrderContent() {
   const searchParams = useSearchParams()
-  const [orderNumber, setOrderNumber] = useState(searchParams?.get('order') || '')
+  const [orderNumber, setOrderNumber] = useState(
+    searchParams?.get('order') || searchParams?.get('id') || ''
+  )
   const [contact, setContact] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
