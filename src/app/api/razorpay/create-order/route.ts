@@ -185,11 +185,8 @@ export async function POST(request: Request) {
           },
         })
         if (snapError) {
-          console.error('[Razorpay CreateOrder] Snapshot write failed:', snapError.message)
-          return NextResponse.json(
-            { success: false, error: 'Failed to persist order snapshot. Please retry.' },
-            { status: 500 }
-          )
+          // Non-blocking: store_orders already holds the authoritative NT-ORD-... order + items
+          console.warn('[Razorpay CreateOrder] Snapshot write warning:', snapError.message)
         }
       }
     }
