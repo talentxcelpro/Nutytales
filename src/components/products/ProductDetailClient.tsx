@@ -362,7 +362,7 @@ export default function ProductDetailClient({
             onMouseEnter={() => setIsZoomed(true)}
             onMouseLeave={() => setIsZoomed(false)}
             onMouseMove={handleMouseMove}
-            className="relative h-[220px] sm:h-[320px] lg:h-auto lg:aspect-square rounded-2xl lg:rounded-3xl overflow-hidden bg-[#FAF8F5] border border-stone-200/70 shadow-[0_4px_24px_rgba(0,0,0,0.03)] flex items-center justify-center cursor-crosshair group"
+            className="relative h-[190px] sm:h-[320px] lg:h-auto lg:aspect-square rounded-2xl lg:rounded-3xl overflow-hidden bg-[#FAF8F5] border border-stone-200/70 shadow-[0_4px_24px_rgba(0,0,0,0.03)] flex items-center justify-center cursor-crosshair group"
           >
             {isVideoActive && product.video ? (
               <div className="relative w-full h-full bg-black flex items-center justify-center">

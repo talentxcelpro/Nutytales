@@ -612,7 +612,6 @@ export const PRODUCTS: Product[] = [
     b2bPricePerKg: 1150,
     mrp: 2199,
     variants: [
-      { sizeG: 250, label: '250g Trial Pack', retailPrice: 449, mrp: 569 },
       { sizeG: 500, label: '500g Family Pack', retailPrice: 879, mrp: 1129 },
       { sizeG: 1000, label: '1 kg Best Value Pack', retailPrice: 1699, mrp: 2199 },
       { sizeG: 2000, label: '2 kg Mega Saver Pack', retailPrice: 3199, mrp: 4398 },
@@ -1861,7 +1860,6 @@ export const PRODUCTS: Product[] = [
     b2bPricePerKg: 1100,
     mrp: 920,
     variants: [
-      { sizeG: 250, label: '250g Jar', retailPrice: 420, mrp: 499 },
       { sizeG: 500, label: '500g Jar', retailPrice: 780, mrp: 920 },
       { sizeG: 1000, label: '1 kg Jar', retailPrice: 1450, mrp: 1750 },
     ],
@@ -1889,7 +1887,6 @@ export const PRODUCTS: Product[] = [
     b2bPricePerKg: 2200,
     mrp: 1699,
     variants: [
-      { sizeG: 250, label: '250g Jar', retailPrice: 750, mrp: 899 },
       { sizeG: 500, label: '500g Jar', retailPrice: 1450, mrp: 1699 },
       { sizeG: 1000, label: '1 kg Jar', retailPrice: 2800, mrp: 3299 },
     ],

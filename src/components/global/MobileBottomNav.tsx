@@ -8,15 +8,17 @@ export default function MobileBottomNav() {
   const pathname = usePathname()
   const [cartCount, setCartCount] = useState(0)
 
-  // Suppress completely on seller portal (path-based, matches identically on SSR and client)
-  const isSellerPortal = pathname === '/seller' || pathname?.startsWith('/seller/')
-
-  if (isSellerPortal) {
-    return null
-  }
+  // Suppress on seller portal, checkout, and product detail pages so sticky Buy/Pay bars never overlap
+  const shouldHideBottomNav =
+    pathname === '/seller' ||
+    pathname?.startsWith('/seller/') ||
+    pathname === '/checkout' ||
+    pathname?.startsWith('/checkout/') ||
+    (pathname?.startsWith('/shop/') && pathname.length > '/shop/'.length)
 
   // Sync cart count with localStorage
   useEffect(() => {
+    if (shouldHideBottomNav) return
     const updateCart = () => {
       try {
         const stored = JSON.parse(localStorage.getItem('nt_cart') || '[]')
@@ -34,9 +36,9 @@ export default function MobileBottomNav() {
       window.removeEventListener('nt_cart_updated', updateCart)
       window.removeEventListener('storage', updateCart)
     }
-  }, [])
+  }, [shouldHideBottomNav])
 
-  if (isSellerPortal) {
+  if (shouldHideBottomNav) {
     return null
   }
 
