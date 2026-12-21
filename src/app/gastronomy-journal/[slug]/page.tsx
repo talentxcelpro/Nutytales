@@ -26,8 +26,13 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
   }
 
   const canonicalUrl = `https://nutytales.com/gastronomy-journal/${article.id}`
-  const title = `${article.title} | Nuty Tales Gastronomy Journal`
-  const description = article.summary
+  const isMithilaMakhana = article.id === 'mithila-makhana-ancient-nectar'
+  const title = isMithilaMakhana
+    ? 'Mithila Makhana (6-Suta): Live Price, Origin & Where to Buy Direct | Nuty Tales'
+    : `${article.title} | Nuty Tales Gastronomy Journal`
+  const description = isMithilaMakhana
+    ? 'Real Mithila Makhana from Bihar wetlands — how to spot genuine 6-Suta Jumbo fox nuts, current 500g & 1kg prices (from ₹879), and buy farm-direct with 24h dispatch.'
+    : article.summary
 
   return {
     title,

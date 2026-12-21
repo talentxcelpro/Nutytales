@@ -141,22 +141,46 @@ export async function generateMetadata({
   }
 
   const displayPrice = matchedVariant?.retailPrice ?? product.retailPrice
-  const pageTitle = matchedVariant
-    ? `${product.name} (${matchedVariant.label}) — ₹${displayPrice.toLocaleString('en-IN')} | Nuty Tales`
-    : `${product.name} — ₹${displayPrice.toLocaleString('en-IN')} | Buy Online | Nuty Tales`
+  const priceText = `₹${displayPrice.toLocaleString('en-IN')}`
+
+  // High-CTR overrides for top GSC #1–#3 impression pages
+  const GSC_META_OVERRIDES: Record<string, { title: string; description: string }> = {
+    'kashmiri-walnuts-in-shell': {
+      title: `Kashmiri Kagzi Akhrot (In-Shell) — ${priceText}${matchedVariant ? ` (${matchedVariant.label})` : '/kg'} | Direct from Srinagar`,
+      description: `Buy genuine hand-cracked Kashmiri Kagzi Akhrot (paper-shell walnuts) at ${priceText}. Direct Srinagar harvest, fresh oil-rich kernels, 500g & 1kg nitrogen-sealed packs. Free delivery ₹1,500+.`,
+    },
+    'ladakh-halman-wild-apricots': {
+      title: `Ladakh Khubani (Wild Halman Apricots) — ${priceText}${matchedVariant ? ` (${matchedVariant.label})` : '/kg'} | Nuty Tales`,
+      description: `Authentic sun-dried Ladakh Khubani (Halman wild apricots) at ${priceText}. Naturally sweet, zero sulphur or added sugar. 500g & 1kg packs, 24h air dispatch. Free delivery ₹1,500+.`,
+    },
+    'makhana-grade-a-fox-nuts': {
+      title: `Mithila Makhana (6-Suta Jumbo) — ${priceText}${matchedVariant ? ` (${matchedVariant.label})` : '/kg'} | Buy Direct | Nuty Tales`,
+      description: `Hand-graded 6-Suta Mithila Makhana (Phool Makhana) from Bihar at ${priceText}. Crisp, light & protein-rich — 500g, 1kg & 2kg nitrogen-sealed packs. Free delivery ₹1,500+.`,
+    },
+  }
+
+  const override = GSC_META_OVERRIDES[product.slug]
+  const pageTitle = override
+    ? override.title
+    : matchedVariant
+      ? `${product.name} (${matchedVariant.label}) — ${priceText} | Nuty Tales`
+      : `${product.name} — ${priceText} | Buy Online | Nuty Tales`
+  const pageDesc = override
+    ? override.description
+    : `Buy ${product.name} at ${priceText}. ${product.shortDesc} Origin: ${product.origin}. Free delivery on orders ₹1,500+. FSSAI Lic. ${FSSAI_NUMBER}.`
 
   return {
     title: pageTitle,
-    description: `Buy ${product.name} at ₹${displayPrice.toLocaleString('en-IN')}. ${product.shortDesc} Origin: ${product.origin}. Free delivery on orders ₹1,500+. FSSAI Lic. ${FSSAI_NUMBER}.`,
+    description: pageDesc,
     keywords: [
       product.name.toLowerCase(),
-      `${product.name.toLowerCase()} wholesale`,
+      `${product.name.toLowerCase()} price`,
       `${product.category.toLowerCase()} price per kg`,
       `${product.origin.toLowerCase()} dry fruits`,
     ],
     openGraph: {
       title: pageTitle,
-      description: product.shortDesc,
+      description: pageDesc,
       images: product.image ? [product.image] : undefined,
     },
     alternates: {

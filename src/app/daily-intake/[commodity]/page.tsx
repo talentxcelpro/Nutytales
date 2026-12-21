@@ -29,16 +29,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://nutytales.com'
   const canonicalUrl = `${appUrl}/daily-intake/${data.slug}`
+  const isMakhana = data.slug === 'makhana'
+  const metaTitle = isMakhana
+    ? 'Makhana Daily Intake (How Much Per Day?) + 6-Suta Mithila Price | Nuty Tales'
+    : data.metaTitle
+  const metaDescription = isMakhana
+    ? 'Exact daily makhana serving size for weight loss, fasting & gym nutrition — plus how to choose genuine 6-Suta Mithila Makhana (500g from ₹879, free shipping ₹1,500+).'
+    : data.metaDescription
 
   return {
-    title: data.metaTitle,
-    description: data.metaDescription,
+    title: metaTitle,
+    description: metaDescription,
     alternates: {
       canonical: canonicalUrl,
     },
     openGraph: {
-      title: data.metaTitle,
-      description: data.metaDescription,
+      title: metaTitle,
+      description: metaDescription,
       url: canonicalUrl,
       siteName: 'Nuty Tales',
       images: [

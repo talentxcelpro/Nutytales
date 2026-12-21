@@ -45,27 +45,51 @@ export default function CheckoutPage() {
   const hasVerifiedCashfreeReturn = useRef(false)
   const cashfreeAttemptKeyRef = useRef<string | null>(null)
 
-  useEffect(() => {
-    if (placedOrderId && !hasFiredPurchase.current) {
-      hasFiredPurchase.current = true
-      trackMetaEvent(
-        'Purchase',
-        {
-          currency: 'INR',
-          content_type: 'product',
-        },
-        placedOrderId
-      )
-      if (typeof window !== 'undefined' && typeof (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag === 'function') {
-        ;(window as unknown as { gtag: (...args: unknown[]) => void }).gtag('event', 'conversion', {
-          send_to: 'AW-18633950705/fCNnCPumg8wdEPGLrrVF',
-          value: 1.0,
-          currency: 'INR',
-          transaction_id: placedOrderId,
-        })
+  const firePurchaseTracking = (
+    orderId: string,
+    valueInr: number,
+    contentIds?: string[],
+    numItems?: number
+  ) => {
+    if (!orderId || hasFiredPurchase.current) return
+    const storageKey = `nt_purchase_fired_${orderId}`
+    try {
+      if (typeof window !== 'undefined' && sessionStorage.getItem(storageKey)) {
+        hasFiredPurchase.current = true
+        return
       }
+      if (typeof window !== 'undefined') {
+        sessionStorage.setItem(storageKey, '1')
+      }
+    } catch {
+      // ignore storage errors
     }
-  }, [placedOrderId])
+
+    hasFiredPurchase.current = true
+    const cleanValue = Math.max(0, Math.round(Number(valueInr || 0)))
+    trackMetaEvent(
+      'Purchase',
+      {
+        ...(contentIds && contentIds.length > 0 ? { content_ids: contentIds } : {}),
+        content_type: 'product',
+        value: cleanValue,
+        currency: 'INR',
+        ...(typeof numItems === 'number' && numItems > 0 ? { num_items: numItems } : {}),
+      },
+      `order_${orderId}`
+    )
+    if (
+      typeof window !== 'undefined' &&
+      typeof (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag === 'function'
+    ) {
+      ;(window as unknown as { gtag: (...args: unknown[]) => void }).gtag('event', 'conversion', {
+        send_to: 'AW-18633950705/fCNnCPumg8wdEPGLrrVF',
+        value: cleanValue > 0 ? cleanValue : 1.0,
+        currency: 'INR',
+        transaction_id: orderId,
+      })
+    }
+  }
 
   // Form state
   const [fullName, setFullName] = useState('')
@@ -143,9 +167,17 @@ export default function CheckoutPage() {
           const retPayId = urlParams.get('razorpay_payment_id') || urlParams.get('razorpay_payment_link_id') || undefined
 
           const rawPending = localStorage.getItem('nt_pending_order')
+          let pendingTotal = 0
+          let pendingContentIds: string[] = []
+          let pendingNumItems = 0
           if (rawPending) {
             try {
               const pending = JSON.parse(rawPending)
+              pendingTotal = Number(pending?.total || 0)
+              if (Array.isArray(pending?.items)) {
+                pendingContentIds = pending.items.map((item: any) => item.productId || item.slug).filter(Boolean)
+                pendingNumItems = pending.items.reduce((acc: number, item: any) => acc + (item.quantity || 1), 0)
+              }
               const completedRecord = { ...pending, paymentId: retPayId }
               localStorage.setItem('nt_last_order', JSON.stringify(completedRecord))
               const history = JSON.parse(localStorage.getItem('nt_order_history') || '[]')
@@ -155,6 +187,7 @@ export default function CheckoutPage() {
             } catch {}
           }
 
+          firePurchaseTracking(retOrderId, pendingTotal, pendingContentIds, pendingNumItems)
           localStorage.removeItem('nt_cart')
           window.dispatchEvent(new Event('nt_cart_updated'))
           setPlacedOrderId(retOrderId)
@@ -179,9 +212,17 @@ export default function CheckoutPage() {
                 const confirmedId = data.orderNumber || urlParams.get('order_number') || cfOrderIdParam
                 const payId = data.cfPaymentId
                 const rawPending = localStorage.getItem('nt_pending_order')
+                let cfPendingTotal = 0
+                let cfPendingIds: string[] = []
+                let cfPendingQty = 0
                 if (rawPending) {
                   try {
                     const pending = JSON.parse(rawPending)
+                    cfPendingTotal = Number(pending?.total || 0)
+                    if (Array.isArray(pending?.items)) {
+                      cfPendingIds = pending.items.map((item: any) => item.productId || item.slug).filter(Boolean)
+                      cfPendingQty = pending.items.reduce((acc: number, item: any) => acc + (item.quantity || 1), 0)
+                    }
                     const completedRecord = {
                       ...pending,
                       orderId: confirmedId,
@@ -195,6 +236,7 @@ export default function CheckoutPage() {
                     localStorage.removeItem('nt_pending_order')
                   } catch {}
                 }
+                firePurchaseTracking(confirmedId, cfPendingTotal, cfPendingIds, cfPendingQty)
                 localStorage.removeItem('nt_cart')
                 window.dispatchEvent(new Event('nt_cart_updated'))
                 setPlacedOrderId(confirmedId)
@@ -450,17 +492,12 @@ export default function CheckoutPage() {
       // ignore
     }
 
-    // Clear cart
-    trackMetaEvent(
-      'Purchase',
-      {
-        content_ids: cart.map((item) => item.productId || item.slug),
-        content_type: 'product',
-        value: estimatedTotal,
-        currency: 'INR',
-        num_items: cart.reduce((acc, item) => acc + (item.quantity || 1), 0),
-      },
-      placedOrderId ? `order_${placedOrderId}` : undefined
+    // Fire single deduplicated Meta Purchase (matches CAPI event_id = `order_${confirmedOrderId}`) + Google Ads conversion
+    firePurchaseTracking(
+      confirmedOrderId,
+      estimatedTotal,
+      cart.map((item) => item.productId || item.slug),
+      cart.reduce((acc, item) => acc + (item.quantity || 1), 0)
     )
     localStorage.removeItem('nt_cart')
     window.dispatchEvent(new Event('nt_cart_updated'))
