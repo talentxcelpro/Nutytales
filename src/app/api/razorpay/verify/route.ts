@@ -12,7 +12,7 @@
 import { NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { WhatsAppAutomationEngine } from '@/lib/whatsapp/automations'
-import { calculateAuthoritativeOrderTotal } from '@/lib/orders/pricing'
+import { reconcileVerifiedRazorpayPayment } from '@/lib/orders/razorpay-sync'
 
 const RAZORPAY_KEY_SECRET = (process.env.RAZORPAY_KEY_SECRET ?? '').trim()
 
@@ -124,55 +124,39 @@ export async function POST(request: Request) {
       }
     }
 
-    // ── Signature verified — persist order ───────────────────────────────────
+    // ── Signature verified — update existing order atomically (never duplicate) ──
     let orderId: string | null = null
+    let orderNumber: string = orderData?.referenceId || razorpay_order_id
     try {
       const { getSupabaseAdmin } = await import('@/lib/supabase')
       const supabase = getSupabaseAdmin()
-      if (supabase && orderData) {
-        const customer = orderData.customer ?? {}
-        const insertResult = await supabase.from('leads').insert({
-          name: customer.fullName ?? customer.name ?? 'Customer',
-          phone: customer.phone ?? '',
-          email: customer.email ?? '',
-          city: customer.city ?? '',
-          business_name: `[PAID-ORDER]`,
-          source: 'nutytales.com/checkout/razorpay',
-          message: `[VERIFIED PAYMENT] razorpay_order_id=${razorpay_order_id} | razorpay_payment_id=${razorpay_payment_id} | total=₹${orderData.total ?? 'unknown'} | items=${JSON.stringify(orderData.items ?? [])}`,
-          metadata: {
-            razorpay_order_id,
-            razorpay_payment_id,
-            verified: true,
-            orderData,
-          },
-        }).select('id')
+      if (supabase) {
+        const customer = orderData?.customer ?? snapshotPayload?.customer ?? {}
+        const internalOrderId =
+          String(orderData?.referenceId || snapshotPayload?.internalOrderId || '').trim() || null
+        const resolvedItems =
+          Array.isArray(snapshotPayload?.items) && snapshotPayload.items.length > 0
+            ? snapshotPayload.items
+            : Array.isArray(orderData?.items)
+              ? orderData.items
+              : []
+        const resolvedTotal = Number(snapshotPayload?.totalInr ?? orderData?.total ?? 0)
 
-        if (insertResult.data?.[0]?.id) {
-          orderId = String(insertResult.data[0].id)
-        }
-
-        // Atomic, idempotent persistence via PostgreSQL RPC (store_orders + store_order_items + order_audit_logs)
-        const { data: rpcOrderId, error: rpcError } = await supabase.rpc('persist_verified_store_order', {
-          p_order_number: razorpay_order_id,
-          p_customer_name: customer.fullName ?? customer.name ?? 'Customer',
-          p_customer_email: customer.email ?? '',
-          p_customer_phone: customer.phone ?? '',
-          p_shipping_address: customer.address ?? '',
-          p_city: customer.city ?? '',
-          p_state: customer.state ?? '',
-          p_pincode: customer.pincode ?? '',
-          p_total_amount: Number(snapshotPayload?.totalInr ?? 0),
-          p_currency: 'INR',
-          p_payment_method: 'razorpay_online',
-          p_razorpay_payment_id: razorpay_payment_id,
-          p_items: Array.isArray(snapshotPayload?.items) ? snapshotPayload.items : [],
+        const reconciled = await reconcileVerifiedRazorpayPayment(supabase, {
+          razorpayOrderId: razorpay_order_id,
+          razorpayPaymentId: razorpay_payment_id,
+          internalOrderId,
+          amountInr: resolvedTotal,
+          customer,
+          items: resolvedItems,
+          subtotal: snapshotPayload?.subtotal ?? orderData?.subtotal ?? resolvedTotal,
+          discountAmount: snapshotPayload?.discount ?? 0,
+          shippingAmount: snapshotPayload?.shipping ?? orderData?.shipping ?? 0,
+          couponCode: snapshotPayload?.couponCode ?? null,
+          source: 'razorpay_verify',
         })
-
-        if (rpcError) {
-          console.error('[Razorpay Verify] Atomic RPC persistence error:', rpcError.message)
-        } else if (rpcOrderId) {
-          orderId = String(rpcOrderId)
-        }
+        orderId = reconciled.orderId
+        orderNumber = reconciled.orderNumber
       }
     } catch (dbErr: any) {
       console.error('[Razorpay Verify] DB persist error (payment still verified):', dbErr?.message)
@@ -185,7 +169,7 @@ export async function POST(request: Request) {
 
     if (customerPhone) {
       WhatsAppAutomationEngine.handlePaymentConfirmation({
-        orderId: orderId || razorpay_order_id,
+        orderId: orderNumber || orderId || razorpay_order_id,
         paymentId: razorpay_payment_id,
         gateway: 'razorpay',
         amount: totalAmount,
@@ -202,6 +186,7 @@ export async function POST(request: Request) {
       razorpay_order_id,
       razorpay_payment_id,
       orderId,
+      orderNumber,
       message: 'Payment verified successfully.',
     })
   } catch (err: any) {

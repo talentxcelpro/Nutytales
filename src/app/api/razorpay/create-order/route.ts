@@ -68,7 +68,8 @@ export async function POST(request: Request) {
     ensureRazorpayConfigured()
 
     const body = await request.json()
-    const { items, couponCode, customer, currency = 'INR', receipt, notes, idempotencyKey } = body
+    const { items, couponCode, customer, currency = 'INR', receipt, notes, idempotencyKey, internalOrderId } = body
+    const linkedInternalOrderId = String(internalOrderId || notes?.internal_order_id || '').trim() || null
     let amountInr = body.amountInr
     let pricingSnapshot: ReturnType<typeof calculateAuthoritativeOrderTotal> | null = null
 
@@ -139,42 +140,57 @@ export async function POST(request: Request) {
       amount: amountInPaise,
       currency,
       receipt,
-      notes: notes ?? {},
+      notes: {
+        ...(notes ?? {}),
+        ...(linkedInternalOrderId ? { internal_order_id: linkedInternalOrderId } : {}),
+      },
     })
 
-    // Persist authoritative pending-order snapshot before returning orderId to browser
-    if (pricingSnapshot) {
+    // Link razorpay_order_id onto the existing NT-ORD-... row AND persist pricing snapshot
+    if (pricingSnapshot || linkedInternalOrderId) {
       const { getSupabaseAdmin } = await import('@/lib/supabase')
       const supabase = getSupabaseAdmin()
-      if (!supabase) {
+      if (!supabase && pricingSnapshot) {
         return NextResponse.json(
           { success: false, error: 'Order snapshot store unavailable. Please try again.' },
           { status: 503 }
         )
       }
-      const { error: snapError } = await supabase.from('payment_idempotency').upsert({
-        idempotency_key: `order_snapshot_${razorpayOrder.id}`,
-        status: 'PENDING',
-        response_payload: {
-          razorpayOrderId: razorpayOrder.id,
-          expectedPaise: pricingSnapshot.totalPaise,
-          currency: 'INR',
-          subtotal: pricingSnapshot.subtotal,
-          discount: pricingSnapshot.discount,
-          shipping: pricingSnapshot.shipping,
-          totalInr: pricingSnapshot.totalInr,
-          couponCode: couponCode || null,
-          items: pricingSnapshot.normalizedItems,
-          customer: customer || null,
-          createdAt: new Date().toISOString(),
-        },
-      })
-      if (snapError) {
-        console.error('[Razorpay CreateOrder] Snapshot write failed:', snapError.message)
-        return NextResponse.json(
-          { success: false, error: 'Failed to persist order snapshot. Please retry.' },
-          { status: 500 }
-        )
+      if (supabase && linkedInternalOrderId) {
+        await supabase
+          .from('store_orders')
+          .update({
+            razorpay_order_id: razorpayOrder.id,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('order_number', linkedInternalOrderId)
+      }
+      if (supabase && pricingSnapshot) {
+        const { error: snapError } = await supabase.from('payment_idempotency').upsert({
+          idempotency_key: `order_snapshot_${razorpayOrder.id}`,
+          status: 'PENDING',
+          response_payload: {
+            razorpayOrderId: razorpayOrder.id,
+            internalOrderId: linkedInternalOrderId,
+            expectedPaise: pricingSnapshot.totalPaise,
+            currency: 'INR',
+            subtotal: pricingSnapshot.subtotal,
+            discount: pricingSnapshot.discount,
+            shipping: pricingSnapshot.shipping,
+            totalInr: pricingSnapshot.totalInr,
+            couponCode: couponCode || null,
+            items: pricingSnapshot.normalizedItems,
+            customer: customer || null,
+            createdAt: new Date().toISOString(),
+          },
+        })
+        if (snapError) {
+          console.error('[Razorpay CreateOrder] Snapshot write failed:', snapError.message)
+          return NextResponse.json(
+            { success: false, error: 'Failed to persist order snapshot. Please retry.' },
+            { status: 500 }
+          )
+        }
       }
     }
 

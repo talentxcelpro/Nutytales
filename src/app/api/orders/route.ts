@@ -105,36 +105,55 @@ export async function POST(request: Request) {
         const cookieStore = await cookies()
         const userId = await verifyCustomerJwt(cookieStore.get('nt_uid')?.value)
         const isPaid = Boolean(body?.razorpayPaymentId)
+        const isOnlinePendingGateway =
+          !isPaid &&
+          ['upi', 'razorpay', 'razorpay_online', 'cashfree'].includes(
+            String(paymentMethod || '').toLowerCase()
+          )
 
-        const { data: insertedOrder } = await supabaseAdmin
+        // Idempotency: avoid duplicate rows if /api/orders is retried with the same referenceId
+        const { data: existingOrder } = await supabaseAdmin
           .from('store_orders')
-          .insert({
-            order_number: orderId,
-            user_id: userId,
-            customer_name: customerName,
-            customer_email: email,
-            customer_phone: phone,
-            shipping_address: customer || {},
-            subtotal: Number(body?.subtotal ?? total ?? 0),
-            discount_amount: Number(body?.discountAmount ?? 0),
-            shipping_amount: Number(body?.shippingAmount ?? 0),
-            tax_amount: Number(body?.taxAmount ?? 0),
-            total_amount: Number(total || 0),
-            currency: 'INR',
-            payment_method: paymentMethod,
-            payment_status: isPaid ? 'paid' : 'pending',
-            order_status: isPaid ? 'confirmed' : 'pending',
-            fulfillment_status: 'unfulfilled',
-            razorpay_order_id: body?.razorpayOrderId || null,
-            razorpay_payment_id: body?.razorpayPaymentId || null,
-            notes: notes || null,
-            coupon_code: body?.couponCode || null,
-            confirmed_at: isPaid ? new Date().toISOString() : null,
-          })
-          .select('id')
-          .single()
+          .select('id, order_number')
+          .eq('order_number', orderId)
+          .maybeSingle()
 
-        if (insertedOrder?.id) {
+        let insertedOrder = existingOrder
+        let wasNewlyInserted = false
+
+        if (!insertedOrder) {
+          const { data: createdOrder } = await supabaseAdmin
+            .from('store_orders')
+            .insert({
+              order_number: orderId,
+              user_id: userId,
+              customer_name: customerName,
+              customer_email: email,
+              customer_phone: phone,
+              shipping_address: customer || {},
+              subtotal: Number(body?.subtotal ?? total ?? 0),
+              discount_amount: Number(body?.discountAmount ?? 0),
+              shipping_amount: Number(body?.shippingAmount ?? 0),
+              tax_amount: Number(body?.taxAmount ?? 0),
+              total_amount: Number(total || 0),
+              currency: 'INR',
+              payment_method: paymentMethod,
+              payment_status: isPaid ? 'paid' : 'pending',
+              order_status: isPaid ? 'confirmed' : 'pending',
+              fulfillment_status: 'unfulfilled',
+              razorpay_order_id: body?.razorpayOrderId || null,
+              razorpay_payment_id: body?.razorpayPaymentId || null,
+              notes: notes || null,
+              coupon_code: body?.couponCode || null,
+              confirmed_at: isPaid ? new Date().toISOString() : null,
+            })
+            .select('id, order_number')
+            .single()
+          insertedOrder = createdOrder
+          wasNewlyInserted = Boolean(createdOrder?.id)
+        }
+
+        if (insertedOrder?.id && wasNewlyInserted) {
           if (Array.isArray(items) && items.length > 0) {
             await supabaseAdmin.from('store_order_items').insert(
               items.map((item: any) => ({
@@ -155,10 +174,12 @@ export async function POST(request: Request) {
             {
               order_id: insertedOrder.id,
               status: 'pending',
-              title: 'Order Placed',
-              description: 'Your NutyTales order has been received.',
+              title: isOnlinePendingGateway ? 'Checkout Initiated' : 'Order Placed',
+              description: isOnlinePendingGateway
+                ? 'Awaiting payment confirmation from gateway.'
+                : 'Your NutyTales order has been received.',
               source: 'system',
-              is_customer_visible: true,
+              is_customer_visible: !isOnlinePendingGateway,
             },
             ...(isPaid
               ? [
@@ -174,7 +195,8 @@ export async function POST(request: Request) {
               : []),
           ])
 
-          if (email) {
+          // Only send confirmation emails once payment is confirmed (or for offline/COD orders)
+          if (email && !isOnlinePendingGateway) {
             await recordOrderNotification({
               orderId: insertedOrder.id,
               customerId: userId,
@@ -182,8 +204,6 @@ export async function POST(request: Request) {
               channel: 'email',
               recipient: email,
             })
-          }
-          if (email) {
             const tpl = orderConfirmationTemplate({
               orderId,
               customerName,
@@ -201,23 +221,37 @@ export async function POST(request: Request) {
         console.warn('[Orders API] store_orders persistence error:', orderErr)
       }
 
-      try {
-        await supabaseAdmin.from('leads').insert({
-          name: customerName,
-          phone,
-          email,
-          business_name: company ? `[${vertical.toUpperCase()}] ${company}` : `[${vertical.toUpperCase()}]`,
-          city,
-          message: `[ORDER: ${orderId}] Total: ₹${total} | Payment: ${paymentMethod} | Type: ${type} | Items: ${JSON.stringify(items || [])} | SellerOrders: ${sellerOrders.map((so) => so.id).join(', ')} | Notes: ${notes || ''}`,
-          source: `nutytales.com/${vertical}`,
-        })
-      } catch (err) {
-        console.warn('[Orders API] Supabase lead insertion error:', err)
+      // Only create a lead row for non-gateway orders (paid online orders log a single verified lead after payment)
+      const isOnlinePendingLead =
+        !body?.razorpayPaymentId &&
+        ['upi', 'razorpay', 'razorpay_online', 'cashfree'].includes(
+          String(paymentMethod || '').toLowerCase()
+        )
+      if (!isOnlinePendingLead) {
+        try {
+          await supabaseAdmin.from('leads').insert({
+            name: customerName,
+            phone,
+            email,
+            business_name: company ? `[${vertical.toUpperCase()}] ${company}` : `[${vertical.toUpperCase()}]`,
+            city,
+            message: `[ORDER: ${orderId}] Total: ₹${total} | Payment: ${paymentMethod} | Type: ${type} | Items: ${JSON.stringify(items || [])} | SellerOrders: ${sellerOrders.map((so) => so.id).join(', ')} | Notes: ${notes || ''}`,
+            source: `nutytales.com/${vertical}`,
+          })
+        } catch (err) {
+          console.warn('[Orders API] Supabase lead insertion error:', err)
+        }
       }
     }
 
-    // Trigger WhatsApp Commerce OS Order Confirmation (non-blocking)
-    if (phone) {
+    // Trigger WhatsApp Commerce OS Order Confirmation only for paid/offline orders
+    const shouldSendWhatsAppConfirm =
+      Boolean(phone) &&
+      (Boolean(body?.razorpayPaymentId) ||
+        !['upi', 'razorpay', 'razorpay_online', 'cashfree'].includes(
+          String(paymentMethod || '').toLowerCase()
+        ))
+    if (shouldSendWhatsAppConfirm) {
       try {
         WhatsAppAutomationEngine.handleOrderConfirmation({
           orderId,

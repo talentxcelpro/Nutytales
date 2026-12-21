@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { verifyAdminApiAuthorization } from '@/lib/auth/jwt-verifier'
 import { getSupabaseAdmin } from '@/lib/supabase'
+import { reconcileVerifiedRazorpayPayment } from '@/lib/orders/razorpay-sync'
 
 export async function POST(request: Request) {
   const auth = await verifyAdminApiAuthorization(request)
@@ -47,56 +48,28 @@ export async function POST(request: Request) {
   }
   const verifiedAmountInr = Math.round(Number(rzpPayment.amount || 0) / 100)
 
-  const { data: existing } = await supabase
-    .from('store_orders')
-    .select('id, order_number')
-    .eq('order_number', razorpayOrderId)
-    .maybeSingle()
-
-  if (existing) {
-    return NextResponse.json({
-      success: true,
-      alreadyExists: true,
-      order: existing,
-    })
-  }
-
-  const { data: inserted, error } = await supabase
-    .from('store_orders')
-    .insert({
-      order_number: razorpayOrderId,
-      customer_name: String(body?.customerName || 'Reconciled Customer'),
-      customer_email: String(body?.customerEmail || ''),
-      customer_phone: String(body?.customerPhone || ''),
-      shipping_address: String(body?.shippingAddress || ''),
+  const reconciled = await reconcileVerifiedRazorpayPayment(supabase, {
+    razorpayOrderId,
+    razorpayPaymentId,
+    internalOrderId:
+      rzpPayment?.notes?.internal_order_id || rzpPayment?.notes?.referenceId || null,
+    amountInr: verifiedAmountInr,
+    customer: {
+      fullName: String(body?.customerName || rzpPayment?.notes?.customer_name || 'Reconciled Customer'),
+      email: String(body?.customerEmail || rzpPayment?.email || ''),
+      phone: String(body?.customerPhone || rzpPayment?.contact || ''),
+      address: String(body?.shippingAddress || ''),
       city: String(body?.city || ''),
       state: String(body?.state || ''),
       pincode: String(body?.pincode || ''),
-      total_amount: verifiedAmountInr,
-      currency: 'INR',
-      payment_method: 'razorpay_online',
-      payment_status: 'paid',
-      order_status: 'confirmed',
-      fulfillment_status: 'unfulfilled',
-    })
-    .select('id, order_number')
-    .single()
-
-  if (error) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 })
-  }
-
-  await supabase.from('order_audit_logs').insert({
-    order_id: inserted.id,
-    actor_id: auth.payload.email || auth.payload.uid || 'admin',
-    action: 'reconciled_orphaned_payment',
-    details: { razorpayOrderId, razorpayPaymentId, verifiedAmountInr },
+    },
+    source: 'admin_reconcile',
   })
 
   return NextResponse.json({
     success: true,
-    alreadyExists: false,
-    order: inserted,
+    alreadyExists: !reconciled.created,
+    order: { id: reconciled.orderId, order_number: reconciled.orderNumber },
     reconciledBy: auth.payload.email,
   })
 }

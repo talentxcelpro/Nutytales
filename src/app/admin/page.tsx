@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/context/AuthContext'
+import { deduplicateAdminOrders } from '@/lib/orders/razorpay-sync'
 
 const ADMIN_EMAILS = ['arsh.wani@gmail.com', 'nexgennwelfare@gmail.com']
 
@@ -21,6 +22,7 @@ interface AdminOrder {
   id?: string
   orderId: string
   paymentId?: string
+  razorpayOrderId?: string
   createdAt: string
   total: number
   subtotal?: number
@@ -134,6 +136,7 @@ export default function AdminDashboardPage() {
             id: o.id,
             orderId: o.order_number || o.orderId || o.order_id || o.id,
             paymentId: o.paymentId || o.payment_id || o.razorpay_payment_id || (o.payment_status === 'paid' ? 'paid' : undefined),
+            razorpayOrderId: o.razorpay_order_id || o.razorpayOrderId || undefined,
             createdAt: o.createdAt || o.created_at || new Date().toISOString(),
             total: Number(o.total_amount ?? o.total ?? o.amount ?? 0),
             subtotal: Number(o.subtotal || 0),
@@ -179,7 +182,7 @@ export default function AdminDashboardPage() {
           mergedMap.set(o.orderId, o)
         }
       })
-      setOrders(Array.from(mergedMap.values()))
+      setOrders(deduplicateAdminOrders(Array.from(mergedMap.values())))
 
       const savedCouriers = JSON.parse(localStorage.getItem('nt_admin_couriers') || 'null')
       if (Array.isArray(savedCouriers) && savedCouriers.length > 0) setCouriers(savedCouriers)

@@ -659,9 +659,13 @@ export default function CheckoutPage() {
           body: JSON.stringify({
             amountInr: estimatedTotal,
             currency: 'INR',
-            receipt: generatedId.slice(0, 40),
+            receipt: confirmedOrderId.slice(0, 40),
+            internalOrderId: confirmedOrderId,
+            items: cart,
+            couponCode: appliedCoupon,
+            customer: orderPayload.customer,
             notes: {
-              internal_order_id: generatedId,
+              internal_order_id: confirmedOrderId,
               customer_name: fullName,
               customer_phone: phone,
               customer_email: email,
@@ -724,6 +728,7 @@ export default function CheckoutPage() {
                   razorpay_signature: response.razorpay_signature,
                   orderData: {
                     ...orderPayload,
+                    referenceId: confirmedOrderId,
                     paymentId: response.razorpay_payment_id,
                     razorpayOrderId: response.razorpay_order_id,
                     status: 'PAID',
@@ -733,7 +738,7 @@ export default function CheckoutPage() {
 
               const verifyData = await verifyRes.json()
               if (verifyData.success) {
-                finalizeOrder(confirmedOrderId, response.razorpay_payment_id)
+                finalizeOrder(verifyData.orderNumber || confirmedOrderId, response.razorpay_payment_id)
               } else {
                 console.error('[Razorpay Verify Failed]', verifyData)
                 setPaymentError(

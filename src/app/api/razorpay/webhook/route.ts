@@ -17,6 +17,7 @@ import {
   completeIdempotency,
   failIdempotency,
 } from '@/lib/payments/idempotency'
+import { reconcileVerifiedRazorpayPayment } from '@/lib/orders/razorpay-sync'
 
 const RAZORPAY_WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET ?? ''
 
@@ -89,14 +90,63 @@ export async function POST(request: Request) {
       const payment = payload.payload?.payment?.entity
       const order = payload.payload?.order?.entity
       const razorpayOrderId = payment?.order_id || order?.id
-      const internalOrderId = payment?.notes?.internal_order_id || razorpayOrderId
-      if (internalOrderId) {
-        const amountInr = typeof payment?.amount === 'number' ? Math.round(payment.amount / 100) : 0
-        await sendMetaCapiPurchase({ orderId: internalOrderId, valueInr: amountInr })
+      const internalOrderId =
+        payment?.notes?.internal_order_id ||
+        payment?.notes?.referenceId ||
+        order?.notes?.internal_order_id ||
+        order?.notes?.referenceId ||
+        null
+      const amountInr = typeof payment?.amount === 'number' ? Math.round(payment.amount / 100) : 0
+      const razorpayPaymentId = payment?.id
+      const amountPaise = payment?.amount || 0
+      const customerContact = payment?.contact || ''
+      const customerName = payment?.notes?.customer_name || 'Webhook Verified Buyer'
+      let resolvedOrderNumber = internalOrderId || razorpayOrderId
+
+      try {
+        const { getSupabaseAdmin } = await import('@/lib/supabase')
+        const supabase = getSupabaseAdmin()
+        if (supabase && razorpayOrderId) {
+          // Load server snapshot created during /api/razorpay/create-order (if available)
+          const { data: snapRow } = await supabase
+            .from('payment_idempotency')
+            .select('response_payload')
+            .eq('idempotency_key', `order_snapshot_${razorpayOrderId}`)
+            .maybeSingle()
+          const snap = (snapRow?.response_payload || null) as Record<string, any> | null
+
+          const reconciled = await reconcileVerifiedRazorpayPayment(supabase, {
+            razorpayOrderId,
+            razorpayPaymentId,
+            internalOrderId: internalOrderId || snap?.internalOrderId || null,
+            amountInr: amountInr || Number(snap?.totalInr || 0),
+            customer: snap?.customer || {
+              fullName: customerName,
+              email: payment?.email || '',
+              phone: customerContact,
+              city: payment?.notes?.city || '',
+            },
+            items: Array.isArray(snap?.items) ? snap.items : [],
+            subtotal: snap?.subtotal ?? amountInr,
+            discountAmount: snap?.discount ?? 0,
+            shippingAmount: snap?.shipping ?? 0,
+            couponCode: snap?.couponCode ?? null,
+            source: 'razorpay_webhook',
+            event,
+            paymentMethodDetail: payment?.method || null,
+          })
+          resolvedOrderNumber = reconciled.orderNumber
+        }
+      } catch (dbErr: any) {
+        console.error('[Razorpay Webhook] Database update error:', dbErr?.message)
+      }
+
+      if (resolvedOrderNumber) {
+        await sendMetaCapiPurchase({ orderId: resolvedOrderNumber, valueInr: amountInr })
         const customerEmail = payment?.email || payment?.notes?.customer_email
         if (customerEmail) {
           const tpl = paymentConfirmationTemplate({
-            orderId: internalOrderId,
+            orderId: resolvedOrderNumber,
             customerName: payment?.notes?.customer_name || 'Customer',
             totalInr: amountInr,
           })
@@ -104,66 +154,9 @@ export async function POST(request: Request) {
             to: customerEmail,
             from: EMAIL_SENDERS.payment,
             ...tpl,
-            idempotencyKey: `pay_conf_${internalOrderId}`,
+            idempotencyKey: `pay_conf_${resolvedOrderNumber}`,
           })
         }
-      }
-      const razorpayPaymentId = payment?.id
-      const amountPaise = payment?.amount || 0
-      const customerContact = payment?.contact || ''
-      const customerName = payment?.notes?.customer_name || 'Webhook Verified Buyer'
-
-      try {
-        const { getSupabaseAdmin } = await import('@/lib/supabase')
-        const supabase = getSupabaseAdmin()
-        if (supabase && razorpayOrderId) {
-          // Record confirmed order fulfillment in Supabase (leads + store_orders)
-          await supabase.from('leads').insert({
-            name: customerName,
-            phone: customerContact,
-            email: payment?.email || '',
-            city: payment?.notes?.city || 'PAN-India',
-            business_name: '[RAZORPAY-WEBHOOK-CAPTURED]',
-            source: 'webhook.nutytales.com/razorpay',
-            message: `[WEBHOOK CONFIRMED] Event: ${event} | OrderID: ${razorpayOrderId} | PaymentID: ${razorpayPaymentId} | Amount: ₹${amountPaise / 100}`,
-            metadata: {
-              event,
-              eventId,
-              razorpayOrderId,
-              razorpayPaymentId,
-              amount: amountPaise,
-              method: payment?.method,
-            },
-          })
-
-          const { data: existingStoreOrder } = await supabase
-            .from('store_orders')
-            .select('id')
-            .eq('order_number', razorpayOrderId)
-            .maybeSingle()
-
-          if (!existingStoreOrder) {
-            await supabase.from('store_orders').insert({
-              order_number: razorpayOrderId,
-              customer_name: customerName,
-              customer_email: payment?.email || '',
-              customer_phone: customerContact,
-              total_amount: Math.round(amountPaise / 100),
-              currency: 'INR',
-              payment_method: 'razorpay_online',
-              payment_status: 'paid',
-              order_status: 'confirmed',
-              fulfillment_status: 'unfulfilled',
-            })
-          } else {
-            await supabase
-              .from('store_orders')
-              .update({ payment_status: 'paid' })
-              .eq('order_number', razorpayOrderId)
-          }
-        }
-      } catch (dbErr: any) {
-        console.error('[Razorpay Webhook] Database update error:', dbErr?.message)
       }
 
       // Non-blocking WhatsApp Payment Confirmation
@@ -171,7 +164,7 @@ export async function POST(request: Request) {
         try {
           const { WhatsAppAutomationEngine } = await import('@/lib/whatsapp/automations')
           WhatsAppAutomationEngine.handlePaymentConfirmation({
-            orderId: razorpayOrderId,
+            orderId: resolvedOrderNumber || razorpayOrderId,
             paymentId: razorpayPaymentId,
             gateway: 'razorpay',
             amount: amountPaise / 100,
