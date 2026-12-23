@@ -82,7 +82,14 @@ export default function CheckoutPage() {
       typeof window !== 'undefined' &&
       typeof (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag === 'function'
     ) {
-      ;(window as unknown as { gtag: (...args: unknown[]) => void }).gtag('event', 'conversion', {
+      const gtagFn = (window as unknown as { gtag: (...args: unknown[]) => void }).gtag
+      gtagFn('event', 'purchase', {
+        transaction_id: orderId,
+        value: cleanValue > 0 ? cleanValue : 1.0,
+        currency: 'INR',
+        items: (contentIds || []).map((id) => ({ item_id: id })),
+      })
+      gtagFn('event', 'conversion', {
         send_to: 'AW-18633950705/fCNnCPumg8wdEPGLrrVF',
         value: cleanValue > 0 ? cleanValue : 1.0,
         currency: 'INR',
