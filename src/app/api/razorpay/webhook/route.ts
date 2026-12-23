@@ -177,6 +177,68 @@ export async function POST(request: Request) {
           console.warn('[Razorpay Webhook] WhatsApp engine notice:', waErr?.message)
         }
       }
+    } else if (event === 'payment.failed') {
+      const payment = payload.payload?.payment?.entity
+      const razorpayOrderId = payment?.order_id || ''
+      const customerContact = payment?.contact || ''
+      const customerName = payment?.notes?.customer_name || 'there'
+      const amountPaise = typeof payment?.amount === 'number' ? payment.amount : 0
+
+      if (customerContact) {
+        let recoveryUrl = 'https://nutytales.com/checkout?ref=wa_payment_failed'
+        const rzpKeyId = process.env.RAZORPAY_KEY_ID ?? ''
+        const rzpKeySecret = process.env.RAZORPAY_KEY_SECRET ?? ''
+
+        if (rzpKeyId && rzpKeySecret && amountPaise > 0) {
+          try {
+            const auth = Buffer.from(`${rzpKeyId}:${rzpKeySecret}`).toString('base64')
+            const cleanPhone = customerContact.replace(/\D/g, '').slice(-10)
+            const linkRes = await fetch('https://api.razorpay.com/v1/payment_links', {
+              method: 'POST',
+              headers: {
+                Authorization: `Basic ${auth}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                amount: amountPaise,
+                currency: 'INR',
+                accept_partial: false,
+                description: `Nuty Tales Order ${razorpayOrderId ? `#${razorpayOrderId}` : ''}`,
+                customer: {
+                  name: customerName,
+                  email: payment?.email || 'care@nutytales.com',
+                  contact: cleanPhone ? `+91${cleanPhone}` : undefined,
+                },
+                notify: { sms: false, email: false },
+                reminder_enable: false,
+                notes: { orderId: razorpayOrderId, recovery: 'whatsapp_payment_failed' },
+                callback_url: `https://nutytales.com/checkout?payment=success&orderId=${encodeURIComponent(razorpayOrderId)}`,
+                callback_method: 'get',
+              }),
+            })
+            const linkData = await linkRes.json()
+            if (linkRes.ok && linkData?.short_url) {
+              recoveryUrl = linkData.short_url
+            }
+          } catch (linkErr: any) {
+            console.warn('[Razorpay Webhook] Payment link generation failed:', linkErr?.message)
+          }
+        }
+
+        try {
+          const { WhatsAppAutomationEngine } = await import('@/lib/whatsapp/automations')
+          await WhatsAppAutomationEngine.handleAbandonedCartRecovery({
+            cartSessionId: payment?.id || razorpayOrderId || `failed_${Date.now()}`,
+            customerPhone: customerContact,
+            customerName,
+            abandonedItemNames: ['your NutyTales order'],
+            cartTotal: Math.round(amountPaise / 100),
+            checkoutUrl: recoveryUrl,
+          })
+        } catch (waErr: any) {
+          console.warn('[Razorpay Webhook] Failed-payment WhatsApp recovery error:', waErr?.message)
+        }
+      }
     }
 
     // ── Complete durable idempotency record ──────────────────────────────────

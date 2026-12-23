@@ -151,10 +151,7 @@ export async function POST(request: Request) {
       const { getSupabaseAdmin } = await import('@/lib/supabase')
       const supabase = getSupabaseAdmin()
       if (!supabase && pricingSnapshot) {
-        return NextResponse.json(
-          { success: false, error: 'Order snapshot store unavailable. Please try again.' },
-          { status: 503 }
-        )
+        console.warn('[Razorpay CreateOrder] Supabase admin client unavailable; proceeding without snapshot persistence.')
       }
       if (supabase && linkedInternalOrderId) {
         await supabase

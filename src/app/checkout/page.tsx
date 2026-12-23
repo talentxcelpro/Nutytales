@@ -751,6 +751,20 @@ export default function CheckoutPage() {
           modal: {
             ondismiss: () => {
               setIsSubmitting(false)
+              if (phone.trim()) {
+                fetch('/api/whatsapp/recovery', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    orderId: confirmedOrderId,
+                    amountInr: estimatedTotal,
+                    customerPhone: phone.trim(),
+                    customerName: fullName.trim() || 'there',
+                    customerEmail: email.trim() || undefined,
+                    itemNames: orderPayload.items.map((i: any) => i.name),
+                  }),
+                }).catch(() => {})
+              }
             },
           },
           handler: async (response: any) => {
@@ -1533,7 +1547,7 @@ export default function CheckoutPage() {
                       productName="NutyTales Order"
                       price={estimatedTotal}
                       failedOrderId={paymentId || 'PAYMENT_FAILED'}
-                      label="Complete via WhatsApp / COD"
+                      label="Pay via WhatsApp UPI Link"
                     />
                   </div>
                 )}
@@ -1556,8 +1570,8 @@ export default function CheckoutPage() {
                     : `Confirm Order — ₹${estimatedTotal.toLocaleString('en-IN')}`}
                 </button>
 
-                <p className="text-[11px] text-center text-stone-500">
-                  By confirming, you agree to Nuty Tales terms of sale. FSSAI Lic. {FSSAI_NUMBER}.
+                <p className="text-[9px] leading-tight text-center text-stone-400">
+                  By confirming, you agree to Nuty Tales terms of sale. 100% Prepaid — No COD or Returns on food items. FSSAI Lic. {FSSAI_NUMBER}.
                 </p>
               </div>
             </div>
