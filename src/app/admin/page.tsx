@@ -78,6 +78,8 @@ export default function AdminDashboardPage() {
   const { user, openAuthModal, signOut } = useAuth()
   const [tab, setTab] = useState<'orders' | 'payments' | 'couriers' | 'customers' | 'returns' | 'audit'>('orders')
   const [kpiFilter, setKpiFilter] = useState<'all' | 'revenue' | 'pending' | 'paid' | 'cancelled' | 'returned' | 'aov'>('all')
+  const [ordersPage, setOrdersPage] = useState(1)
+  const ORDERS_PER_PAGE = 10
   const [orders, setOrders] = useState<AdminOrder[]>([])
   const [couriers, setCouriers] = useState<CourierPartner[]>(DEFAULT_COURIERS)
   const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([])
@@ -778,16 +780,20 @@ export default function AdminDashboardPage() {
               <div className="bg-white rounded-2xl border border-stone-200 p-8 text-center text-sm text-stone-500">
                 No local orders recorded yet. Orders placed via `/checkout` appear here automatically.
               </div>
-            ) : (
-              orders
-                .filter((order) => {
-                  if (kpiFilter === 'pending') return !order.status || order.status === 'Pending' || order.status === 'Confirmed'
-                  if (kpiFilter === 'paid') return Boolean(order.paymentId)
-                  if (kpiFilter === 'cancelled') return order.status === 'Cancelled'
-                  if (kpiFilter === 'revenue' || kpiFilter === 'aov') return order.status !== 'Cancelled'
-                  return true
-                })
-                .map((order) => (
+            ) : (() => {
+              const filtered = orders.filter((order) => {
+                if (kpiFilter === 'pending') return !order.status || order.status === 'Pending' || order.status === 'Confirmed'
+                if (kpiFilter === 'paid') return Boolean(order.paymentId)
+                if (kpiFilter === 'cancelled') return order.status === 'Cancelled'
+                if (kpiFilter === 'revenue' || kpiFilter === 'aov') return order.status !== 'Cancelled'
+                return true
+              })
+              const totalPages = Math.max(1, Math.ceil(filtered.length / ORDERS_PER_PAGE))
+              const safePage = Math.min(ordersPage, totalPages)
+              const paginated = filtered.slice((safePage - 1) * ORDERS_PER_PAGE, safePage * ORDERS_PER_PAGE)
+              return (
+                <>
+                  {paginated.map((order) => (
                 <div key={order.orderId} className="bg-white rounded-2xl border border-stone-200 p-4 sm:p-5 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-100 pb-3">
                     <div>
@@ -935,8 +941,41 @@ export default function AdminDashboardPage() {
                     </div>
                   </div>
                 </div>
-              ))
-            )}
+                  ))}
+                  {totalPages > 1 && (
+                    <div className="flex items-center justify-between bg-white rounded-2xl border border-stone-200 px-4 py-3 text-xs">
+                      <span className="text-stone-500">
+                        Page <strong className="text-[#17233B]">{safePage}</strong> of <strong className="text-[#17233B]">{totalPages}</strong> ({filtered.length} orders)
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={safePage <= 1}
+                          onClick={() => {
+                            setOrdersPage((p) => Math.max(1, p - 1))
+                            window.scrollTo({ top: 0, behavior: 'smooth' })
+                          }}
+                          className="px-3 py-1.5 rounded-lg border border-stone-200 font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-40 cursor-pointer"
+                        >
+                          ← Previous
+                        </button>
+                        <button
+                          type="button"
+                          disabled={safePage >= totalPages}
+                          onClick={() => {
+                            setOrdersPage((p) => Math.min(totalPages, p + 1))
+                            window.scrollTo({ top: 0, behavior: 'smooth' })
+                          }}
+                          className="px-3 py-1.5 rounded-lg border border-stone-200 font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-40 cursor-pointer"
+                        >
+                          Next →
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )
+            })()}
           </div>
         )}
 
