@@ -10,6 +10,7 @@ import { WHATSAPP_NUMBERS, DEFAULT_CONTACT_PHONE, FSSAI_NUMBER } from '@/lib/con
 export default function GlobalFooter() {
   const pathname = usePathname()
   const [marketModalOpen, setMarketModalOpen] = useState(false)
+  const [mobileFooterOpen, setMobileFooterOpen] = useState(false)
   const currentYear = new Date().getFullYear()
   const whatsappPhone = (WHATSAPP_NUMBERS.SUPPORT || DEFAULT_CONTACT_PHONE).replace(/\D/g, '')
 
@@ -53,12 +54,16 @@ export default function GlobalFooter() {
   return (
     <>
       <footer className="bg-[#10192A] text-stone-300 border-t border-white/10 pt-3 pb-20 md:pt-20 md:pb-12">
-        <details className="group md:open max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <summary className="md:hidden flex items-center justify-between py-2.5 cursor-pointer select-none list-none text-xs font-semibold text-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <button
+            type="button"
+            onClick={() => setMobileFooterOpen((v) => !v)}
+            className="md:hidden w-full flex items-center justify-between py-2.5 text-xs font-semibold text-white cursor-pointer"
+          >
             <span>Nuty Tales Foods &amp; Crafts · FSSAI 22724441000048</span>
-            <span className="text-stone-400 group-open:rotate-180 transition-transform">▾</span>
-          </summary>
-          <div className="hidden group-open:block md:block pt-4 md:pt-0 space-y-16">
+            <span className={`text-stone-400 transition-transform ${mobileFooterOpen ? 'rotate-180' : ''}`}>▾</span>
+          </button>
+          <div className={`${mobileFooterOpen ? 'block' : 'hidden'} md:block pt-4 md:pt-0 space-y-16`}>
           {/* Top Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10">
             {/* Col 1: Brand & Positioning (4 cols) */}
@@ -239,7 +244,7 @@ export default function GlobalFooter() {
             </div>
           </div>
           </div>
-        </details>
+        </div>
       </footer>
 
       <CountryCurrencyModal
