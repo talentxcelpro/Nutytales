@@ -29,8 +29,7 @@ function escapeXml(unsafe: string): string {
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
   const isGlobal = searchParams.get('region') === 'global'
-  const formatFeedPrice = (inr: number) =>
-    isGlobal ? `${((inr * 4.5) / 83.5).toFixed(2)} USD` : `${inr.toFixed(2)} INR`
+  const formatFeedPrice = (inr: number) => `${inr.toFixed(2)} INR`
   const renderShipping = (inr: number) =>
     isGlobal
       ? ['US', 'GB', 'AE', 'CA', 'AU', 'DE', 'FR']
