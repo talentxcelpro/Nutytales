@@ -429,7 +429,7 @@ export default function AdminDashboardPage() {
   const stats = useMemo(() => {
     const totalOrders = orders.length
     const revenue = orders.reduce((sum, o) => sum + (o.status === 'Cancelled' ? 0 : o.total || 0), 0)
-    const paid = orders.filter((o) => Boolean(o.paymentId)).length
+    const paid = orders.filter((o) => Boolean(o.paymentId || (o as any).razorpay_payment_id || (o as any).payment_status === 'paid')).length
     const pending = orders.filter((o) => !o.status || o.status === 'Pending' || o.status === 'Confirmed').length
     const cancelled = orders.filter((o) => o.status === 'Cancelled').length
     const returned = orders.filter((o) => o.status === 'Returned' || o.status === 'RTO').length
@@ -437,7 +437,7 @@ export default function AdminDashboardPage() {
     return { totalOrders, revenue, paid, pending, cancelled, returned, aov }
   }, [orders])
 
-  const paidOrders = useMemo(() => orders.filter((o) => Boolean(o.paymentId)), [orders])
+  const paidOrders = useMemo(() => orders.filter((o) => Boolean(o.paymentId || (o as any).razorpay_payment_id || (o as any).payment_status === 'paid')), [orders])
   const paidRevenue = useMemo(
     () => paidOrders.reduce((sum, o) => sum + (o.total || 0), 0),
     [paidOrders]
