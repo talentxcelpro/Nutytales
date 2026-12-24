@@ -978,9 +978,9 @@ export default function CheckoutPage() {
         ) : (
           <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-10">
             {/* Left: Shipping & Billing Details (7 cols) */}
-            <div className="lg:col-span-7 space-y-5">
-              {/* Compact Amazon-Style 3-Step Progress Bar */}
-              <div className="rounded-xl bg-white border border-stone-200 px-3.5 py-2.5 flex items-center justify-between text-[11px] font-semibold">
+            <div className="lg:col-span-8 space-y-3">
+              {/* Compact Amazon-Style 3-Step Progress Bar (hidden for single-screen express checkout) */}
+              <div className="hidden rounded-xl bg-white border border-stone-200 px-3.5 py-2.5 items-center justify-between text-[11px] font-semibold">
                 <button
                   type="button"
                   onClick={() => setCheckoutStep('address')}
@@ -1389,7 +1389,7 @@ export default function CheckoutPage() {
             </div>
 
             {/* Right: Order Summary Card (5 cols) */}
-            <div className="lg:col-span-5">
+            <div className="lg:col-span-4">
               <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#17233B]/10 shadow-sm sticky top-28 space-y-6">
                 <h2 className="font-serif text-xl font-bold text-[#17233B] border-b border-[#17233B]/10 pb-4">
                   Basket Items ({cart.length})
