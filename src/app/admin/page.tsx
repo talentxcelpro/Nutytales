@@ -80,6 +80,22 @@ export default function AdminDashboardPage() {
   const [kpiFilter, setKpiFilter] = useState<'all' | 'revenue' | 'pending' | 'paid' | 'cancelled' | 'returned' | 'aov'>('all')
   const [ordersPage, setOrdersPage] = useState(1)
   const ORDERS_PER_PAGE = 10
+  const [showManualOrder, setShowManualOrder] = useState(false)
+  const [syncingOrders, setSyncingOrders] = useState(false)
+  const [manualForm, setManualForm] = useState({
+    fullName: '',
+    phone: '',
+    email: '',
+    address: '',
+    city: '',
+    state: '',
+    pincode: '',
+    itemName: '',
+    qty: 1,
+    total: 0,
+    paymentMethod: 'upi',
+  })
+  const [selectedDispatchItems, setSelectedDispatchItems] = useState<string[]>([])
   const [orders, setOrders] = useState<AdminOrder[]>([])
   const [couriers, setCouriers] = useState<CourierPartner[]>(DEFAULT_COURIERS)
   const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([])
@@ -546,6 +562,42 @@ export default function AdminDashboardPage() {
             >
               View Storefront →
             </Link>
+            <button
+              type="button"
+              onClick={() => setShowManualOrder(true)}
+              className="px-3.5 py-2 rounded-xl bg-[#176B68] hover:bg-[#125350] text-white text-xs font-semibold cursor-pointer"
+            >
+              + Create Manual Order
+            </button>
+            <button
+              type="button"
+              disabled={syncingOrders}
+              onClick={async () => {
+                setSyncingOrders(true)
+                try {
+                  for (const o of orders) {
+                    await fetch('/api/orders', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        orderId: o.orderId,
+                        total: o.total,
+                        paymentMethod: o.paymentMethod || 'upi',
+                        paymentId: o.paymentId || undefined,
+                        customer: o.customer,
+                        items: o.items,
+                      }),
+                    }).catch(() => {})
+                  }
+                  // synced
+                } finally {
+                  setSyncingOrders(false)
+                }
+              }}
+              className="px-3.5 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-xs font-semibold text-[#17233B] cursor-pointer disabled:opacity-50"
+            >
+              {syncingOrders ? 'Syncing...' : 'Sync Local Orders'}
+            </button>
           </div>
         </div>
 
@@ -1106,6 +1158,128 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
+        {/* Create Manual Order Modal */}
+        {showManualOrder && (
+          <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 max-h-[90vh] overflow-y-auto">
+              <h3 className="font-serif text-lg font-bold text-[#17233B]">Create Manual Order</h3>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <input
+                  type="text"
+                  placeholder="Customer Name *"
+                  value={manualForm.fullName}
+                  onChange={(e) => setManualForm({ ...manualForm, fullName: e.target.value })}
+                  className="col-span-2 px-3 py-2 rounded-xl border border-stone-300"
+                />
+                <input
+                  type="text"
+                  placeholder="Phone *"
+                  value={manualForm.phone}
+                  onChange={(e) => setManualForm({ ...manualForm, phone: e.target.value })}
+                  className="px-3 py-2 rounded-xl border border-stone-300"
+                />
+                <input
+                  type="email"
+                  placeholder="Email"
+                  value={manualForm.email}
+                  onChange={(e) => setManualForm({ ...manualForm, email: e.target.value })}
+                  className="px-3 py-2 rounded-xl border border-stone-300"
+                />
+                <input
+                  type="text"
+                  placeholder="Address *"
+                  value={manualForm.address}
+                  onChange={(e) => setManualForm({ ...manualForm, address: e.target.value })}
+                  className="col-span-2 px-3 py-2 rounded-xl border border-stone-300"
+                />
+                <input
+                  type="text"
+                  placeholder="City"
+                  value={manualForm.city}
+                  onChange={(e) => setManualForm({ ...manualForm, city: e.target.value })}
+                  className="px-3 py-2 rounded-xl border border-stone-300"
+                />
+                <input
+                  type="text"
+                  placeholder="PIN Code"
+                  value={manualForm.pincode}
+                  onChange={(e) => setManualForm({ ...manualForm, pincode: e.target.value })}
+                  className="px-3 py-2 rounded-xl border border-stone-300"
+                />
+                <input
+                  type="text"
+                  placeholder="Item Name *"
+                  value={manualForm.itemName}
+                  onChange={(e) => setManualForm({ ...manualForm, itemName: e.target.value })}
+                  className="col-span-2 px-3 py-2 rounded-xl border border-stone-300"
+                />
+                <input
+                  type="number"
+                  min={1}
+                  placeholder="Qty"
+                  value={manualForm.qty}
+                  onChange={(e) => setManualForm({ ...manualForm, qty: Number(e.target.value) || 1 })}
+                  className="px-3 py-2 rounded-xl border border-stone-300"
+                />
+                <input
+                  type="number"
+                  min={1}
+                  placeholder="Total ₹ *"
+                  value={manualForm.total || ''}
+                  onChange={(e) => setManualForm({ ...manualForm, total: Number(e.target.value) || 0 })}
+                  className="px-3 py-2 rounded-xl border border-stone-300"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowManualOrder(false)}
+                  className="px-4 py-2 rounded-xl border border-stone-200 text-xs font-semibold text-stone-600 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!manualForm.fullName.trim() || !manualForm.phone.trim() || !manualForm.itemName.trim() || manualForm.total <= 0) return
+                    const newOrderId = `NT-MAN-${Date.now().toString().slice(-6)}`
+                    const newOrder: AdminOrder = {
+                      orderId: newOrderId,
+                      createdAt: new Date().toISOString(),
+                      total: manualForm.total,
+                      paymentMethod: manualForm.paymentMethod,
+                      status: 'Confirmed',
+                      customer: {
+                        fullName: manualForm.fullName.trim(),
+                        phone: manualForm.phone.trim(),
+                        email: manualForm.email.trim(),
+                        address: manualForm.address.trim(),
+                        city: manualForm.city.trim(),
+                        state: manualForm.state.trim(),
+                        pincode: manualForm.pincode.trim(),
+                      },
+                      items: [{ name: manualForm.itemName.trim(), quantity: manualForm.qty }],
+                    }
+                    const next = [newOrder, ...orders]
+                    setOrders(next)
+                    localStorage.setItem('nutytales_orders', JSON.stringify(next))
+                    await fetch('/api/orders', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify(newOrder),
+                    }).catch(() => {})
+                    // manual order saved
+                    setShowManualOrder(false)
+                  }}
+                  className="px-4 py-2 rounded-xl bg-[#176B68] text-white text-xs font-semibold cursor-pointer"
+                >
+                  Save Order
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Create Shipment Modal */}
         {selectedOrder && (
           <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
@@ -1113,6 +1287,48 @@ export default function AdminDashboardPage() {
               <h3 className="font-serif text-lg font-bold text-[#17233B]">
                 Dispatch Order #{selectedOrder.orderId}
               </h3>
+              {selectedOrder.items && selectedOrder.items.length > 0 && (
+                <div className="space-y-1.5 border border-stone-200 rounded-xl p-3 bg-stone-50">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+                    Select Items for This Batch / Separate Invoice
+                  </p>
+                  {selectedOrder.items.map((it, idx) => {
+                    const key = `${it.name}-${idx}`
+                    const checked = selectedDispatchItems.includes(key)
+                    return (
+                      <label key={key} className="flex items-center gap-2 text-xs text-[#17233B] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedDispatchItems((prev) => [...prev, key])
+                            } else {
+                              setSelectedDispatchItems((prev) => prev.filter((k) => k !== key))
+                            }
+                          }}
+                        />
+                        <span>{it.quantity} × {it.name}</span>
+                      </label>
+                    )
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const chosen = selectedOrder.items.filter((it, idx) =>
+                        selectedDispatchItems.includes(`${it.name}-${idx}`)
+                      )
+                      handlePrintLabel({
+                        ...selectedOrder,
+                        items: chosen.length > 0 ? chosen : selectedOrder.items,
+                      })
+                    }}
+                    className="mt-2 px-3 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-[11px] font-semibold text-[#17233B] cursor-pointer"
+                  >
+                    Print Separate Batch Invoice
+                  </button>
+                </div>
+              )}
               <select
                 value={courierInput}
                 onChange={(e) => setCourierInput(e.target.value)}
