@@ -966,12 +966,16 @@ export default function ProductDetailClient({
             )}
           </div>
 
-          {/* Nutritional Facts Table */}
-          <div className="bg-white p-6 rounded-3xl border border-stone-200/70 shadow-[0_4px_24px_rgba(0,0,0,0.02)] space-y-4">
-            <h3 className="font-bold text-xs uppercase tracking-wider text-[#17233B] flex items-center justify-between">
+          {/* Nutritional Facts Table (Collapsible) */}
+          <details className="group bg-white rounded-2xl border border-stone-200/70 shadow-[0_4px_24px_rgba(0,0,0,0.02)] overflow-hidden">
+            <summary className="flex items-center justify-between px-4 py-3 cursor-pointer select-none list-none font-bold text-xs uppercase tracking-wider text-[#17233B]">
               <span>Nutritional Profile</span>
-              <span className="text-[10px] font-normal text-stone-400">Per {product.nutrition.servingSize}</span>
-            </h3>
+              <span className="text-[10px] font-normal text-stone-400 flex items-center gap-1.5">
+                Per {product.nutrition.servingSize}
+                <span className="text-stone-500 group-open:rotate-180 transition-transform">▾</span>
+              </span>
+            </summary>
+            <div className="px-4 pb-4 pt-1 space-y-3 border-t border-stone-100">
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center text-xs">
               <div className="p-3 rounded-2xl bg-stone-50/80 border border-stone-100">
                 <span className="text-[10px] text-stone-400 font-medium block">Energy</span>
@@ -1001,7 +1005,8 @@ export default function ProductDetailClient({
             <p className="text-[11px] text-stone-500">
               <strong>Allergen Declaration:</strong> {product.allergens}
             </p>
-          </div>
+            </div>
+          </details>
         </div>
       </div>
 
