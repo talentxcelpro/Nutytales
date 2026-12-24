@@ -30,7 +30,7 @@ export default function WhatsAppOrderButton({
   price,
   failedOrderId,
   className = '',
-  label = 'Order on WhatsApp / COD',
+  label = 'Order via WhatsApp (Prepaid UPI)',
 }: WhatsAppOrderButtonProps) {
   const href = buildWhatsAppCodUrl({ productName, price, failedOrderId })
 
