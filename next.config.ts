@@ -131,6 +131,9 @@ const nextConfig: NextConfig = {
   // ── Redirects ──────────────────────────────────────────────────────────────
   async redirects() {
     return [
+      { source: "/dry-fruits/:slug*", destination: "/shop", permanent: true },
+      { source: "/services/:slug*", destination: "/nri", permanent: true },
+      { source: "/crafts/:slug*", destination: "/shop", permanent: true },
       // Fallback redirect if accessed via www.nuttytales.com typo
       {
         source: "/:path*",
