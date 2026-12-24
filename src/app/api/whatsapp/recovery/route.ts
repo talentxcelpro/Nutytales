@@ -83,10 +83,28 @@ export async function POST(request: Request) {
       `Complete your 100% prepaid UPI payment securely here: ${recoveryUrl}`
 
     const provider = getWhatsAppProvider()
-    const result = await provider.sendTextMessage({
-      to: e164,
-      text,
-    })
+    const templateName = process.env.WHATSAPP_RECOVERY_TEMPLATE_NAME?.trim()
+
+    const result = templateName
+      ? await provider.sendTemplateMessage({
+          to: e164,
+          templateName,
+          languageCode: 'en',
+          components: [
+            {
+              type: 'body',
+              parameters: [
+                { type: 'text', text: customerName || 'there' },
+                { type: 'text', text: `${itemLabel}${amountLabel}` },
+                { type: 'text', text: recoveryUrl },
+              ],
+            },
+          ],
+        })
+      : await provider.sendTextMessage({
+          to: e164,
+          text,
+        })
 
     return NextResponse.json({ success: result.success, recoveryUrl, result })
   } catch (err: any) {
