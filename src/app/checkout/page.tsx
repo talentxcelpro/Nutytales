@@ -954,13 +954,13 @@ export default function CheckoutPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#F7F2E8] pt-28 sm:pt-36 pb-24 text-[#17233B]">
+    <main className="min-h-screen bg-[#F7F2E8] pt-20 sm:pt-24 pb-12 text-[#17233B]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="border-b border-[#17233B]/10 pb-6 mb-10">
-          <span className="text-[11px] font-bold uppercase tracking-widest text-[#176B68]">
+        <div className="border-b border-[#17233B]/10 pb-3 mb-4">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-[#176B68]">
             Final Step
           </span>
-          <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-[#17233B] mt-1">
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#17233B]">
             Checkout & Delivery
           </h1>
         </div>
@@ -1162,7 +1162,7 @@ export default function CheckoutPage() {
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="e.g. Rahul Sharma"
-                      className="w-full px-4 py-3 rounded-xl border border-[#17233B]/20 text-sm focus:outline-none focus:border-[#176B68] focus:ring-1 focus:ring-[#176B68]"
+                      className="w-full px-3.5 py-2 rounded-xl border border-[#17233B]/20 text-sm focus:outline-none focus:border-[#176B68] focus:ring-1 focus:ring-[#176B68]"
                     />
                   </div>
 
@@ -1176,7 +1176,7 @@ export default function CheckoutPage() {
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="e.g. 98110XXXXX"
-                      className="w-full px-4 py-3 rounded-xl border border-[#17233B]/20 text-sm focus:outline-none focus:border-[#176B68] focus:ring-1 focus:ring-[#176B68]"
+                      className="w-full px-3.5 py-2 rounded-xl border border-[#17233B]/20 text-sm focus:outline-none focus:border-[#176B68] focus:ring-1 focus:ring-[#176B68]"
                     />
                   </div>
 
@@ -1190,7 +1190,7 @@ export default function CheckoutPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="e.g. rahul@example.com"
-                      className="w-full px-4 py-3 rounded-xl border border-[#17233B]/20 text-sm focus:outline-none focus:border-[#176B68] focus:ring-1 focus:ring-[#176B68]"
+                      className="w-full px-3.5 py-2 rounded-xl border border-[#17233B]/20 text-sm focus:outline-none focus:border-[#176B68] focus:ring-1 focus:ring-[#176B68]"
                     />
                   </div>
 
@@ -1204,7 +1204,7 @@ export default function CheckoutPage() {
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
                       placeholder="e.g. Flat 402, Lotus Boulevard, Sector 100"
-                      className="w-full px-4 py-3 rounded-xl border border-[#17233B]/20 text-sm focus:outline-none focus:border-[#176B68] focus:ring-1 focus:ring-[#176B68]"
+                      className="w-full px-3.5 py-2 rounded-xl border border-[#17233B]/20 text-sm focus:outline-none focus:border-[#176B68] focus:ring-1 focus:ring-[#176B68]"
                     />
                   </div>
 
@@ -1218,7 +1218,7 @@ export default function CheckoutPage() {
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
                       placeholder="e.g. Noida / Srinagar / Patna"
-                      className="w-full px-4 py-3 rounded-xl border border-[#17233B]/20 text-sm focus:outline-none focus:border-[#176B68] focus:ring-1 focus:ring-[#176B68]"
+                      className="w-full px-3.5 py-2 rounded-xl border border-[#17233B]/20 text-sm focus:outline-none focus:border-[#176B68] focus:ring-1 focus:ring-[#176B68]"
                     />
                   </div>
 
@@ -1232,7 +1232,7 @@ export default function CheckoutPage() {
                       value={state}
                       onChange={(e) => setState(e.target.value)}
                       placeholder="e.g. Uttar Pradesh / J&K / Bihar"
-                      className="w-full px-4 py-3 rounded-xl border border-[#17233B]/20 text-sm focus:outline-none focus:border-[#176B68] focus:ring-1 focus:ring-[#176B68]"
+                      className="w-full px-3.5 py-2 rounded-xl border border-[#17233B]/20 text-sm focus:outline-none focus:border-[#176B68] focus:ring-1 focus:ring-[#176B68]"
                     />
                   </div>
 
@@ -1246,7 +1246,7 @@ export default function CheckoutPage() {
                       value={pincode}
                       onChange={(e) => setPincode(e.target.value)}
                       placeholder="e.g. 201301"
-                      className="w-full px-4 py-3 rounded-xl border border-[#17233B]/20 text-sm focus:outline-none focus:border-[#176B68] focus:ring-1 focus:ring-[#176B68]"
+                      className="w-full px-3.5 py-2 rounded-xl border border-[#17233B]/20 text-sm focus:outline-none focus:border-[#176B68] focus:ring-1 focus:ring-[#176B68]"
                     />
                   </div>
                   {paymentError && (
