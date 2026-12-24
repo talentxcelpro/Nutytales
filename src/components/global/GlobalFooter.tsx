@@ -52,8 +52,13 @@ export default function GlobalFooter() {
 
   return (
     <>
-      <footer className="bg-[#10192A] text-stone-300 border-t border-white/10 pt-20 pb-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+      <footer className="bg-[#10192A] text-stone-300 border-t border-white/10 pt-3 pb-20 md:pt-20 md:pb-12">
+        <details className="group md:open max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <summary className="md:hidden flex items-center justify-between py-2.5 cursor-pointer select-none list-none text-xs font-semibold text-white">
+            <span>Nuty Tales Foods &amp; Crafts · FSSAI 22724441000048</span>
+            <span className="text-stone-400 group-open:rotate-180 transition-transform">▾</span>
+          </summary>
+          <div className="pt-4 md:pt-0 space-y-16">
           {/* Top Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10">
             {/* Col 1: Brand & Positioning (4 cols) */}
@@ -233,7 +238,8 @@ export default function GlobalFooter() {
               <Link href="/sitemap.xml" className="hover:text-stone-300">Sitemap</Link>
             </div>
           </div>
-        </div>
+          </div>
+        </details>
       </footer>
 
       <CountryCurrencyModal
