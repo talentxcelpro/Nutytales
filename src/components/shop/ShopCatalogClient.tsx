@@ -413,9 +413,16 @@ export default function ShopCatalogClient({
           )}
         </div>
 
-        {/* ── 5. Global Standard Heritage & Quality Guarantee ── */}
-        <section className="mt-6 sm:mt-16 pt-6 sm:pt-12 border-t border-[#EAE3D5]">
-          <div className="max-w-4xl mx-auto text-center space-y-1.5 sm:space-y-2 mb-4 sm:mb-10">
+        {/* ── 5. Global Standard Heritage & Quality Guarantee (Collapsible) ── */}
+        <details className="group mt-6 sm:mt-12 rounded-2xl border border-[#EAE3D5] bg-white overflow-hidden">
+          <summary className="flex items-center justify-between px-4 py-3 cursor-pointer select-none list-none">
+            <span className="text-xs font-semibold text-[#17233B]">
+              The Nuty Tales Standard · <span className="text-[#B8934A] font-normal">Purity &amp; Lab Guarantee</span>
+            </span>
+            <span className="text-xs text-stone-500 group-open:rotate-180 transition-transform">▾</span>
+          </summary>
+          <div className="px-4 pb-6 pt-3 border-t border-[#EAE3D5]/60">
+          <div className="max-w-4xl mx-auto text-center space-y-1.5 sm:space-y-2 mb-4 sm:mb-8">
             <span className="text-[10px] font-semibold uppercase tracking-widest text-[#B8934A]">
               The Nuty Tales Standard
             </span>
@@ -468,7 +475,8 @@ export default function ShopCatalogClient({
               </p>
             </div>
           </div>
-        </section>
+          </div>
+        </details>
       </div>
 
       {/* ── Refine / Filter Drawer (Apple / Luxury Slide-Over) ── */}
