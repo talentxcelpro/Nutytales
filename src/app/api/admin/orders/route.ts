@@ -23,7 +23,7 @@ export async function GET(request: Request) {
   const status = (searchParams.get('status') || '').trim()
   const paymentStatus = (searchParams.get('paymentStatus') || '').trim()
   const page = Math.max(1, Number(searchParams.get('page') || 1))
-  const pageSize = Math.min(50, Math.max(1, Number(searchParams.get('pageSize') || 20)))
+  const pageSize = Math.min(200, Math.max(1, Number(searchParams.get('pageSize') || 100)))
 
   let query = supabase
     .from('store_orders')
