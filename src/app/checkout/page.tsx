@@ -1161,6 +1161,7 @@ export default function CheckoutPage() {
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
+                      autoComplete="name"
                       placeholder="e.g. Rahul Sharma"
                       className="w-full px-3.5 py-2 rounded-xl border border-[#17233B]/20 text-sm focus:outline-none focus:border-[#176B68] focus:ring-1 focus:ring-[#176B68]"
                     />
@@ -1175,6 +1176,8 @@ export default function CheckoutPage() {
                       required
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
+                      autoComplete="tel"
+                      inputMode="tel"
                       placeholder="e.g. 98110XXXXX"
                       className="w-full px-3.5 py-2 rounded-xl border border-[#17233B]/20 text-sm focus:outline-none focus:border-[#176B68] focus:ring-1 focus:ring-[#176B68]"
                     />
@@ -1189,6 +1192,8 @@ export default function CheckoutPage() {
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
+                      autoComplete="email"
+                      inputMode="email"
                       placeholder="e.g. rahul@example.com"
                       className="w-full px-3.5 py-2 rounded-xl border border-[#17233B]/20 text-sm focus:outline-none focus:border-[#176B68] focus:ring-1 focus:ring-[#176B68]"
                     />
@@ -1203,6 +1208,7 @@ export default function CheckoutPage() {
                       required
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
+                      autoComplete="street-address"
                       placeholder="e.g. Flat 402, Lotus Boulevard, Sector 100"
                       className="w-full px-3.5 py-2 rounded-xl border border-[#17233B]/20 text-sm focus:outline-none focus:border-[#176B68] focus:ring-1 focus:ring-[#176B68]"
                     />
@@ -1217,6 +1223,7 @@ export default function CheckoutPage() {
                       required
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
+                      autoComplete="address-level2"
                       placeholder="e.g. Noida / Srinagar / Patna"
                       className="w-full px-3.5 py-2 rounded-xl border border-[#17233B]/20 text-sm focus:outline-none focus:border-[#176B68] focus:ring-1 focus:ring-[#176B68]"
                     />
@@ -1231,6 +1238,7 @@ export default function CheckoutPage() {
                       required
                       value={state}
                       onChange={(e) => setState(e.target.value)}
+                      autoComplete="address-level1"
                       placeholder="e.g. Uttar Pradesh / J&K / Bihar"
                       className="w-full px-3.5 py-2 rounded-xl border border-[#17233B]/20 text-sm focus:outline-none focus:border-[#176B68] focus:ring-1 focus:ring-[#176B68]"
                     />
@@ -1245,6 +1253,8 @@ export default function CheckoutPage() {
                       required
                       value={pincode}
                       onChange={(e) => setPincode(e.target.value)}
+                      autoComplete="postal-code"
+                      inputMode="numeric"
                       placeholder="e.g. 201301"
                       className="w-full px-3.5 py-2 rounded-xl border border-[#17233B]/20 text-sm focus:outline-none focus:border-[#176B68] focus:ring-1 focus:ring-[#176B68]"
                     />
