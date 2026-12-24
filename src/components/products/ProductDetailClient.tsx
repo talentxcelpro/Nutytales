@@ -776,9 +776,24 @@ export default function ProductDetailClient({
             </div>
 
             <div className="lg:hidden space-y-2.5 pt-1">
-              <p className="text-xs text-[#17233B]/75 leading-relaxed">
-                {product.shortDesc}
-              </p>
+              <details className="group rounded-2xl border border-stone-200/80 bg-white overflow-hidden">
+                <summary className="flex items-center justify-between px-3.5 py-2.5 cursor-pointer select-none list-none text-xs font-semibold text-[#17233B]">
+                  <span>Product Details &amp; Origin</span>
+                  <span className="text-stone-400 text-[11px] font-normal flex items-center gap-1">
+                    Tap to view
+                    <span className="text-stone-500 group-open:rotate-180 transition-transform">▾</span>
+                  </span>
+                </summary>
+                <div className="px-3.5 pb-3.5 pt-2 border-t border-stone-100 space-y-2 text-xs text-[#17233B]/80 leading-relaxed">
+                  <p>{product.shortDesc}</p>
+                  {product.longDesc && <p className="whitespace-pre-line">{product.longDesc}</p>}
+                  <div className="pt-1 text-[11px] text-stone-500 space-y-0.5">
+                    {product.origin && <p><strong>Origin:</strong> {product.origin}</p>}
+                    {product.grade && <p><strong>Grade:</strong> {product.grade}</p>}
+                    {product.shelfLifeMonths && <p><strong>Shelf Life:</strong> {product.shelfLifeMonths} Months (Nitrogen-Flushed)</p>}
+                  </div>
+                </div>
+              </details>
               <div className="p-3 bg-stone-50/80 rounded-2xl border border-stone-200/60 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2">
                   <span>✈️</span>
