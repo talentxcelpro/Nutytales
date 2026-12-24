@@ -1254,30 +1254,6 @@ export default function CheckoutPage() {
                       {paymentError}
                     </p>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const cleanPhone = phone.replace(/\D/g, '').slice(-10)
-                      if (
-                        !fullName.trim() ||
-                        !/^[6-9]\d{9}$/.test(cleanPhone) ||
-                        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
-                        !address.trim() ||
-                        !city.trim() ||
-                        !state.trim() ||
-                        !/^[1-9]\d{5}$/.test(pincode.trim())
-                      ) {
-                        setPaymentError('Please enter your Full Name, valid 10-digit Mobile, Email, Address, City, State, and 6-digit PIN code.')
-                        return
-                      }
-                      setPaymentError(null)
-                      setCheckoutStep('payment')
-                      window.scrollTo({ top: 0, behavior: 'smooth' })
-                    }}
-                    className="w-full py-3.5 rounded-xl bg-[#17233B] hover:bg-black text-white text-xs font-bold uppercase tracking-wider transition cursor-pointer"
-                  >
-                    Use this address &amp; Continue →
-                  </button>
                 </div>
               </div>
 
