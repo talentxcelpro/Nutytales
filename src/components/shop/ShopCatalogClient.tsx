@@ -427,8 +427,8 @@ export default function ShopCatalogClient({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-5 text-center">
-            <div className="bg-white p-5 rounded-2xl border border-[#EAE3D5] space-y-2">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-5 text-center">
+            <div className="bg-white p-2.5 sm:p-5 rounded-xl sm:rounded-2xl border border-[#EAE3D5] space-y-1 sm:space-y-2">
               <span className="text-xl text-[#B8934A]">🌱</span>
               <h4 className="font-serif font-semibold text-xs text-[#17233B]">
                 Direct Orchard Sourcing
@@ -438,7 +438,7 @@ export default function ShopCatalogClient({
               </p>
             </div>
 
-            <div className="bg-white p-5 rounded-2xl border border-[#EAE3D5] space-y-2">
+            <div className="bg-white p-2.5 sm:p-5 rounded-xl sm:rounded-2xl border border-[#EAE3D5] space-y-1 sm:space-y-2">
               <span className="text-xl text-[#B8934A]">⚡</span>
               <h4 className="font-serif font-semibold text-xs text-[#17233B]">
                 Nitrogen Flushed
@@ -448,7 +448,7 @@ export default function ShopCatalogClient({
               </p>
             </div>
 
-            <div className="bg-white p-5 rounded-2xl border border-[#EAE3D5] space-y-2">
+            <div className="bg-white p-2.5 sm:p-5 rounded-xl sm:rounded-2xl border border-[#EAE3D5] space-y-1 sm:space-y-2">
               <span className="text-xl text-[#B8934A]">🚚</span>
               <h4 className="font-serif font-semibold text-xs text-[#17233B]">
                 Express Pan-India
@@ -458,7 +458,7 @@ export default function ShopCatalogClient({
               </p>
             </div>
 
-            <div className="bg-white p-5 rounded-2xl border border-[#EAE3D5] space-y-2">
+            <div className="bg-white p-2.5 sm:p-5 rounded-xl sm:rounded-2xl border border-[#EAE3D5] space-y-1 sm:space-y-2">
               <span className="text-xl text-[#B8934A]">🛡️</span>
               <h4 className="font-serif font-semibold text-xs text-[#17233B]">
                 100% Purity Guarantee
