@@ -385,9 +385,9 @@ export const MANDI_CITIES: Record<string, CityMandiData> = {
       biharToCity: 18,
       transitDays: '36 – 48 Hours Express Transit',
     },
-    metaTitle: 'Kalupur Market Dry Fruit Rate Today Ahmedabad Wholesale Price | Nuty Tales',
+    metaTitle: 'Kalupur Dry Fruit Market Rate Today (Ahmedabad Wholesale) | Nuty Tales',
     metaDescription:
-      'Live wholesale dry fruit rates today in Kalupur and Madhupura, Ahmedabad. Daily prices for Mamra badam, Kashmiri saffron, cashews, and makhana for Gujarat sweet & snack makers.',
+      'Live Kalupur dry fruit market wholesale rates in Ahmedabad. Compare Mamra badam, Kashmiri kagzi akhrot, 6-suta makhana & saffron prices — direct Srinagar & Bihar origin.',
     heroBadge: 'Gujarat’s Central Confectionery & Dry Fruit Trading Hub',
     marketHighlights: [
       'Prime supplier to Gujarat’s world-famous Mithai, Farsan, and Gifting industries',

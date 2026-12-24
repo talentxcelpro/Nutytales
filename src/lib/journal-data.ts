@@ -281,7 +281,7 @@ export const JOURNAL_ARTICLES: JournalArticle[] = [
   {
     id: 'mithila-makhana-ancient-nectar',
     volume: 'Monograph No. 04 · Wetland Ethnobotany',
-    title: 'Mithila Popped Nectar: 7-Suta Makhana as an Ancient Low-GI Ayurvedic Fasting Superfood',
+    title: 'Mithila Makhana (7-Suta GI Origin): Benefits, Grading & Fresh Harvest Guide',
     subtitle: 'The underwater harvesting of Euryale ferox, 7-Suta sieve precision, and resistant starch cellular architecture.',
     category: 'Ancient Superfoods & Metabolic Precision',
     categorySlug: 'ancient',

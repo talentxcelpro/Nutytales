@@ -918,7 +918,7 @@ export const PRODUCTS: Product[] = [
     categorySlug: 'walnuts',
     origin: 'Kashmir Valley, India',
     grade: 'Kagzi Grade A',
-    shortDesc: 'Handpicked thin-shelled Kashmiri Kagzi walnuts — easily broken by hand with golden buttery kernels.',
+    shortDesc: 'Buy authentic Kashmiri Kagzi Akhrot (paper-thin shell walnuts) direct from Anantnag & Shopian. Fresh harvest, zero bleaching, 65% Omega-3 golden kernels.',
     longDesc: `Kashmiri Kagzi walnuts are world-renowned for their paper-thin shells, light blonde color, and rich, buttery kernel with high essential fatty acids. Harvested from ancient walnut groves in the Kashmir Valley, these walnuts are sorted and packed immediately after autumn curing.\n\nPaper-shell (Kagzi) walnuts break cleanly with simple hand pressure. Zero chemical bleaching or sulfur treatment. Rich in plant-based Omega-3 ALA, antioxidants, and neuro-protective nutrients.`,
     retailPrice: 980,
     b2bPricePerKg: 850,
