@@ -97,6 +97,9 @@ export default function AdminDashboardPage() {
   })
   const [selectedDispatchItems, setSelectedDispatchItems] = useState<string[]>([])
   const [orders, setOrders] = useState<AdminOrder[]>([])
+  const visibleOrders = orders.filter(
+    (o) => !(o.status === 'Cancelled' && Date.now() - new Date(o.createdAt).getTime() > 24 * 60 * 60 * 1000)
+  )
   const [couriers, setCouriers] = useState<CourierPartner[]>(DEFAULT_COURIERS)
   const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([])
   const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null)
@@ -833,7 +836,7 @@ export default function AdminDashboardPage() {
                 No local orders recorded yet. Orders placed via `/checkout` appear here automatically.
               </div>
             ) : (() => {
-              const filtered = orders.filter((order) => {
+              const filtered = visibleOrders.filter((order) => {
                 if (kpiFilter === 'pending') return !order.status || order.status === 'Pending' || order.status === 'Confirmed'
                 if (kpiFilter === 'paid') return Boolean(order.paymentId)
                 if (kpiFilter === 'cancelled') return order.status === 'Cancelled'
