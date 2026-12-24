@@ -164,9 +164,9 @@ export default function ShopProductCard({
         </div>
 
         {/* Content Details: Name, Benefits, Description */}
-        <div className="p-2.5 sm:p-5 pb-1 sm:pb-2 flex flex-col flex-grow space-y-1 sm:space-y-2.5">
+        <div className="p-2 sm:p-5 pb-0.5 sm:pb-2 flex flex-col flex-grow space-y-0.5 sm:space-y-2.5">
           {/* Category & Harvest Season */}
-          <div className="flex items-center justify-between text-[9px] sm:text-[11px] uppercase tracking-wider sm:tracking-widest text-[#8C7E70] font-medium">
+          <div className="hidden sm:flex items-center justify-between text-[11px] uppercase tracking-widest text-[#8C7E70] font-medium">
             <span>{product.category}</span>
             <span className="text-[#B8934A] text-[8.5px] sm:text-[10px] font-semibold">
               {product.sensory?.harvestSeason || product.grade}
@@ -176,7 +176,7 @@ export default function ShopProductCard({
           {/* 2. Product Name */}
           <Link
             href={`/shop/${product.slug}`}
-            className="font-serif text-xs sm:text-lg font-normal text-[#17233B] hover:text-[#176B68] transition-colors leading-tight sm:leading-snug line-clamp-2 min-h-[2.1rem] sm:min-h-[3rem] flex items-center"
+            className="font-serif text-[11px] sm:text-lg font-normal text-[#17233B] hover:text-[#176B68] transition-colors leading-tight sm:leading-snug line-clamp-2 min-h-[1.8rem] sm:min-h-[3rem] flex items-center"
           >
             {product.name}
           </Link>
@@ -185,7 +185,7 @@ export default function ShopProductCard({
           {(() => {
             const { average, count } = getProductRatingSummary(product.slug, product.categorySlug)
             return (
-              <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-[#704B32]">
+              <div className="hidden sm:flex items-center gap-1.5 text-xs text-[#704B32]">
                 <span className="text-[#d4a037] font-semibold">★ {average.toFixed(1)}</span>
                 <span className="text-gray-400">({count})</span>
               </div>
@@ -271,7 +271,7 @@ export default function ShopProductCard({
               )}
             </div>
             {savings > 0 && (
-              <span className="text-[9px] sm:text-[11px] text-emerald-800 font-medium whitespace-nowrap">
+              <span className="hidden sm:inline text-[11px] text-emerald-800 font-medium whitespace-nowrap">
                 Save {formatPrice(savings)}
               </span>
             )}
@@ -279,19 +279,27 @@ export default function ShopProductCard({
 
           {/* Action Row: Mobile 1-Tap Add vs Desktop Stepper */}
           <div className="mt-1.5 sm:mt-3.5">
-            {/* Mobile View: 1-Tap Add Button */}
-            <div className="sm:hidden">
+            {/* Mobile View: 1-Tap Add + Instant Checkout Pill */}
+            <div className="sm:hidden flex items-center gap-1">
               <button
                 type="button"
                 onClick={handleAddToCart}
-                className={`w-full py-2 px-3 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all shadow-xs active:scale-95 flex items-center justify-center gap-1 ${
+                className={`flex-1 py-1.5 px-2 rounded-lg text-[9px] font-semibold tracking-wide transition-all shadow-xs active:scale-95 flex items-center justify-center ${
                   isAdded
                     ? 'bg-emerald-700 text-white'
-                    : 'bg-[#17233B] active:bg-[#1E5E58] text-[#F3E5C8]'
+                    : 'bg-[#17233B] active:bg-[#0f172a] text-white'
                 }`}
               >
-                <span>{isAdded ? '✓ Added' : '+ Add to Bag'}</span>
+                <span>{isAdded ? '✓ Added' : 'Add to Cart'}</span>
               </button>
+              {isAdded && (
+                <a
+                  href="/checkout"
+                  className="py-1.5 px-2 rounded-lg bg-[#176B68] text-white text-[9px] font-semibold active:scale-95 whitespace-nowrap"
+                >
+                  Pay →
+                </a>
+              )}
             </div>
 
             {/* Desktop View: Stepper + Add Button */}
