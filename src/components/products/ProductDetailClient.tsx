@@ -620,7 +620,7 @@ export default function ProductDetailClient({
                         key={v.sizeG}
                         type="button"
                         onClick={() => handleVariantSelect(idx)}
-                        className={`p-2.5 lg:p-4 rounded-xl lg:rounded-2xl border text-center transition-all relative ${
+                        className={`py-1.5 px-2.5 lg:p-4 rounded-lg lg:rounded-2xl border text-center transition-all relative ${
                           isSelected
                             ? 'border-[#17233B] bg-[#17233B]/[0.03] ring-1 ring-[#17233B] shadow-xs'
                             : 'border-stone-200/80 hover:border-stone-300 bg-white'
