@@ -799,12 +799,24 @@ export default function ProductDetailClient({
             {/* Pan-India Air Dispatch Countdown & Pincode ETA */}
             <PanIndiaDeliveryWidget />
 
-            {/* Verified Customer & Corporate Reviews */}
-            <ProductReviewsSection
-              productSlug={product.slug}
-              productName={product.name}
-              categorySlug={product.categorySlug}
-            />
+            {/* Verified Customer & Corporate Reviews (Collapsible) */}
+            <details className="group rounded-2xl border border-stone-200/80 bg-white overflow-hidden">
+              <summary className="flex items-center justify-between px-4 py-3 cursor-pointer select-none list-none">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#17233B]">
+                  <span className="text-[#d4a037]">★★★★★</span>
+                  <span>Verified Reviews</span>
+                  <span className="text-stone-400 font-normal">(Tap to view)</span>
+                </div>
+                <span className="text-xs text-stone-500 group-open:rotate-180 transition-transform">▾</span>
+              </summary>
+              <div className="border-t border-stone-100">
+                <ProductReviewsSection
+                  productSlug={product.slug}
+                  productName={product.name}
+                  categorySlug={product.categorySlug}
+                />
+              </div>
+            </details>
 
             {/* 1-Click Frequently Bought Together */}
             {mode === 'retail' && (
