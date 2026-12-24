@@ -58,7 +58,7 @@ export default function GlobalFooter() {
             <span>Nuty Tales Foods &amp; Crafts · FSSAI 22724441000048</span>
             <span className="text-stone-400 group-open:rotate-180 transition-transform">▾</span>
           </summary>
-          <div className="pt-4 md:pt-0 space-y-16">
+          <div className="hidden group-open:block md:block pt-4 md:pt-0 space-y-16">
           {/* Top Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10">
             {/* Col 1: Brand & Positioning (4 cols) */}
