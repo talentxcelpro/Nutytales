@@ -414,8 +414,8 @@ export default function ShopCatalogClient({
         </div>
 
         {/* ── 5. Global Standard Heritage & Quality Guarantee ── */}
-        <section className="mt-20 pt-12 border-t border-[#EAE3D5]">
-          <div className="max-w-4xl mx-auto text-center space-y-2 mb-10">
+        <section className="mt-6 sm:mt-16 pt-6 sm:pt-12 border-t border-[#EAE3D5]">
+          <div className="max-w-4xl mx-auto text-center space-y-1.5 sm:space-y-2 mb-4 sm:mb-10">
             <span className="text-[10px] font-semibold uppercase tracking-widest text-[#B8934A]">
               The Nuty Tales Standard
             </span>
