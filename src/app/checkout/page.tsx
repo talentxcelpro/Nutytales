@@ -954,15 +954,15 @@ export default function CheckoutPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#F7F2E8] pt-20 sm:pt-24 pb-12 text-[#17233B]">
+    <main className="min-h-screen bg-[#F7F2E8] pt-14 sm:pt-16 pb-10 text-[#17233B]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="border-b border-[#17233B]/10 pb-3 mb-4">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-[#176B68]">
-            Final Step
-          </span>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#17233B]">
+        <div className="border-b border-[#17233B]/10 pb-2 mb-3 flex items-baseline gap-2.5">
+          <h1 className="font-serif text-lg sm:text-xl font-bold tracking-tight text-[#17233B]">
             Checkout & Delivery
           </h1>
+          <span className="text-[10px] font-bold uppercase tracking-widest text-[#176B68]">
+            · Final Step
+          </span>
         </div>
 
         {cart.length === 0 ? (
