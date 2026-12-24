@@ -794,20 +794,6 @@ export default function ProductDetailClient({
                   Inspect COA
                 </button>
               </div>
-              <div className="bg-stone-50/60 p-3 rounded-2xl border border-stone-200/70 grid grid-cols-3 gap-1 text-center text-[10px]">
-                <div className="border-r border-stone-200/70 pr-1">
-                  <span className="uppercase font-bold text-stone-400 block">FSSAI</span>
-                  <span className="text-emerald-800 font-bold block mt-0.5 truncate">{FSSAI_NUMBER}</span>
-                </div>
-                <div className="border-r border-stone-200/70 px-1">
-                  <span className="uppercase font-bold text-stone-400 block">Shelf Life</span>
-                  <span className="text-stone-800 font-bold block mt-0.5">{product.shelfLifeMonths} Months</span>
-                </div>
-                <div className="pl-1">
-                  <span className="uppercase font-bold text-stone-400 block">Pure</span>
-                  <span className="text-stone-800 font-bold block mt-0.5">0% Preserv.</span>
-                </div>
-              </div>
             </div>
 
             {/* Pan-India Air Dispatch Countdown & Pincode ETA */}
