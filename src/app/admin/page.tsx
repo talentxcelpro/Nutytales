@@ -744,10 +744,24 @@ export default function AdminDashboardPage() {
                         </td>
                         <td className="p-3">
                           <p className="font-semibold text-[#17233B]">{order.customer?.fullName}</p>
-                          <p className="text-stone-600">{order.customer?.phone}</p>
+                          <p className="text-stone-600 flex items-center gap-1.5">
+                            <span>{order.customer?.phone}</span>
+                            {order.customer?.phone && (
+                              <a
+                                href={`https://wa.me/${order.customer.phone.replace(/\D/g, '').slice(-10).padStart(12, '91')}?text=${encodeURIComponent(
+                                  `Hi ${order.customer.fullName || 'there'}, your NutyTales order #${order.orderId} is confirmed!`
+                                )}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-[10px] font-semibold text-emerald-700 underline"
+                              >
+                                WhatsApp
+                              </a>
+                            )}
+                          </p>
                           <p className="text-[11px] text-stone-500">{order.customer?.email}</p>
-                          <p className="text-[11px] text-stone-400">
-                            {[order.customer?.city, order.customer?.pincode].filter(Boolean).join(' ')}
+                          <p className="text-[11px] text-stone-600 mt-0.5">
+                            {[order.customer?.address, order.customer?.city, order.customer?.state, order.customer?.pincode].filter(Boolean).join(', ')}
                           </p>
                         </td>
                         <td className="p-3">
