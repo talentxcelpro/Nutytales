@@ -37,7 +37,7 @@ export async function GET(request: Request) {
             (country) => `      <g:shipping>
         <g:country>${country}</g:country>
         <g:service>International Air Express</g:service>
-        <g:price>25.00 USD</g:price>
+        <g:price>0.00 INR</g:price>
       </g:shipping>`
           )
           .join('\n')
