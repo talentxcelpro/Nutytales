@@ -808,14 +808,6 @@ export default function ProductDetailClient({
                   <span className="text-stone-800 font-bold block mt-0.5">0% Preserv.</span>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setViewer3DOpen(true)}
-                className="w-full py-2.5 px-4 rounded-full bg-stone-100 text-[#17233B] text-[11px] font-semibold flex items-center justify-center gap-2 border border-stone-200/80"
-              >
-                <span className="w-2 h-2 rounded-full bg-[#C9A45C]" />
-                <span>Inspect Packaging in 3D</span>
-              </button>
             </div>
 
             {/* Pan-India Air Dispatch Countdown & Pincode ETA */}
