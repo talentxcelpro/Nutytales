@@ -2508,7 +2508,7 @@ export const PRODUCTS: Product[] = [
     ],
     b2bTiers: buildTiers(2290),
     stockStatus: 'IN_STOCK',
-    image: '/images/cashews-walnuts-macro.jpg',
+    image: '/images/walnuts-pouch-250g.webp',
     sensory: {
       tastingNotes: ['Whole Light Halves', 'Creamy Finish', 'Zero Bleaching'],
       altitude: '1,800m (Kashmir Valley)',
@@ -2542,7 +2542,7 @@ export const PRODUCTS: Product[] = [
     ],
     b2bTiers: buildTiers(2480),
     stockStatus: 'IN_STOCK',
-    image: '/images/cashews-walnuts-macro.jpg',
+    image: '/images/walnuts-pouch-250g.webp',
     sensory: {
       tastingNotes: ['Bright Light Halves', 'Mild & Sweet', 'Whole Halves'],
       altitude: 'Central Chile',
@@ -2610,7 +2610,7 @@ export const PRODUCTS: Product[] = [
     ],
     b2bTiers: buildTiers(2650),
     stockStatus: 'IN_STOCK',
-    image: '/images/cashews-walnuts-macro.jpg',
+    image: '/images/walnuts-pouch-250g.webp',
     sensory: {
       tastingNotes: ['Extra Light Halves', 'Flagship Grade', 'Delicate Crunch'],
       altitude: 'Select Reserve Orchards',
