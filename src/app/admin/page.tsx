@@ -993,7 +993,7 @@ export default function AdminDashboardPage() {
                       </button>
                       {order.customer?.phone && (
                         <a
-                          href={`https://wa.me/${order.customer.phone.replace(/\D/g, '')}?text=${encodeURIComponent(
+                          href={`https://wa.me/91${order.customer.phone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(
                             `Hi ${order.customer.fullName}, your NutyTales order #${order.orderId} is ${order.status || 'Confirmed'}${order.shipment ? ` (AWB: ${order.shipment.awb} via ${order.shipment.courier})` : ''}.`
                           )}`}
                           target="_blank"
