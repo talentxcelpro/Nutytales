@@ -2625,6 +2625,40 @@ export const PRODUCTS: Product[] = [
     nutrition: { servingSize: '30g', calories: 196, protein: 4.5, carbs: 4.1, fat: 19.5, fiber: 2.0, sodium: 1 },
     tags: ['walnuts', 'akhrot-giri', 'extra-light', 'flagship', 'NT-WAL-EXTRA-LIGHT-500', 'NT-WAL-EXTRA-LIGHT-1000'],
   },
+  {
+    id: 'combo-royal-3kg',
+    name: 'NutyTales 3 KG Royal Dry Fruits Family Pack (6 Jars)',
+    slug: 'nutytales-3kg-royal-mega-combo',
+    category: 'Combos',
+    categorySlug: 'combos',
+    origin: 'Kashmir, California & Middle East',
+    grade: '6-Jar Family Mega Combo (500g × 6 = 3 KG) · SKU: NT-COMBO-ROYAL-3KG',
+    shortDesc: 'Introductory Launch Offer: 6 premium dry fruits (500g each, 3 KG total) — W240 Cashews, California Almonds, Jumbo Khajoor, Anjeer, Walnut Giri & Pistachios.',
+    longDesc:
+      'The Ultimate Dry Fruits Combo — 6 Premium Varieties, 3 KG of Pure Goodness.\n\nWhat’s Inside (500g Each):\n1. W240 Premium Cashews (Kaju) – 500g\n2. California Premium Almonds – 500g\n3. Jumbo Khajoor (Dates) – 500g\n4. Premium Anjeer (Dried Figs) – 500g\n5. Premium Walnut Giri (Kernels) – 500g\n6. Premium Pistachios (Pista) – 500g\n\nTotal Net Weight: 3 KG · Save ₹1,100 on Introductory Launch Offer.',
+    retailPrice: 3499,
+    b2bPricePerKg: 1050,
+    mrp: 4599,
+    variants: [
+      { sizeG: 3000, label: '3 kg (6 × 500g Jars)', retailPrice: 3499, mrp: 4599 },
+    ],
+    b2bTiers: buildTiers(1050),
+    stockStatus: 'IN_STOCK',
+    image: '/images/royal-mega-combo-3kg.jpg',
+    sensory: {
+      tastingNotes: ['6 Premium Varieties', '500g × 6 Jars', 'Save ₹1,100'],
+      altitude: 'Multi-Origin Reserve',
+      harvestSeason: '2026 Introductory Launch',
+      oilIndex: 'Nitrogen-Flushed Freshness',
+      crunchScore: 5,
+    },
+    isFeatured: true,
+    shelfLifeMonths: 9,
+    storage: 'Store in a cool, dry place. Reseal jars tightly after use.',
+    allergens: 'Contains: Tree Nuts (Cashews, Almonds, Walnuts, Pistachios).',
+    nutrition: { servingSize: '30g', calories: 175, protein: 5.2, carbs: 11.4, fat: 12.8, fiber: 2.6, sodium: 2 },
+    tags: ['combo', 'mega-combo', '3kg', 'family-pack', 'gifting', 'NT-COMBO-ROYAL-3KG'],
+  },
 ]
 
 // ─── Helper Functions ───────────────────────────────────────────────────────────
