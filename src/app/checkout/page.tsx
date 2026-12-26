@@ -138,7 +138,7 @@ export default function CheckoutPage() {
           if (p.variants && p.variants.length > 0) {
             const matchedV = p.variants.find((v) => `NT-${p.id}-${v.sizeG}g` === itemId)
             if (matchedV) {
-              addItem({
+              setCart([{
                 productId: p.id,
                 slug: p.slug,
                 name: p.name,
@@ -147,12 +147,12 @@ export default function CheckoutPage() {
                 sizeLabel: matchedV.label,
                 sizeG: matchedV.sizeG,
                 image: p.image,
-              })
+              }])
               return
             }
           }
           if (`NT-${p.id}` === itemId) {
-            addItem({
+            setCart([{
               productId: p.id,
               slug: p.slug,
               name: p.name,
@@ -161,13 +161,13 @@ export default function CheckoutPage() {
               sizeLabel: p.variants?.[0]?.label || 'Standard',
               sizeG: p.variants?.[0]?.sizeG || 500,
               image: p.image,
-            })
+            }])
             return
           }
         }
       })
     } catch {}
-  }, [cart.length, addItem])
+  }, [cart.length])
 
   useEffect(() => {
     try {
