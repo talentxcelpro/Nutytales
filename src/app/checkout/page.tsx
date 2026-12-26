@@ -138,7 +138,7 @@ export default function CheckoutPage() {
           if (p.variants && p.variants.length > 0) {
             const matchedV = p.variants.find((v) => `NT-${p.id}-${v.sizeG}g` === itemId)
             if (matchedV) {
-              addToCart({
+              addItem({
                 productId: p.id,
                 slug: p.slug,
                 name: p.name,
@@ -152,7 +152,7 @@ export default function CheckoutPage() {
             }
           }
           if (`NT-${p.id}` === itemId) {
-            addToCart({
+            addItem({
               productId: p.id,
               slug: p.slug,
               name: p.name,
@@ -167,7 +167,7 @@ export default function CheckoutPage() {
         }
       })
     } catch {}
-  }, [cart.length, addToCart])
+  }, [cart.length, addItem])
 
   useEffect(() => {
     try {
@@ -198,92 +198,12 @@ export default function CheckoutPage() {
   }, [user?.uid])
 
   useEffect(() => {
-    try {
-      const itemId = new URLSearchParams(window.location.search).get('item_id')?.trim()
-      if (!itemId || cart.length > 0) return
-      import('@/lib/products-data').then(({ PRODUCTS }) => {
-        for (const p of PRODUCTS) {
-          if (p.variants && p.variants.length > 0) {
-            const matchedV = p.variants.find((v) => `NT-${p.id}-${v.sizeG}g` === itemId)
-            if (matchedV) {
-              addToCart({
-                productId: p.id,
-                slug: p.slug,
-                name: p.name,
-                price: matchedV.retailPrice,
-                quantity: 1,
-                sizeLabel: matchedV.label,
-                sizeG: matchedV.sizeG,
-                image: p.image,
-              })
-              return
-            }
-          }
-          if (`NT-${p.id}` === itemId) {
-            addToCart({
-              productId: p.id,
-              slug: p.slug,
-              name: p.name,
-              price: p.retailPrice,
-              quantity: 1,
-              sizeLabel: p.variants?.[0]?.label || 'Standard',
-              sizeG: p.variants?.[0]?.sizeG || 500,
-              image: p.image,
-            })
-            return
-          }
-        }
-      })
-    } catch {}
-  }, [cart.length, addToCart])
-
-  useEffect(() => {
     if (hasAutoPopulated && fullName.trim() && phone.trim() && pincode.trim() && address.trim()) {
       setCheckoutStep('payment')
     }
   }, [hasAutoPopulated])
 
   // 1. Initial Load & Auto-Populate from localStorage / past orders
-  useEffect(() => {
-    try {
-      const itemId = new URLSearchParams(window.location.search).get('item_id')?.trim()
-      if (!itemId || cart.length > 0) return
-      import('@/lib/products-data').then(({ PRODUCTS }) => {
-        for (const p of PRODUCTS) {
-          if (p.variants && p.variants.length > 0) {
-            const matchedV = p.variants.find((v) => `NT-${p.id}-${v.sizeG}g` === itemId)
-            if (matchedV) {
-              addToCart({
-                productId: p.id,
-                slug: p.slug,
-                name: p.name,
-                price: matchedV.retailPrice,
-                quantity: 1,
-                sizeLabel: matchedV.label,
-                sizeG: matchedV.sizeG,
-                image: p.image,
-              })
-              return
-            }
-          }
-          if (`NT-${p.id}` === itemId) {
-            addToCart({
-              productId: p.id,
-              slug: p.slug,
-              name: p.name,
-              price: p.retailPrice,
-              quantity: 1,
-              sizeLabel: p.variants?.[0]?.label || 'Standard',
-              sizeG: p.variants?.[0]?.sizeG || 500,
-              image: p.image,
-            })
-            return
-          }
-        }
-      })
-    } catch {}
-  }, [cart.length, addToCart])
-
   useEffect(() => {
     try {
       // Check if returning from Razorpay Payment Link redirect
@@ -439,46 +359,6 @@ export default function CheckoutPage() {
 
   // 2. Real-Time Auto-Saving: Saves on every field change so details are NEVER lost
   useEffect(() => {
-    try {
-      const itemId = new URLSearchParams(window.location.search).get('item_id')?.trim()
-      if (!itemId || cart.length > 0) return
-      import('@/lib/products-data').then(({ PRODUCTS }) => {
-        for (const p of PRODUCTS) {
-          if (p.variants && p.variants.length > 0) {
-            const matchedV = p.variants.find((v) => `NT-${p.id}-${v.sizeG}g` === itemId)
-            if (matchedV) {
-              addToCart({
-                productId: p.id,
-                slug: p.slug,
-                name: p.name,
-                price: matchedV.retailPrice,
-                quantity: 1,
-                sizeLabel: matchedV.label,
-                sizeG: matchedV.sizeG,
-                image: p.image,
-              })
-              return
-            }
-          }
-          if (`NT-${p.id}` === itemId) {
-            addToCart({
-              productId: p.id,
-              slug: p.slug,
-              name: p.name,
-              price: p.retailPrice,
-              quantity: 1,
-              sizeLabel: p.variants?.[0]?.label || 'Standard',
-              sizeG: p.variants?.[0]?.sizeG || 500,
-              image: p.image,
-            })
-            return
-          }
-        }
-      })
-    } catch {}
-  }, [cart.length, addToCart])
-
-  useEffect(() => {
     if (!isLoaded) return
     const timer = setTimeout(() => {
       try {
@@ -507,46 +387,6 @@ export default function CheckoutPage() {
 
   // 3. Auto-fill details from Google / Firebase User profile
   useEffect(() => {
-    try {
-      const itemId = new URLSearchParams(window.location.search).get('item_id')?.trim()
-      if (!itemId || cart.length > 0) return
-      import('@/lib/products-data').then(({ PRODUCTS }) => {
-        for (const p of PRODUCTS) {
-          if (p.variants && p.variants.length > 0) {
-            const matchedV = p.variants.find((v) => `NT-${p.id}-${v.sizeG}g` === itemId)
-            if (matchedV) {
-              addToCart({
-                productId: p.id,
-                slug: p.slug,
-                name: p.name,
-                price: matchedV.retailPrice,
-                quantity: 1,
-                sizeLabel: matchedV.label,
-                sizeG: matchedV.sizeG,
-                image: p.image,
-              })
-              return
-            }
-          }
-          if (`NT-${p.id}` === itemId) {
-            addToCart({
-              productId: p.id,
-              slug: p.slug,
-              name: p.name,
-              price: p.retailPrice,
-              quantity: 1,
-              sizeLabel: p.variants?.[0]?.label || 'Standard',
-              sizeG: p.variants?.[0]?.sizeG || 500,
-              image: p.image,
-            })
-            return
-          }
-        }
-      })
-    } catch {}
-  }, [cart.length, addToCart])
-
-  useEffect(() => {
     if (user) {
       const name = user.displayName || profile?.name
       if (name) setFullName((prev) => prev || name)
@@ -567,46 +407,6 @@ export default function CheckoutPage() {
   }, [user, profile])
 
   // 4. Google Customer Reviews Official Opt-In Integration (Merchant ID: 5903563107)
-  useEffect(() => {
-    try {
-      const itemId = new URLSearchParams(window.location.search).get('item_id')?.trim()
-      if (!itemId || cart.length > 0) return
-      import('@/lib/products-data').then(({ PRODUCTS }) => {
-        for (const p of PRODUCTS) {
-          if (p.variants && p.variants.length > 0) {
-            const matchedV = p.variants.find((v) => `NT-${p.id}-${v.sizeG}g` === itemId)
-            if (matchedV) {
-              addToCart({
-                productId: p.id,
-                slug: p.slug,
-                name: p.name,
-                price: matchedV.retailPrice,
-                quantity: 1,
-                sizeLabel: matchedV.label,
-                sizeG: matchedV.sizeG,
-                image: p.image,
-              })
-              return
-            }
-          }
-          if (`NT-${p.id}` === itemId) {
-            addToCart({
-              productId: p.id,
-              slug: p.slug,
-              name: p.name,
-              price: p.retailPrice,
-              quantity: 1,
-              sizeLabel: p.variants?.[0]?.label || 'Standard',
-              sizeG: p.variants?.[0]?.sizeG || 500,
-              image: p.image,
-            })
-            return
-          }
-        }
-      })
-    } catch {}
-  }, [cart.length, addToCart])
-
   useEffect(() => {
     if (submitted && placedOrderId) {
       try {
@@ -751,46 +551,6 @@ export default function CheckoutPage() {
     setIsSubmitting(false)
     setSubmitted(true)
   }
-
-  useEffect(() => {
-    try {
-      const itemId = new URLSearchParams(window.location.search).get('item_id')?.trim()
-      if (!itemId || cart.length > 0) return
-      import('@/lib/products-data').then(({ PRODUCTS }) => {
-        for (const p of PRODUCTS) {
-          if (p.variants && p.variants.length > 0) {
-            const matchedV = p.variants.find((v) => `NT-${p.id}-${v.sizeG}g` === itemId)
-            if (matchedV) {
-              addToCart({
-                productId: p.id,
-                slug: p.slug,
-                name: p.name,
-                price: matchedV.retailPrice,
-                quantity: 1,
-                sizeLabel: matchedV.label,
-                sizeG: matchedV.sizeG,
-                image: p.image,
-              })
-              return
-            }
-          }
-          if (`NT-${p.id}` === itemId) {
-            addToCart({
-              productId: p.id,
-              slug: p.slug,
-              name: p.name,
-              price: p.retailPrice,
-              quantity: 1,
-              sizeLabel: p.variants?.[0]?.label || 'Standard',
-              sizeG: p.variants?.[0]?.sizeG || 500,
-              image: p.image,
-            })
-            return
-          }
-        }
-      })
-    } catch {}
-  }, [cart.length, addToCart])
 
   useEffect(() => {
     if (isLoaded && cart.length > 0 && !submitted && !hasFiredInitiateCheckout.current) {
