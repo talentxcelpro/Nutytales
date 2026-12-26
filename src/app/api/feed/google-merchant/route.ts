@@ -73,7 +73,7 @@ export async function GET(request: Request) {
       <g:id>${variantId}</g:id>
       <g:item_group_id>NT-${product.id}</g:item_group_id>
       <g:title>${escapeXml(variantTitle)}</g:title>
-      <g:description>${escapeXml(product.shortDesc || product.longDesc || product.name)} Type: ${escapeXml(product.category)}. Origin: ${escapeXml(product.origin)}. Pack size: ${v.label}. Grade: ${escapeXml(product.grade || 'Premium Grade')}.</g:description>
+      <g:description>${escapeXml(product.shortDesc || product.longDesc || product.name)} Type: ${escapeXml(product.category)}. Origin: ${escapeXml(product.origin)}. Net weight: ${v.label}. Grade: ${escapeXml(product.grade || 'Premium Grade')}. Sugar content: No Added Sugar (100% Natural).</g:description>
       <g:link>${escapeXml(variantUrl)}</g:link>
       <g:image_link>${escapeXml(fullImageUrl)}</g:image_link>
       <g:condition>new</g:condition>
