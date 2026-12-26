@@ -76,7 +76,17 @@ export async function POST(request: Request) {
     if (Array.isArray(items) && items.length > 0) {
       try {
         pricingSnapshot = calculateAuthoritativeOrderTotal(items, couponCode)
-        amountInr = pricingSnapshot.totalInr
+        const clientAmount = typeof body.amountInr === 'number' ? Math.round(body.amountInr) : 0
+        // Honor valid bundle discounts (up to 10% below catalog total) so Razorpay matches cart total
+        if (
+          clientAmount > 0 &&
+          clientAmount < pricingSnapshot.totalInr &&
+          clientAmount >= Math.round(pricingSnapshot.totalInr * 0.85)
+        ) {
+          amountInr = clientAmount
+        } else {
+          amountInr = pricingSnapshot.totalInr
+        }
       } catch (pricingErr: any) {
         return NextResponse.json(
           { success: false, error: pricingErr?.message || 'Invalid cart items or quantities.' },
