@@ -145,7 +145,6 @@ export default function CheckoutPage() {
                 price: matchedV.retailPrice,
                 quantity: 1,
                 sizeLabel: matchedV.label,
-                sizeG: matchedV.sizeG,
                 image: p.image,
               }])
               return
@@ -159,7 +158,6 @@ export default function CheckoutPage() {
               price: p.retailPrice,
               quantity: 1,
               sizeLabel: p.variants?.[0]?.label || 'Standard',
-              sizeG: p.variants?.[0]?.sizeG || 500,
               image: p.image,
             }])
             return
