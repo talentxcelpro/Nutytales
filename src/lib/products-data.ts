@@ -594,6 +594,14 @@ export const PRODUCTS: Product[] = [
     b2bTiers: buildTiers(1400),
     stockStatus: 'IN_STOCK',
     image: '/images/dates-box-250g.webp',
+    images: [
+      '/images/dates-box-250g.webp',
+      '/images/medjool-dates-back-nutrition.jpg',
+      '/images/medjool-dates-macro.jpg',
+      '/images/medjool-dates-bowl.jpg',
+      '/images/nutytales-freshness-lock.jpg',
+      '/images/medjool-dates-benefits-clean.jpg',
+    ],
     isFeatured: false,
     shelfLifeMonths: 9,
     storage: 'Store in a cool, dry place.',
@@ -816,6 +824,14 @@ export const PRODUCTS: Product[] = [
     b2bTiers: buildTiers(1280),
     stockStatus: 'IN_STOCK',
     image: '/images/cashews-pouch-250g.webp',
+    images: [
+      '/images/cashews-pouch-250g.webp',
+      '/images/w240-cashews-back-nutrition.jpg',
+      '/images/cashews-w180-macro.jpg',
+      '/images/w240-whole-cashews-bowl.jpg',
+      '/images/nutytales-freshness-lock.jpg',
+      '/images/royal-mega-combo-3kg.jpg',
+    ],
     sensory: {
       tastingNotes: ['Velvety Sweet Cream', 'Silky Melt', 'Subtle Cashew Fruit'],
       altitude: 'Coastal Karnataka & Goa',
@@ -848,6 +864,14 @@ export const PRODUCTS: Product[] = [
     b2bTiers: buildTiers(1180),
     stockStatus: 'IN_STOCK',
     image: '/images/cashews-pouch-250g.webp',
+    images: [
+      '/images/cashews-pouch-250g.webp',
+      '/images/w240-cashews-back-nutrition.jpg',
+      '/images/cashews-w180-macro.jpg',
+      '/images/w240-whole-cashews-bowl.jpg',
+      '/images/nutytales-freshness-lock.jpg',
+      '/images/royal-mega-combo-3kg.jpg',
+    ],
     isFeatured: false,
     shelfLifeMonths: 12,
     storage: 'Store in an airtight container in a cool, dry place.',
@@ -1158,6 +1182,14 @@ export const PRODUCTS: Product[] = [
     b2bTiers: buildTiers(1120),
     stockStatus: 'IN_STOCK',
     image: '/images/dates-box-250g.webp',
+    images: [
+      '/images/dates-box-250g.webp',
+      '/images/medjool-dates-back-nutrition.jpg',
+      '/images/medjool-dates-macro.jpg',
+      '/images/medjool-dates-bowl.jpg',
+      '/images/nutytales-freshness-lock.jpg',
+      '/images/medjool-dates-benefits-clean.jpg',
+    ],
     isFeatured: true,
     shelfLifeMonths: 18,
     storage: 'Refrigerate for longer shelf life. Can be kept at room temperature for up to 3 months.',
@@ -1230,6 +1262,14 @@ export const PRODUCTS: Product[] = [
     b2bTiers: buildTiers(820),
     stockStatus: 'IN_STOCK',
     image: '/images/dates-box-250g.webp',
+    images: [
+      '/images/dates-box-250g.webp',
+      '/images/medjool-dates-back-nutrition.jpg',
+      '/images/medjool-dates-macro.jpg',
+      '/images/medjool-dates-bowl.jpg',
+      '/images/nutytales-freshness-lock.jpg',
+      '/images/medjool-dates-benefits-clean.jpg',
+    ],
     isFeatured: false,
     shelfLifeMonths: 24,
     storage: 'Store in a cool, dry place. Refrigerate after opening.',
@@ -2818,6 +2858,8 @@ export function getProductDynamicGallery(product: Product): string[] {
     list.push('/images/raisins-pouch-250g.webp')
   } else if (cat.includes('apricot') || slug.includes('apricot') || slug.includes('khubani')) {
     list.push('/images/apricot-halman-macro.jpg')
+  } else if (slug.includes('medjool')) {
+    list.push('/images/dates-box-250g.webp')
   } else if (slug.includes('ajwa') || cat.includes('date') || slug.includes('date')) {
     list.push('/images/ajwa-dates-macro.jpg')
   } else if (cat.includes('saffron') || slug.includes('saffron')) {
@@ -2830,34 +2872,52 @@ export function getProductDynamicGallery(product: Product): string[] {
     list.push('/images/seeds-mix-pouch-250g.webp')
   }
 
-  // 3. Culinary lifestyle presentation in artisan ceramic bowl
-  list.push('/images/hero-lifestyle-bowl.png')
-
-  // 4. Fine dining luxury table display
-  if (cat === 'saffron' || cat === 'honey') {
+  // 3 & 4. Category-specific presentation (no generic mixed-nut bowls on single-origin products)
+  if (slug.includes('medjool')) {
+    list.push('/images/dates-box-250g.webp')
+    list.push('/images/nutytales-nutrition-seal.jpg')
+  } else if (cat.includes('date') || slug.includes('date')) {
+    list.push('/images/ajwa-dates-macro.jpg')
+    list.push('/images/mabroom-dates-macro.jpg')
+  } else if (cat.includes('cashew') || slug.includes('cashew')) {
+    list.push('/images/cashews-w180-macro.jpg')
+    list.push('/images/w240-whole-cashews-bowl.jpg')
+  } else if (cat.includes('almond') || slug.includes('almond') || slug.includes('badam')) {
+    list.push('/images/mamra-kernels-macro.jpg')
+    list.push('/images/nutytales-seal-quality.jpg')
+  } else if (cat.includes('walnut') || slug.includes('walnut') || slug.includes('akhrot')) {
+    list.push('/images/cashews-walnuts-macro.jpg')
+    list.push('/images/nutytales-seal-quality.jpg')
+  } else if (cat.includes('anjeer') || cat.includes('fig') || slug.includes('anjeer') || slug.includes('fig')) {
+    list.push('/images/anjeer-macro.jpg')
+    list.push('/images/nutytales-seal-quality.jpg')
+  } else if (cat.includes('pista') || slug.includes('pista')) {
+    list.push('/images/pista-slivers-macro.jpg')
+    list.push('/images/nutytales-seal-quality.jpg')
+  } else if (cat.includes('apricot') || slug.includes('apricot') || slug.includes('khubani')) {
+    list.push('/images/apricot-halman-macro.jpg')
+    list.push('/images/nutytales-seal-quality.jpg')
+  } else if (cat.includes('saffron') || slug.includes('saffron')) {
+    list.push('/images/saffron-threads-macro.jpg')
     list.push('/images/crystal-gold-nut-bowls.webp')
   } else {
-    list.push('/images/dark-wood-gourmet-tray.webp')
+    list.push('/images/nutytales-seal-quality.jpg')
+    list.push('/images/nutytales-nutrition-seal.jpg')
   }
 
-  // 5. Nutytales Certified Purity & FSSAI Seal (Official Brand Badge)
-  list.push('/images/nutytales-seal-quality.jpg')
-
-  // 6. Nutytales Hermetic Freshness Lock & Resealable Zip Lock (Official Brand Badge)
+  // 5. Nutytales Hermetic Freshness Lock & Resealable Zip Lock (Official Brand Badge)
   list.push('/images/nutytales-freshness-lock.jpg')
 
-  // 7. Nutytales Nutritional Excellence Whole Foods Seal (Official Brand Badge)
-  list.push('/images/nutytales-nutrition-seal.jpg')
-
-  // 8. Luxury Festive Hamper Presentation Context
-  if (cat === 'gifting' || slug.includes('box') || slug.includes('hamper')) {
-    list.push('/images/luxury-hamper-jars.webp')
-    list.push('/images/long-festive-gift-box.webp')
-  } else {
-    list.push('/images/luxury-teal-gift-box.webp')
+  // Ensure at least 5 unique images before adding the 6th Product Range image
+  const unique = Array.from(new Set(list))
+  if (unique.length < 5) {
+    unique.push('/images/nutytales-nutrition-seal.jpg')
   }
 
-  return Array.from(new Set(list))
+  // 6. Nutytales Product Range Showcase
+  unique.push('/images/royal-mega-combo-3kg.jpg')
+
+  return Array.from(new Set(unique))
 }
 
 

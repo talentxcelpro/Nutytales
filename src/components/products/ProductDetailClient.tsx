@@ -425,7 +425,10 @@ export default function ProductDetailClient({
               <span className="bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-full text-[10px] text-stone-700 font-medium border border-stone-200/60 shadow-xs">
                 <svg className="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg> Hover to zoom in HD
               </span>
-            </div>
+              <p className="text-[10px] text-stone-400 leading-relaxed pt-1">
+              * Packaging design and natural product colour/size may vary slightly by harvest batch.
+            </p>
+          </div>
           </div>
 
           {/* Clean Curated Thumbnails Row (Strictly Relevant Product Angles Only) */}
@@ -471,6 +474,9 @@ export default function ProductDetailClient({
                 />
               </button>
             ))}
+            <p className="text-[10px] text-stone-400 leading-relaxed pt-1">
+              * Packaging design and natural product colour/size may vary slightly by harvest batch.
+            </p>
           </div>
           </div>
 
@@ -497,7 +503,10 @@ export default function ProductDetailClient({
             <div className="p-2">
               <span className="text-[10px] uppercase font-bold text-stone-400 block tracking-wider">Preservatives</span>
               <span className="text-stone-800 font-bold text-xs mt-0.5 block">0% (Pure Harvest)</span>
-            </div>
+              <p className="text-[10px] text-stone-400 leading-relaxed pt-1">
+              * Packaging design and natural product colour/size may vary slightly by harvest batch.
+            </p>
+          </div>
           </div>
         </div>
 
@@ -1144,7 +1153,10 @@ export default function ProductDetailClient({
               >
                 Buy Now
               </button>
-            </div>
+              <p className="text-[10px] text-stone-400 leading-relaxed pt-1">
+              * Packaging design and natural product colour/size may vary slightly by harvest batch.
+            </p>
+          </div>
           </div>
         </div>
       )}
