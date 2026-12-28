@@ -353,15 +353,16 @@ export default function ProductDetailClient({
     <div className="space-y-6 lg:space-y-12">
       {/* ── Product Header Grid ────────────────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:gap-10">
-        {/* Left: Product Images (6 cols on large) */}
-        <div className="lg:col-span-6 space-y-2 lg:space-y-4">
+        {/* Left: Product Images (6 cols on large, Amazon-style left vertical strip) */}
+        <div className="lg:col-span-6 space-y-2 lg:space-y-3">
+          <div className="flex flex-col lg:flex-row-reverse gap-2 lg:gap-3">
           {/* Main Stage Image with Interactive HD Magnifier */}
           <div
             ref={imageContainerRef}
             onMouseEnter={() => setIsZoomed(true)}
             onMouseLeave={() => setIsZoomed(false)}
             onMouseMove={handleMouseMove}
-            className="relative h-[190px] sm:h-[320px] lg:h-auto lg:aspect-square rounded-2xl lg:rounded-3xl overflow-hidden bg-[#FAF8F5] border border-stone-200/70 shadow-[0_4px_24px_rgba(0,0,0,0.03)] flex items-center justify-center cursor-crosshair group"
+            className="relative flex-1 h-[190px] sm:h-[320px] lg:h-auto lg:aspect-square rounded-2xl lg:rounded-3xl overflow-hidden bg-[#FAF8F5] border border-stone-200/70 shadow-[0_4px_24px_rgba(0,0,0,0.03)] flex items-center justify-center cursor-crosshair group"
           >
             {isVideoActive && product.video ? (
               <div className="relative w-full h-full bg-black flex items-center justify-center">
@@ -444,7 +445,7 @@ export default function ProductDetailClient({
                 <span className="text-[8px] lg:text-[9px] font-bold mt-0.5 text-emerald-400 uppercase">Video</span>
               </button>
             )}
-            {gallery.map((img, idx) => (
+            {gallery.slice(0, 6).map((img, idx) => (
               <button
                 key={idx}
                 type="button"
@@ -470,6 +471,7 @@ export default function ProductDetailClient({
                 />
               </button>
             ))}
+          </div>
           </div>
 
           {/* 3D Interactive Inspection Trigger (desktop above fold; mobile below CTAs) */}
