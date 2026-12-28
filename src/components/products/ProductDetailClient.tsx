@@ -429,7 +429,7 @@ export default function ProductDetailClient({
           </div>
 
           {/* Clean Curated Thumbnails Row (Strictly Relevant Product Angles Only) */}
-          <div className="flex items-center gap-2 lg:gap-3 overflow-x-auto py-0.5 lg:py-1 scrollbar-none">
+          <div className="flex lg:flex-col lg:w-20 lg:shrink-0 items-center gap-2 lg:gap-2.5 overflow-x-auto lg:overflow-visible py-0.5 lg:py-0 scrollbar-none">
             {product.video && (
               <button
                 type="button"
