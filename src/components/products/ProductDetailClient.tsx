@@ -909,15 +909,26 @@ export default function ProductDetailClient({
             </a>
 
             {addedMessage && (
-              <div className="p-3.5 bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs rounded-2xl font-semibold text-center animate-fade-in">
-                ✓ {addedMessage}{' '}
-                <button
-                  onClick={() => window.dispatchEvent(new Event('nt_open_cart'))}
-                  className="underline ml-2 font-bold"
-                >
-                  View Basket →
-                </button>
-              </div>
+              <>
+                <div className="p-3.5 bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs rounded-2xl font-semibold text-center animate-fade-in">
+                  ✓ {addedMessage}{' '}
+                  <button
+                    onClick={() => window.dispatchEvent(new Event('nt_open_cart'))}
+                    className="underline ml-2 font-bold"
+                  >
+                    View Basket →
+                  </button>
+                </div>
+                <div className="fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md p-3.5 bg-emerald-900 text-white text-xs rounded-2xl font-semibold text-center shadow-2xl border border-emerald-700 flex items-center justify-between gap-3">
+                  <span>✓ {addedMessage}</span>
+                  <button
+                    onClick={() => window.dispatchEvent(new Event('nt_open_cart'))}
+                    className="px-3 py-1.5 bg-amber-400 text-slate-900 rounded-xl font-bold shrink-0"
+                  >
+                    View Basket →
+                  </button>
+                </div>
+              </>
             )}
           </div>
 
