@@ -76,10 +76,14 @@ function buildTiers(baseKgPrice: number): PriceTier[] {
 }
 
 // ─── Variant helper ─────────────────────────────────────────────────────────────
-function buildVariants(pricePerKg: number, mrpMultiplier = 1.18): ProductVariant[] {
+function buildVariants(pricePerKg: number, mrpMultiplier = 1.35): ProductVariant[] {
+  const mrp1kg = Math.round(pricePerKg * mrpMultiplier * 1.03)
+  const mrp500 = Math.round(mrp1kg / 2)
+  const mrp250 = Math.round(mrp1kg / 4)
   return [
-    { sizeG: 500,  label: '500g',  retailPrice: Math.round(pricePerKg * 0.50 * 1.04), mrp: Math.round(pricePerKg * 0.50 * 1.04 * mrpMultiplier) },
-    { sizeG: 1000, label: '1 kg',  retailPrice: pricePerKg, mrp: Math.round(pricePerKg * mrpMultiplier) },
+    { sizeG: 250,  label: '250g',  retailPrice: Math.round(mrp250 * 0.90), mrp: mrp250 },
+    { sizeG: 500,  label: '500g',  retailPrice: Math.round(mrp500 * 0.85), mrp: mrp500 },
+    { sizeG: 1000, label: '1 kg',  retailPrice: pricePerKg, mrp: mrp1kg },
   ]
 }
 
