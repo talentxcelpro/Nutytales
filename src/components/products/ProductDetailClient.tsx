@@ -383,12 +383,8 @@ export default function ProductDetailClient({
                 priority
                 quality={80}
                 sizes="(max-width: 1024px) 100vw, 50vw"
-                className={`transition-transform duration-300 ${
+                className={`transition-transform duration-300 object-contain p-2 lg:p-4 drop-shadow-[0_16px_32px_rgba(0,0,0,0.07)] ${
                   isZoomed ? 'scale-125' : 'scale-100'
-                } ${
-                  activeImage.includes('pouch') || activeImage.includes('jar') || activeImage.includes('box') || activeImage.includes('promo')
-                    ? 'object-contain p-2 lg:p-4 drop-shadow-[0_16px_32px_rgba(0,0,0,0.07)]'
-                    : 'object-cover'
                 }`}
                 style={
                   isZoomed
@@ -470,11 +466,7 @@ export default function ProductDetailClient({
                   loading="lazy"
                   quality={75}
                   sizes="80px"
-                  className={
-                    img.includes('pouch') || img.includes('jar') || img.includes('box') || img.includes('promo')
-                      ? 'object-contain p-0.5 lg:p-1 drop-shadow-xs'
-                      : 'object-cover'
-                  }
+                  className="object-contain p-0.5 lg:p-1 drop-shadow-xs"
                 />
               </button>
             ))}
