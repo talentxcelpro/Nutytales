@@ -355,14 +355,14 @@ export default function ProductDetailClient({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:gap-10">
         {/* Left: Product Images (6 cols on large, Amazon-style left vertical strip) */}
         <div className="lg:col-span-6 space-y-2 lg:space-y-3">
-          <div className="flex flex-col lg:flex-row-reverse gap-2 lg:gap-3">
+          <div className="flex flex-row-reverse gap-2 lg:gap-3">
           {/* Main Stage Image with Interactive HD Magnifier */}
           <div
             ref={imageContainerRef}
             onMouseEnter={() => setIsZoomed(true)}
             onMouseLeave={() => setIsZoomed(false)}
             onMouseMove={handleMouseMove}
-            className="relative w-full min-w-0 lg:flex-1 h-[240px] sm:h-[340px] lg:h-auto lg:min-h-[420px] lg:aspect-square rounded-2xl lg:rounded-3xl overflow-hidden bg-[#FAF8F5] border border-stone-200/70 shadow-[0_4px_24px_rgba(0,0,0,0.03)] flex items-center justify-center cursor-crosshair group"
+            className="relative flex-1 min-w-0 aspect-square lg:min-h-[420px] rounded-2xl lg:rounded-3xl overflow-hidden bg-[#FAF8F5] border border-stone-200/70 shadow-[0_4px_24px_rgba(0,0,0,0.03)] flex items-center justify-center cursor-crosshair group"
           >
             {isVideoActive && product.video ? (
               <div className="relative w-full h-full bg-black flex items-center justify-center">
@@ -429,7 +429,7 @@ export default function ProductDetailClient({
           </div>
 
           {/* Clean Curated Thumbnails Row (Strictly Relevant Product Angles Only) */}
-          <div className="flex lg:flex-col lg:w-20 lg:shrink-0 items-center gap-2 lg:gap-2.5 overflow-x-auto lg:overflow-visible py-0.5 lg:py-0 scrollbar-none">
+          <div className="flex flex-col w-12 sm:w-16 lg:w-20 shrink-0 items-center gap-1.5 sm:gap-2 lg:gap-2.5 overflow-y-auto max-h-[280px] sm:max-h-[360px] lg:max-h-none lg:overflow-visible py-0 scrollbar-none">
             {product.video && (
               <button
                 type="button"
