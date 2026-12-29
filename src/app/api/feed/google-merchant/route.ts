@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { PRODUCTS } from '@/lib/products-data'
+import { PRODUCTS, getProductDynamicGallery } from '@/lib/products-data'
 import { CLOTHING_PRODUCTS } from '@/lib/clothing-data'
 import { CRAFT_PRODUCTS } from '@/lib/crafts-data'
 import { getAllGifts } from '@/lib/gifting-marketplace-data'
@@ -61,6 +61,32 @@ export async function GET(request: Request) {
       ? 'Food, Beverages &amp; Tobacco &gt; Food Items &gt; Sweeteners &gt; Honey'
       : 'Food, Beverages &amp; Tobacco &gt; Food Items &gt; Nuts &amp; Seeds'
 
+    const gallery = getProductDynamicGallery(product)
+    const additionalImagesXml = gallery
+      .slice(1, 6)
+      .map((img) => {
+        const url = img.startsWith('http') ? img : `${APP_URL}${img}`
+        return `      <g:additional_image_link>${escapeXml(url)}</g:additional_image_link>`
+      })
+      .join('\n')
+
+    const flavour = product.slug.includes('pepper')
+      ? 'Black Pepper'
+      : product.slug.includes('roasted') || product.slug.includes('salted')
+      ? 'Roasted & Salted'
+      : product.slug.includes('chocolate')
+      ? 'Chocolate'
+      : 'Natural'
+
+    const highlightsXml = [
+      `Origin: ${product.origin}`,
+      `Grade: ${product.grade || 'Premium Grade'}`,
+      '100% Natural — No Added Sugar or Preservatives',
+      'Hermetic Resealable Nitrogen-Flushed Pouch',
+    ]
+      .map((h) => `      <g:product_highlight>${escapeXml(h)}</g:product_highlight>`)
+      .join('\n')
+
     if (product.variants && product.variants.length > 0) {
       for (const v of product.variants) {
         const variantId = `NT-${product.id}-${v.sizeG}g`
@@ -68,14 +94,16 @@ export async function GET(request: Request) {
         const variantTitle = `${product.name} (${v.label})`
         const variantPrice = formatFeedPrice(v.retailPrice)
         const weightString = v.sizeG >= 1000 ? `${(v.sizeG / 1000).toFixed(1)} kg` : `${v.sizeG} g`
+        const unitMeasure = v.sizeG >= 1000 ? `${(v.sizeG / 1000).toFixed(0)}kg` : `${v.sizeG}g`
 
         foodItems.push(`    <item>
       <g:id>${variantId}</g:id>
       <g:item_group_id>NT-${product.id}</g:item_group_id>
       <g:title>${escapeXml(variantTitle)}</g:title>
-      <g:description>${escapeXml(product.shortDesc || product.longDesc || product.name)} Type: ${escapeXml(product.category)}. Origin: ${escapeXml(product.origin)}. Net weight: ${v.label}. Grade: ${escapeXml(product.grade || 'Premium Grade')}. Sugar content: No Added Sugar (100% Natural).</g:description>
+      <g:description>${escapeXml(product.shortDesc || product.longDesc || product.name)} Type: ${escapeXml(product.category)}. Origin: ${escapeXml(product.origin)}. Weight: ${escapeXml(v.label)}. Flavour: ${escapeXml(flavour)}. Grade: ${escapeXml(product.grade || 'Premium Grade')}. Sugar content: No Added Sugar (100% Natural).</g:description>
       <g:link>${escapeXml(variantUrl)}</g:link>
       <g:image_link>${escapeXml(fullImageUrl)}</g:image_link>
+${additionalImagesXml}
       <g:condition>new</g:condition>
       <g:availability>${availability}</g:availability>
       <g:price>${variantPrice}</g:price>
@@ -83,7 +111,25 @@ export async function GET(request: Request) {
       <g:identifier_exists>no</g:identifier_exists>
       <g:google_product_category>${googleCategory}</g:google_product_category>
       <g:product_type>Dry Fruits &gt; ${escapeXml(product.category)}</g:product_type>
+      <g:size>${escapeXml(v.label)}</g:size>
+      <g:unit_pricing_measure>${unitMeasure}</g:unit_pricing_measure>
       <g:shipping_weight>${weightString}</g:shipping_weight>
+${highlightsXml}
+      <g:product_detail>
+        <g:section_name>Specifications</g:section_name>
+        <g:attribute_name>Weight</g:attribute_name>
+        <g:attribute_value>${escapeXml(v.label)}</g:attribute_value>
+      </g:product_detail>
+      <g:product_detail>
+        <g:section_name>Specifications</g:section_name>
+        <g:attribute_name>Flavour</g:attribute_name>
+        <g:attribute_value>${escapeXml(flavour)}</g:attribute_value>
+      </g:product_detail>
+      <g:product_detail>
+        <g:section_name>Specifications</g:section_name>
+        <g:attribute_name>Origin</g:attribute_name>
+        <g:attribute_value>${escapeXml(product.origin)}</g:attribute_value>
+      </g:product_detail>
       ${renderShipping(v.retailPrice)}
     </item>`)
       }
