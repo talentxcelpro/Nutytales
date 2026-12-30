@@ -13,7 +13,15 @@ import { WhatsAppDbService } from '@/lib/whatsapp/db'
 import { WhatsAppConsentManager } from '@/lib/whatsapp/consent'
 import { NutyTalesAiAssistant } from '@/lib/whatsapp/ai-assistant'
 import { normalizePhoneNumber } from '@/lib/whatsapp/phone'
-import { getWelcomeMessage, searchLiveCatalogue, getOrCreateCart, saveCart, lookupOrderForWhatsApp } from '@/lib/whatsapp/commerce-engine'
+import {
+  getWelcomeMessage,
+  searchLiveCatalogue,
+  getFeaturedCatalogue,
+  getWhatsAppImageUrl,
+  getOrCreateCart,
+  saveCart,
+  lookupOrderForWhatsApp,
+} from '@/lib/whatsapp/commerce-engine'
 import { enqueueOpsJob, recordOpsIncident } from '@/lib/whatsapp/ops-controller'
 
 function getConfiguredVerifyToken(): string {
@@ -213,20 +221,46 @@ export async function POST(request: Request) {
               bodyText: welcome.text,
               buttons: welcome.buttons,
             })
-          } else if (replyId === 'menu_shop' || replyId === 'menu_bestsellers') {
-            const items = searchLiveCatalogue(replyId === 'menu_bestsellers' ? 'medjool' : '').slice(0, 4)
+          } else if (
+            replyId === 'menu_shop' ||
+            replyId === 'menu_bestsellers' ||
+            replyId === 'cat_dates' ||
+            replyId === 'cat_nuts' ||
+            replyId === 'cat_combos' ||
+            /\b(dates?|khajoor|almonds?|badam|cashews?|kaju|walnuts?|akhrot|pistachios?|pista|anjeer|figs?|makhana|saffron|honey|combos?|gifts?)\b/.test(lowerText)
+          ) {
             const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://nutytales.com'
+            const items =
+              replyId === 'menu_shop' || replyId === 'menu_bestsellers'
+                ? getFeaturedCatalogue()
+                : replyId === 'cat_dates'
+                ? searchLiveCatalogue('dates', undefined, 5)
+                : replyId === 'cat_nuts'
+                ? searchLiveCatalogue('almond', undefined, 2).concat(searchLiveCatalogue('cashew', undefined, 2), searchLiveCatalogue('walnut', undefined, 2))
+                : replyId === 'cat_combos'
+                ? searchLiveCatalogue('signature', undefined, 4)
+                : searchLiveCatalogue(lowerText.replace(/khajoor/g, 'dates').replace(/badam/g, 'almond').replace(/kaju/g, 'cashew').replace(/akhrot/g, 'walnut').replace(/pista/g, 'pistachio').replace(/figs?/g, 'anjeer').replace(/gifts?/g, 'signature'), undefined, 5)
+
             for (const p of items) {
               const price = p.variants?.[0]?.retailPrice ?? p.retailPrice
-              const imgPath = p.image || p.images?.[0] || ''
-              const imgUrl = imgPath.startsWith('http') ? imgPath : `${baseUrl}${imgPath}`
+              const imgUrl = getWhatsAppImageUrl(p, baseUrl)
               const caption = `*${p.name}*\nPrice: ₹${price}\nOrigin: ${p.origin}\n\nOrder: ${baseUrl}/shop/${p.slug}`
-              if (imgPath) {
+              if (imgUrl) {
                 sendRes = await provider.sendImageMessage({ to: phone, imageUrl: imgUrl, caption })
               } else {
                 sendRes = await provider.sendTextMessage({ to: phone, text: caption })
               }
             }
+
+            await provider.sendInteractiveMessage({
+              to: phone,
+              bodyText: 'Explore more NutyTales categories or track an existing order:',
+              buttons: [
+                { id: 'cat_dates', title: 'Dates & Khajoor' },
+                { id: 'cat_nuts', title: 'Nuts & Dry Fruits' },
+                { id: 'menu_track', title: 'Track My Order' },
+              ],
+            })
             replyText = `Sent ${items.length} products with photos.`
           } else if (replyId === 'menu_track' || /nt-ord-\d{4}-\d+/i.test(lowerText)) {
             const orderMatch = (inbound.text || '').match(/NT-ORD-\d{4}-\d+/i)

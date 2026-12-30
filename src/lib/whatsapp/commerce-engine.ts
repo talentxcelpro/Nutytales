@@ -49,7 +49,7 @@ export function getWelcomeMessage(lang: 'en' | 'hi' = 'en') {
   }
 }
 
-export function searchLiveCatalogue(query: string, maxPrice?: number): Product[] {
+export function searchLiveCatalogue(query: string, maxPrice?: number, limit = 8): Product[] {
   const q = query.toLowerCase().trim()
   return PRODUCTS.filter((p) => {
     if (p.stockStatus === 'OUT_OF_STOCK') return false
@@ -62,7 +62,37 @@ export function searchLiveCatalogue(query: string, maxPrice?: number): Product[]
       p.shortDesc.toLowerCase().includes(q) ||
       p.tags?.some((t) => t.toLowerCase().includes(q))
     )
-  }).slice(0, 5)
+  }).slice(0, limit)
+}
+
+export function getWhatsAppImageUrl(product: Product, baseUrl = 'https://nutytales.com'): string {
+  const candidates = [
+    product.image,
+    ...(product.images || []),
+    product.sensory?.secondaryImage,
+  ].filter(Boolean) as string[]
+  // Meta WhatsApp Cloud API renders JPEG/PNG most reliably (WebP can be skipped on some clients)
+  const preferred =
+    candidates.find((url) => /\.(jpe?g|png)(\?|$)/i.test(url)) || candidates[0] || ''
+  if (!preferred) return ''
+  return preferred.startsWith('http') ? preferred : `${baseUrl}${preferred}`
+}
+
+export function getFeaturedCatalogue(): Product[] {
+  const picks = [
+    'signature-royale-box',
+    'medjool-dates-premium',
+    'royal-ajwa-dates-madinah',
+    'w240-premium-cashews',
+    'mamra-almonds-kashmiri-badam',
+    'kashmiri-walnuts-in-shell',
+    'iranian-pistachios-roasted-salted',
+    'afghan-anjeer-wild-figs',
+  ]
+  const found = picks
+    .map((slug) => PRODUCTS.find((p) => p.slug === slug && p.stockStatus !== 'OUT_OF_STOCK'))
+    .filter(Boolean) as Product[]
+  return found.length >= 6 ? found : searchLiveCatalogue('', undefined, 8)
 }
 
 export function calculateCartTotals(items: CartItem[]) {
