@@ -160,6 +160,138 @@ export async function saveCart(cart: WhatsAppCartState): Promise<void> {
   )
 }
 
+export function formatCartSummary(cart: WhatsAppCartState): string {
+  if (!cart.items.length) {
+    return 'Your WhatsApp cart is currently empty. Reply *SHOP* to browse products with photos!'
+  }
+  const totals = calculateCartTotals(cart.items)
+  const lines = cart.items.map(
+    (item, idx) => `${idx + 1}. ${item.name} (${item.variantLabel}) × ${item.quantity} = ₹${item.unitPrice * item.quantity}`
+  )
+  return [
+    '🛒 *Your NutyTales Cart*',
+    ...lines,
+    '',
+    `Subtotal: ₹${totals.subtotal}`,
+    `Delivery: ${totals.shipping === 0 ? 'FREE 🎉' : `₹${totals.shipping} (Free above ₹1,500)`}`,
+    `*Total Payable: ₹${totals.total}*`,
+  ].join('\n')
+}
+
+export async function createWhatsAppOrderAndPaymentLink(cart: WhatsAppCartState): Promise<{
+  success: boolean
+  orderNumber?: string
+  paymentUrl?: string
+  total?: number
+  error?: string
+}> {
+  const supabase = getSupabaseAdmin()
+  if (!supabase) return { success: false, error: 'Database unavailable' }
+  if (!cart.items.length) return { success: false, error: 'Cart is empty' }
+
+  const totals = calculateCartTotals(cart.items)
+  const suffix = Math.floor(100000 + Math.random() * 900000)
+  const orderNumber = `NT-WA-2026-${suffix}`
+
+  const { data: order, error: insertErr } = await supabase
+    .from('store_orders')
+    .insert({
+      order_number: orderNumber,
+      customer_name: cart.customer_name || 'WhatsApp Customer',
+      customer_phone: cart.phone,
+      customer_email: `${cart.phone.replace(/\D/g, '')}@whatsapp.nutytales.com`,
+      shipping_address: {
+        address_line1: cart.delivery_address || '',
+        pincode: cart.pincode || '',
+        country: 'IN',
+        source: 'whatsapp_commerce_os',
+      },
+      subtotal: totals.subtotal,
+      discount_amount: 0,
+      shipping_amount: totals.shipping,
+      tax_amount: 0,
+      total_amount: totals.total,
+      currency: 'INR',
+      payment_method: 'razorpay_link',
+      payment_status: 'pending',
+      order_status: 'pending',
+      fulfillment_status: 'unfulfilled',
+    })
+    .select('id, order_number')
+    .maybeSingle()
+
+  if (insertErr || !order) {
+    return { success: false, error: insertErr?.message || 'Could not create order' }
+  }
+
+  // Create order line items
+  await supabase.from('store_order_items').insert(
+    cart.items.map((item) => ({
+      order_id: order.id,
+      product_id: item.productId,
+      product_name: item.name,
+      variant_label: item.variantLabel,
+      quantity: item.quantity,
+      unit_price: item.unitPrice,
+      total_price: item.unitPrice * item.quantity,
+    }))
+  )
+
+  const keyId = process.env.RAZORPAY_KEY_ID?.trim()
+  const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim()
+  if (!keyId || !keySecret) {
+    return {
+      success: true,
+      orderNumber,
+      total: totals.total,
+      paymentUrl: `https://nutytales.com/track-order?order=${orderNumber}`,
+    }
+  }
+
+  const auth = Buffer.from(`${keyId}:${keySecret}`).toString('base64')
+  const rzpRes = await fetch('https://api.razorpay.com/v1/payment_links', {
+    method: 'POST',
+    headers: {
+      Authorization: `Basic ${auth}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      amount: Math.round(totals.total * 100),
+      currency: 'INR',
+      accept_partial: false,
+      reference_id: orderNumber,
+      description: `NutyTales WhatsApp Order ${orderNumber}`,
+      customer: {
+        name: cart.customer_name || 'NutyTales Customer',
+        contact: cart.phone,
+      },
+      notify: { sms: false, email: false },
+      reminder_enable: false,
+      notes: {
+        order_number: orderNumber,
+        channel: 'whatsapp_commerce_os',
+      },
+    }),
+  })
+
+  if (!rzpRes.ok) {
+    return {
+      success: true,
+      orderNumber,
+      total: totals.total,
+      error: `Razorpay payment link HTTP ${rzpRes.status}`,
+    }
+  }
+
+  const linkData = (await rzpRes.json()) as { short_url?: string }
+  return {
+    success: true,
+    orderNumber,
+    total: totals.total,
+    paymentUrl: linkData.short_url,
+  }
+}
+
 export async function lookupOrderForWhatsApp(params: {
   orderNumber?: string
   phone?: string

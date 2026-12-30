@@ -20,6 +20,9 @@ import {
   getWhatsAppImageUrl,
   getOrCreateCart,
   saveCart,
+  formatCartSummary,
+  isValidIndianPincode,
+  createWhatsAppOrderAndPaymentLink,
   lookupOrderForWhatsApp,
 } from '@/lib/whatsapp/commerce-engine'
 import { enqueueOpsJob, recordOpsIncident } from '@/lib/whatsapp/ops-controller'
@@ -203,17 +206,21 @@ export async function POST(request: Request) {
         conversation.status !== 'ARCHIVED'
       ) {
         try {
-          const lowerText = (inbound.text || '').trim().toLowerCase()
+          const rawText = (inbound.text || '').trim()
+          const lowerText = rawText.toLowerCase()
           const replyId = inbound.interactiveReply?.id || ''
+          const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://nutytales.com'
+          const cart = await getOrCreateCart(phone, 'nutytales')
 
           let replyText = ''
           let sendRes: { success: boolean; messageId: string; error?: string } = { success: false, messageId: '' }
 
-          if (/^(hi|hello|hey|namaste|start)$/.test(lowerText)) {
+          // ── 1. Reset / Welcome ──
+          if (/^(hi|hello|hey|namaste|start|menu)$/.test(lowerText)) {
             const lang: 'en' | 'hi' = /namaste|नमस्ते/.test(lowerText) ? 'hi' : 'en'
             const welcome = getWelcomeMessage(lang)
-            const cart = await getOrCreateCart(phone, 'nutytales')
             cart.language = lang
+            cart.checkout_step = 'browsing'
             await saveCart(cart)
             replyText = welcome.text
             sendRes = await provider.sendInteractiveMessage({
@@ -221,6 +228,156 @@ export async function POST(request: Request) {
               bodyText: welcome.text,
               buttons: welcome.buttons,
             })
+          // ── 2. Cancel / Clear Cart ──
+          } else if (replyId === 'cart_clear' || /^(clear|cancel|empty cart)$/.test(lowerText)) {
+            cart.items = []
+            cart.checkout_step = 'browsing'
+            await saveCart(cart)
+            replyText = 'Your cart has been cleared. Tap *Shop Products* anytime to start again!'
+            sendRes = await provider.sendInteractiveMessage({
+              to: phone,
+              bodyText: replyText,
+              buttons: [
+                { id: 'menu_shop', title: 'Shop Products' },
+                { id: 'menu_track', title: 'Track My Order' },
+              ],
+            })
+          // ── 3. View Cart ──
+          } else if (replyId === 'cart_view' || /^(cart|my cart|basket|view cart)$/.test(lowerText)) {
+            replyText = formatCartSummary(cart)
+            sendRes = cart.items.length
+              ? await provider.sendInteractiveMessage({
+                  to: phone,
+                  bodyText: replyText,
+                  buttons: [
+                    { id: 'cart_checkout', title: 'Checkout Now' },
+                    { id: 'menu_shop', title: 'Shop More' },
+                    { id: 'cart_clear', title: 'Clear Cart' },
+                  ],
+                })
+              : await provider.sendInteractiveMessage({
+                  to: phone,
+                  bodyText: replyText,
+                  buttons: [
+                    { id: 'menu_shop', title: 'Shop Products' },
+                    { id: 'menu_track', title: 'Track My Order' },
+                  ],
+                })
+          // ── 4. Start Checkout ──
+          } else if (replyId === 'cart_checkout' || /^(checkout|buy|order now|proceed)$/.test(lowerText)) {
+            if (!cart.items.length) {
+              replyText = 'Your cart is empty! Tap *Shop Products* to add items first.'
+              sendRes = await provider.sendInteractiveMessage({
+                to: phone,
+                bodyText: replyText,
+                buttons: [{ id: 'menu_shop', title: 'Shop Products' }],
+              })
+            } else {
+              cart.checkout_step = 'collect_name'
+              await saveCart(cart)
+              replyText = `${formatCartSummary(cart)}\n\nLet's complete your order right here!\n*Step 1/3:* Please reply with your *Full Name*:`
+              sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+            }
+          // ── 5. Confirm & Generate Live Razorpay Payment Link ──
+          } else if (replyId === 'checkout_pay' || (cart.checkout_step === 'confirm_summary' && /^(confirm|pay|pay now|yes)$/.test(lowerText))) {
+            const orderRes = await createWhatsAppOrderAndPaymentLink(cart)
+            if (orderRes.success && orderRes.paymentUrl) {
+              replyText = [
+                `✅ *Order ${orderRes.orderNumber} Created!*`,
+                `💰 Payable Amount: *₹${orderRes.total}*`,
+                '',
+                `Tap the secure link below to pay via *UPI, Card, or NetBanking*:`,
+                orderRes.paymentUrl,
+                '',
+                `As soon as payment completes, we'll confirm and dispatch via Shadowfax! Reply *Track My Order* anytime.`,
+              ].join('\n')
+              cart.last_order_id = orderRes.orderNumber
+              cart.items = []
+              cart.checkout_step = 'browsing'
+              await saveCart(cart)
+            } else {
+              replyText = `We couldn't generate your payment link right now (${orderRes.error || 'please try again'}). Reply *CHECKOUT* to retry.`
+            }
+            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+          // ── 6. Checkout Step Handlers (Name → Address → PIN → Summary) ──
+          } else if (cart.checkout_step === 'collect_name' && rawText.length >= 2) {
+            cart.customer_name = rawText
+            cart.checkout_step = 'collect_address'
+            await saveCart(cart)
+            replyText = `Thanks, *${rawText}*!\n*Step 2/3:* Please reply with your complete *Delivery Address* (House/Flat, Area, City):`
+            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+          } else if (cart.checkout_step === 'collect_address' && rawText.length >= 6) {
+            cart.delivery_address = rawText
+            cart.checkout_step = 'collect_pincode'
+            await saveCart(cart)
+            replyText = `*Step 3/3:* Please reply with your 6-digit *PIN code*:`
+            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+          } else if (cart.checkout_step === 'collect_pincode') {
+            if (!isValidIndianPincode(rawText)) {
+              replyText = `That doesn't look like a valid 6-digit Indian PIN code. Please try again (e.g. *201301*):`
+              sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+            } else {
+              cart.pincode = rawText.trim()
+              cart.checkout_step = 'confirm_summary'
+              await saveCart(cart)
+              replyText = [
+                formatCartSummary(cart),
+                '',
+                `👤 *Name:* ${cart.customer_name}`,
+                `📍 *Address:* ${cart.delivery_address}, PIN: ${cart.pincode}`,
+                '',
+                `Ready to place your order?`,
+              ].join('\n')
+              sendRes = await provider.sendInteractiveMessage({
+                to: phone,
+                bodyText: replyText,
+                buttons: [
+                  { id: 'checkout_pay', title: 'Pay Now (UPI/Card)' },
+                  { id: 'cart_view', title: 'Edit Cart' },
+                  { id: 'cart_clear', title: 'Cancel' },
+                ],
+              })
+            }
+          // ── 7. Add Product to Cart (by button or "ADD <name>") ──
+          } else if (replyId.startsWith('add_') || /^add\s+/i.test(rawText)) {
+            const query = replyId.startsWith('add_')
+              ? replyId.slice(4).replace(/-/g, ' ')
+              : rawText.replace(/^add\s+/i, '').trim()
+            const matches = searchLiveCatalogue(query, undefined, 1)
+            const picked = matches[0] || getFeaturedCatalogue()[Number(query) - 1]
+            if (picked) {
+              const variant = picked.variants?.[0]
+              const unitPrice = variant?.retailPrice ?? picked.retailPrice
+              const variantLabel = variant?.label || 'Standard'
+              const existing = cart.items.find((i) => i.productId === picked.id && i.variantLabel === variantLabel)
+              if (existing) existing.quantity += 1
+              else {
+                cart.items.push({
+                  productId: picked.id,
+                  slug: picked.slug,
+                  name: picked.name,
+                  variantLabel,
+                  unitPrice,
+                  quantity: 1,
+                })
+              }
+              cart.checkout_step = 'browsing'
+              await saveCart(cart)
+              replyText = `✅ Added *${picked.name}* (${variantLabel}) to your cart!\n\n${formatCartSummary(cart)}`
+              sendRes = await provider.sendInteractiveMessage({
+                to: phone,
+                bodyText: replyText,
+                buttons: [
+                  { id: 'cart_checkout', title: 'Checkout Now' },
+                  { id: 'menu_shop', title: 'Add More' },
+                  { id: 'cart_view', title: 'View Cart' },
+                ],
+              })
+            } else {
+              replyText = `Couldn't find "${query}". Reply *SHOP* to browse products and add with one tap!`
+              sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+            }
+          // ── 8. Browse Products with Real Image Cards (NO forced website redirect!) ──
           } else if (
             replyId === 'menu_shop' ||
             replyId === 'menu_bestsellers' ||
@@ -229,7 +386,6 @@ export async function POST(request: Request) {
             replyId === 'cat_combos' ||
             /\b(dates?|khajoor|almonds?|badam|cashews?|kaju|walnuts?|akhrot|pistachios?|pista|anjeer|figs?|makhana|saffron|honey|combos?|gifts?)\b/.test(lowerText)
           ) {
-            const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://nutytales.com'
             const items =
               replyId === 'menu_shop' || replyId === 'menu_bestsellers'
                 ? getFeaturedCatalogue()
@@ -241,10 +397,11 @@ export async function POST(request: Request) {
                 ? searchLiveCatalogue('signature', undefined, 4)
                 : searchLiveCatalogue(lowerText.replace(/khajoor/g, 'dates').replace(/badam/g, 'almond').replace(/kaju/g, 'cashew').replace(/akhrot/g, 'walnut').replace(/pista/g, 'pistachio').replace(/figs?/g, 'anjeer').replace(/gifts?/g, 'signature'), undefined, 5)
 
-            for (const p of items) {
+            for (let i = 0; i < items.length; i++) {
+              const p = items[i]
               const price = p.variants?.[0]?.retailPrice ?? p.retailPrice
               const imgUrl = getWhatsAppImageUrl(p, baseUrl)
-              const caption = `*${p.name}*\nPrice: ₹${price}\nOrigin: ${p.origin}\n\nOrder: ${baseUrl}/shop/${p.slug}`
+              const caption = `${i + 1}. *${p.name}*\nPrice: ₹${price} | Origin: ${p.origin}\n\nReply *ADD ${p.name.split(' ')[0]}* to add to cart right here!`
               if (imgUrl) {
                 sendRes = await provider.sendImageMessage({ to: phone, imageUrl: imgUrl, caption })
               } else {
@@ -252,23 +409,28 @@ export async function POST(request: Request) {
               }
             }
 
+            const quickAddButtons = items.slice(0, 2).map((p) => ({
+              id: `add_${p.name.split(' ')[0].toLowerCase()}`,
+              title: `Add ${p.name.split(' ')[0]}`.slice(0, 20),
+            }))
             await provider.sendInteractiveMessage({
               to: phone,
-              bodyText: 'Explore more NutyTales categories or track an existing order:',
+              bodyText: 'Tap to add to your WhatsApp cart or view checkout:',
               buttons: [
-                { id: 'cat_dates', title: 'Dates & Khajoor' },
-                { id: 'cat_nuts', title: 'Nuts & Dry Fruits' },
-                { id: 'menu_track', title: 'Track My Order' },
+                ...quickAddButtons,
+                { id: 'cart_view', title: `View Cart (${cart.items.reduce((s, x) => s + x.quantity, 0)})` },
               ],
             })
             replyText = `Sent ${items.length} products with photos.`
-          } else if (replyId === 'menu_track' || /nt-ord-\d{4}-\d+/i.test(lowerText)) {
-            const orderMatch = (inbound.text || '').match(/NT-ORD-\d{4}-\d+/i)
+          // ── 9. In-WhatsApp Live Order Tracking ──
+          } else if (replyId === 'menu_track' || /nt-(ord|wa)-\d{4}-\d+/i.test(lowerText)) {
+            const orderMatch = rawText.match(/NT-(?:ORD|WA)-\d{4}-\d+/i)
             replyText = await lookupOrderForWhatsApp({
               orderNumber: orderMatch?.[0],
               phone: orderMatch ? undefined : phone,
             })
             sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+          // ── 10. Open-ended AI Shopping Assistant ──
           } else {
             const aiResponse = await NutyTalesAiAssistant.processMessage({
               contactId: contact.id,
