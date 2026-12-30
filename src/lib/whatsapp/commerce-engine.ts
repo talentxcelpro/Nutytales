@@ -1,5 +1,6 @@
 import { PRODUCTS, Product } from '@/lib/products-data'
 import { getSupabaseAdmin } from '@/lib/supabase'
+import { syncShadowfaxShipment } from '@/lib/orders/shadowfax-sync'
 
 export type BrandId = 'nutytales' | 'talentxcel' | 'chatr'
 
@@ -127,4 +128,67 @@ export async function saveCart(cart: WhatsAppCartState): Promise<void> {
     },
     { onConflict: 'brand_id,phone' }
   )
+}
+
+export async function lookupOrderForWhatsApp(params: {
+  orderNumber?: string
+  phone?: string
+}): Promise<string> {
+  const supabase = getSupabaseAdmin()
+  if (!supabase) {
+    return 'Tracking service is temporarily unavailable. Please try again in a moment.'
+  }
+
+  let order: any = null
+  if (params.orderNumber) {
+    const { data } = await supabase
+      .from('store_orders')
+      .select('id, order_number, order_status, payment_status, fulfillment_status, total_amount, created_at')
+      .ilike('order_number', params.orderNumber.trim())
+      .maybeSingle()
+    order = data
+  } else if (params.phone) {
+    const last10 = params.phone.replace(/\D/g, '').slice(-10)
+    if (last10.length === 10) {
+      const { data } = await supabase
+        .from('store_orders')
+        .select('id, order_number, order_status, payment_status, fulfillment_status, total_amount, created_at, customer_phone')
+        .ilike('customer_phone', `%${last10}`)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      order = data
+    }
+  }
+
+  if (!order) {
+    return `No order found yet. Please reply with your Order ID (example: NT-ORD-2026-662131) and I'll fetch your live delivery status right here!`
+  }
+
+  const { data: shipment } = await supabase
+    .from('order_shipments')
+    .select('id, order_id, courier_name, courier_slug, tracking_number, shipment_status, last_synced_at')
+    .eq('order_id', order.id)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  let liveStatus = shipment?.shipment_status || order.order_status || 'confirmed'
+  let awbLine = shipment?.tracking_number ? `\n🚚 Courier: ${shipment.courier_name || 'Shadowfax'}\n🔖 AWB: ${shipment.tracking_number}` : ''
+
+  if (shipment?.id && shipment?.tracking_number && String(shipment.courier_name || '').toLowerCase().includes('shadowfax')) {
+    try {
+      const sync = await syncShadowfaxShipment(supabase, shipment as any)
+      if (sync?.latestStatus) liveStatus = sync.latestStatus
+    } catch {
+      // Keep last known status
+    }
+  }
+
+  return [
+    `📦 *Order ${order.order_number}*`,
+    `💰 Total: ₹${order.total_amount} (${order.payment_status})`,
+    `📍 Status: *${String(liveStatus).replace(/_/g, ' ').toUpperCase()}*${awbLine}`,
+    `\nReply with another Order ID or *Hi* to continue shopping.`,
+  ].join('\n')
 }

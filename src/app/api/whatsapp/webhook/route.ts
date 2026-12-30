@@ -13,7 +13,7 @@ import { WhatsAppDbService } from '@/lib/whatsapp/db'
 import { WhatsAppConsentManager } from '@/lib/whatsapp/consent'
 import { NutyTalesAiAssistant } from '@/lib/whatsapp/ai-assistant'
 import { normalizePhoneNumber } from '@/lib/whatsapp/phone'
-import { getWelcomeMessage, searchLiveCatalogue, getOrCreateCart, saveCart } from '@/lib/whatsapp/commerce-engine'
+import { getWelcomeMessage, searchLiveCatalogue, getOrCreateCart, saveCart, lookupOrderForWhatsApp } from '@/lib/whatsapp/commerce-engine'
 import { enqueueOpsJob, recordOpsIncident } from '@/lib/whatsapp/ops-controller'
 
 function getConfiguredVerifyToken(): string {
@@ -214,10 +214,26 @@ export async function POST(request: Request) {
               buttons: welcome.buttons,
             })
           } else if (replyId === 'menu_shop' || replyId === 'menu_bestsellers') {
-            const items = searchLiveCatalogue(replyId === 'menu_bestsellers' ? 'medjool' : '')
-            replyText = items
-              .map((p, idx) => `${idx + 1}. ${p.name} — ₹${p.variants?.[0]?.retailPrice ?? p.retailPrice} (https://nutytales.com/shop/${p.slug})`)
-              .join('\n')
+            const items = searchLiveCatalogue(replyId === 'menu_bestsellers' ? 'medjool' : '').slice(0, 4)
+            const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://nutytales.com'
+            for (const p of items) {
+              const price = p.variants?.[0]?.retailPrice ?? p.retailPrice
+              const imgPath = p.image || p.images?.[0] || ''
+              const imgUrl = imgPath.startsWith('http') ? imgPath : `${baseUrl}${imgPath}`
+              const caption = `*${p.name}*\nPrice: ₹${price}\nOrigin: ${p.origin}\n\nOrder: ${baseUrl}/shop/${p.slug}`
+              if (imgPath) {
+                sendRes = await provider.sendImageMessage({ to: phone, imageUrl: imgUrl, caption })
+              } else {
+                sendRes = await provider.sendTextMessage({ to: phone, text: caption })
+              }
+            }
+            replyText = `Sent ${items.length} products with photos.`
+          } else if (replyId === 'menu_track' || /nt-ord-\d{4}-\d+/i.test(lowerText)) {
+            const orderMatch = (inbound.text || '').match(/NT-ORD-\d{4}-\d+/i)
+            replyText = await lookupOrderForWhatsApp({
+              orderNumber: orderMatch?.[0],
+              phone: orderMatch ? undefined : phone,
+            })
             sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
           } else {
             const aiResponse = await NutyTalesAiAssistant.processMessage({

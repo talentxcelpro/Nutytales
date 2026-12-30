@@ -75,6 +75,37 @@ export class MockWhatsAppProvider implements WhatsAppProviderAdapter {
     }
   }
 
+  async sendImageMessage(options: {
+    to: string
+    imageUrl: string
+    caption?: string
+  }): Promise<ProviderSendResult> {
+    if (this.shouldFail) {
+      return {
+        success: false,
+        messageId: '',
+        provider: 'mock_sandbox',
+        timestamp: new Date().toISOString(),
+        error: this.failureMessage,
+      }
+    }
+    const wamid = `wamid.MOCK_IMG_${Date.now()}_${Math.floor(Math.random() * 10000)}`
+    this.sentQueue.push({
+      id: wamid,
+      to: toWhatsAppRecipientId(options.to),
+      type: 'text',
+      content: `${options.imageUrl} ${options.caption || ''}`.trim(),
+      timestamp: new Date().toISOString(),
+      status: 'sent',
+    })
+    return {
+      success: true,
+      messageId: wamid,
+      provider: 'mock_sandbox',
+      timestamp: new Date().toISOString(),
+    }
+  }
+
   async sendTemplateMessage(
     options: SendTemplateMessageOptions
   ): Promise<ProviderSendResult> {

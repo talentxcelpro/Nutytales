@@ -61,6 +61,11 @@ export interface WhatsAppProviderAdapter {
   sendTextMessage(options: SendTextMessageOptions): Promise<ProviderSendResult>
 
   /**
+   * Send an image message with optional caption (within 24-hr window)
+   */
+  sendImageMessage(options: { to: string; imageUrl: string; caption?: string }): Promise<ProviderSendResult>
+
+  /**
    * Send an approved Meta Message Template (Utility, Marketing, Auth)
    */
   sendTemplateMessage(options: SendTemplateMessageOptions): Promise<ProviderSendResult>
