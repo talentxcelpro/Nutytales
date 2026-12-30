@@ -116,7 +116,7 @@ export async function getOrCreateCart(phone: string, brandId: BrandId = 'nutytal
       .eq('phone', phone)
       .maybeSingle()
 
-    if (data) {
+      if (data) {
       return {
         brand_id: brandId,
         phone,
@@ -124,7 +124,10 @@ export async function getOrCreateCart(phone: string, brandId: BrandId = 'nutytal
         items: Array.isArray(data.items) ? data.items : [],
         checkout_step: data.checkout_step || 'browsing',
         customer_name: data.customer_name || undefined,
-        delivery_address: typeof data.delivery_address === 'string' ? data.delivery_address : undefined,
+        delivery_address:
+          typeof data.delivery_address === 'string'
+            ? data.delivery_address
+            : (data.delivery_address as { line1?: string } | null)?.line1 || undefined,
         pincode: data.pincode || undefined,
         last_order_id: data.last_order_id || undefined,
       }
@@ -143,7 +146,7 @@ export async function getOrCreateCart(phone: string, brandId: BrandId = 'nutytal
 export async function saveCart(cart: WhatsAppCartState): Promise<void> {
   const supabase = getSupabaseAdmin()
   if (!supabase) return
-  await supabase.from('whatsapp_carts').upsert(
+  const { error } = await supabase.from('whatsapp_carts').upsert(
     {
       brand_id: cart.brand_id,
       phone: cart.phone,
@@ -151,13 +154,16 @@ export async function saveCart(cart: WhatsAppCartState): Promise<void> {
       items: cart.items,
       checkout_step: cart.checkout_step,
       customer_name: cart.customer_name ?? null,
-      delivery_address: cart.delivery_address ?? null,
+      delivery_address: cart.delivery_address ? { line1: cart.delivery_address } : null,
       pincode: cart.pincode ?? null,
       last_order_id: cart.last_order_id ?? null,
       updated_at: new Date().toISOString(),
     },
     { onConflict: 'brand_id,phone' }
   )
+  if (error) {
+    console.error('[WhatsApp Cart] saveCart error:', error.message)
+  }
 }
 
 export function formatCartSummary(cart: WhatsAppCartState): string {

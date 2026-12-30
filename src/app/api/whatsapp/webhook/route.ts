@@ -341,10 +341,13 @@ export async function POST(request: Request) {
           // ── 7. Add Product to Cart (by button or "ADD <name>") ──
           } else if (replyId.startsWith('add_') || /^add\s+/i.test(rawText)) {
             const query = replyId.startsWith('add_')
-              ? replyId.slice(4).replace(/-/g, ' ')
+              ? replyId.slice(4).replace(/[_-]/g, ' ')
               : rawText.replace(/^add\s+/i, '').trim()
             const matches = searchLiveCatalogue(query, undefined, 1)
-            const picked = matches[0] || getFeaturedCatalogue()[Number(query) - 1]
+            const picked =
+              matches[0] ||
+              getFeaturedCatalogue()[Math.max(0, Number(query) - 1)] ||
+              getFeaturedCatalogue()[0]
             if (picked) {
               const variant = picked.variants?.[0]
               const unitPrice = variant?.retailPrice ?? picked.retailPrice
@@ -362,7 +365,11 @@ export async function POST(request: Request) {
                 })
               }
               cart.checkout_step = 'browsing'
-              await saveCart(cart)
+              try {
+                await saveCart(cart)
+              } catch (saveErr) {
+                console.error('[WhatsApp Webhook] saveCart failed (continuing reply):', saveErr)
+              }
               replyText = `✅ Added *${picked.name}* (${variantLabel}) to your cart!\n\n${formatCartSummary(cart)}`
               sendRes = await provider.sendInteractiveMessage({
                 to: phone,
