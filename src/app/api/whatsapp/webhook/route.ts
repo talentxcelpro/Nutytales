@@ -226,8 +226,43 @@ export async function POST(request: Request) {
           let replyText = ''
           let sendRes: { success: boolean; messageId: string; error?: string } = { success: false, messageId: '' }
 
+          // ── 0. Native WhatsApp Catalog Cart ("View received cart" → msg.type === 'order') ──
+          if (inbound.type === 'order' && inbound.orderItems && inbound.orderItems.length > 0) {
+            const { PRODUCTS } = await import('@/lib/products-data')
+            cart.items = inbound.orderItems.map((oi) => {
+              const retailerId = oi.product_retailer_id || ''
+              // Match NT-<productId>-<sizeG>g format from Google Merchant feed
+              const matched = PRODUCTS.find((p) => retailerId.startsWith(`NT-${p.id}`))
+              const sizeMatch = retailerId.match(/-(\d+)g$/i)
+              const sizeG = sizeMatch ? Number(sizeMatch[1]) : undefined
+              const variant = matched?.variants?.find((v) => v.sizeG === sizeG) || matched?.variants?.[0]
+              return {
+                productId: matched?.id || retailerId,
+                slug: matched?.slug || 'product',
+                name: matched?.name || retailerId,
+                variantLabel: variant?.label || (sizeG ? `${sizeG}g` : 'Standard'),
+                unitPrice: oi.item_price || variant?.retailPrice || matched?.retailPrice || 0,
+                quantity: Math.max(1, oi.quantity || 1),
+              }
+            })
+            cart.checkout_step = 'browsing'
+            try {
+              await saveCart(cart)
+            } catch (err) {
+              console.error('[WhatsApp Order] saveCart error:', err)
+            }
+            replyText = `${formatCartSummary(cart)}\n\n📱 Phone auto-detected: *${phone}*\n\nTap *Pay Now* or *Checkout Now* to add your delivery address and complete your order right here!`
+            sendRes = await provider.sendInteractiveMessage({
+              to: phone,
+              bodyText: replyText,
+              buttons: [
+                { id: 'cart_checkout', title: 'Checkout Now' },
+                { id: 'checkout_pay', title: 'Pay Now (UPI/Card)' },
+                { id: 'cart_clear', title: 'Clear Cart' },
+              ],
+            })
           // ── 1. Reset / Welcome ──
-          if (/^(hi|hello|hey|namaste|start|menu)$/.test(lowerText)) {
+          } else if (/^(hi|hello|hey|namaste|start|menu)$/.test(lowerText)) {
             const lang: 'en' | 'hi' = /namaste|नमस्ते/.test(lowerText) ? 'hi' : 'en'
             const welcome = getWelcomeMessage(lang)
             cart.language = lang

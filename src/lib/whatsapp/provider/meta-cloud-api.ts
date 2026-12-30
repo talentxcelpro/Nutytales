@@ -338,6 +338,7 @@ export class MetaCloudApiAdapter implements WhatsAppProviderAdapter {
           let bodyText = ''
           let buttonPayload = ''
           let interactiveReply: { id: string; title: string } | undefined = undefined
+          let orderItems: Array<{ product_retailer_id: string; quantity: number; item_price: number; currency: string }> | undefined = undefined
           let mediaId: string | undefined = undefined
           let mimeType: string | undefined = undefined
           let filename: string | undefined = undefined
@@ -393,6 +394,21 @@ export class MetaCloudApiAdapter implements WhatsAppProviderAdapter {
                 bodyText = '[Interactive Reply]'
               }
               break
+            case 'order': {
+              const rawItems = (msg as any).order?.product_items
+              if (Array.isArray(rawItems)) {
+                orderItems = rawItems.map((it: any) => ({
+                  product_retailer_id: String(it.product_retailer_id || ''),
+                  quantity: Number(it.quantity || 1),
+                  item_price: Number(it.item_price || 0),
+                  currency: String(it.currency || 'INR'),
+                }))
+                bodyText = `[Native WhatsApp Order: ${orderItems.length} item(s)]`
+              } else {
+                bodyText = '[Native WhatsApp Order]'
+              }
+              break
+            }
             default:
               bodyText = msg.text?.body || `[Unsupported Message Type: ${msg.type}]`
               break
@@ -406,6 +422,7 @@ export class MetaCloudApiAdapter implements WhatsAppProviderAdapter {
             text: bodyText,
             buttonPayload,
             interactiveReply,
+            orderItems,
             mediaId,
             mimeType,
             filename,

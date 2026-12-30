@@ -27,6 +27,7 @@ export interface ParsedInboundMessage {
   text?: string
   buttonPayload?: string
   interactiveReply?: { id: string; title: string }
+  orderItems?: Array<{ product_retailer_id: string; quantity: number; item_price: number; currency: string }>
   mediaUrl?: string
   mediaId?: string
   mimeType?: string
