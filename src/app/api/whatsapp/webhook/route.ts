@@ -236,7 +236,7 @@ export async function POST(request: Request) {
             replyText = welcome.text
             sendRes = await provider.sendInteractiveMessage({
               to: phone,
-              headerImageUrl: `${baseUrl}/images/logo.jpg`,
+              headerImageUrl: `${baseUrl}/images/whatsapp-welcome-banner.jpg`,
               bodyText: welcome.text,
               footerText: 'NutyTales · Good Food. Better Snacking.',
               buttons: welcome.buttons,
