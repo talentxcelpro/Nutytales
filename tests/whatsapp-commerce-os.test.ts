@@ -82,4 +82,50 @@ describe('Meta Cloud API Webhook Signature Verification', () => {
     expect(adapter.verifyWebhookSignature(rawBody, null)).toBe(false)
     expect(adapter.verifyWebhookSignature(rawBody, 'invalid-format')).toBe(false)
   })
+
+  it('parses native WhatsApp catalog order cart payloads', () => {
+    const payload: any = {
+      object: 'whatsapp_business_account',
+      entry: [
+        {
+          id: 'waba_123',
+          changes: [
+            {
+              field: 'messages',
+              value: {
+                metadata: { phone_number_id: '320969971109407' },
+                contacts: [{ wa_id: '919999999999', profile: { name: 'Test Buyer' } }],
+                messages: [
+                  {
+                    from: '919999999999',
+                    id: 'wamid.ORDER_TEST_1',
+                    timestamp: '1798631000',
+                    type: 'order',
+                    order: {
+                      catalog_id: '1715854052485277',
+                      product_items: [
+                        { product_retailer_id: 'NT-dat-001-500g', quantity: 1, item_price: 886, currency: 'INR' },
+                        { product_retailer_id: 'NT-csw-001-1000g', quantity: 1, item_price: 1450, currency: 'INR' },
+                      ],
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    }
+    const parsed = adapter.parseWebhookPayload(payload)
+    expect(parsed.inboundMessages).toHaveLength(1)
+    const msg = parsed.inboundMessages[0]
+    expect(msg.type).toBe('order')
+    expect(msg.orderItems).toHaveLength(2)
+    expect(msg.orderItems?.[0]).toEqual({
+      product_retailer_id: 'NT-dat-001-500g',
+      quantity: 1,
+      item_price: 886,
+      currency: 'INR',
+    })
+  })
 })
