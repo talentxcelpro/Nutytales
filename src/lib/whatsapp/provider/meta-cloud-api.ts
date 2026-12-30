@@ -159,6 +159,34 @@ export class MetaCloudApiAdapter implements WhatsAppProviderAdapter {
     return this.postToGraphApi(payload)
   }
 
+  async sendCatalogMessage(options: {
+    to: string
+    bodyText: string
+    footerText?: string
+    thumbnailProductRetailerId?: string
+  }): Promise<ProviderSendResult> {
+    const recipient = toWhatsAppRecipientId(options.to)
+    const payload: any = {
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: recipient,
+      type: 'interactive',
+      interactive: {
+        type: 'catalog_message',
+        body: { text: options.bodyText.slice(0, 1024) },
+        action: {
+          name: 'catalog_message',
+          ...(options.thumbnailProductRetailerId
+            ? { parameters: { thumbnail_product_retailer_id: options.thumbnailProductRetailerId } }
+            : {}),
+        },
+        ...(options.footerText ? { footer: { text: options.footerText.slice(0, 60) } } : {}),
+      },
+    }
+
+    return this.postToGraphApi(payload)
+  }
+
   async sendTemplateMessage(
     options: SendTemplateMessageOptions
   ): Promise<ProviderSendResult> {

@@ -197,11 +197,22 @@ export async function POST(request: Request) {
         customerName: contact.name,
       })
 
-      // E. Auto-reply gate: Do not send automated responses until verified in production
+      // E. Auto-reply gate: skip automated replies for courier/vendor/system senders
+      const senderLabel = `${contact.name || ''} ${inbound.contactName || ''}`.toLowerCase()
+      const textLowerForGuard = (inbound.text || '').toLowerCase()
+      const isSystemOrCourier =
+        /\b(shiprocket|shadowfax|delhivery|bluedart|blue dart|dtdc|ekart|xpressbees|razorpay|cashfree|meta|whatsapp business|daak go)\b/.test(
+          senderLabel
+        ) ||
+        /\b(your otp|verification code|shipment|waybill|manifest|pickup scheduled)\b/.test(
+          textLowerForGuard
+        )
+
       const isAutoReplyEnabled = process.env.WHATSAPP_AUTO_REPLY_ENABLED === 'true'
 
       if (
         isAutoReplyEnabled &&
+        !isSystemOrCourier &&
         conversation.status !== 'HUMAN_TAKEOVER' &&
         conversation.status !== 'ARCHIVED'
       ) {
@@ -384,25 +395,47 @@ export async function POST(request: Request) {
               replyText = `Couldn't find "${query}". Reply *SHOP* to browse products and add with one tap!`
               sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
             }
-          // ── 8. Browse Products with Real Image Cards (NO forced website redirect!) ──
+          // ── 8. Browse Products: Native WhatsApp Catalog ("View Catalog") + Photo fallback ──
           } else if (
             replyId === 'menu_shop' ||
-            replyId === 'menu_bestsellers' ||
+            replyId === 'menu_bestsellers'
+          ) {
+            if (typeof provider.sendCatalogMessage === 'function') {
+              replyText =
+                'Browse all *271+ NutyTales* single-origin dates, almonds, cashews, walnuts, pistachios, anjeer & gift hampers right here inside WhatsApp!'
+              sendRes = await provider.sendCatalogMessage({
+                to: phone,
+                bodyText: replyText,
+                footerText: 'Free delivery above ₹1,500',
+              })
+            }
+            if (!sendRes.success) {
+              const items = getFeaturedCatalogue().slice(0, 4)
+              for (let i = 0; i < items.length; i++) {
+                const p = items[i]
+                const price = p.variants?.[0]?.retailPrice ?? p.retailPrice
+                const imgUrl = getWhatsAppImageUrl(p, baseUrl)
+                const caption = `*${p.name}*\nPrice: ₹${price} | Origin: ${p.origin}\n\nReply *ADD ${p.name.split(' ')[0]}* to add to cart!`
+                sendRes = imgUrl
+                  ? await provider.sendImageMessage({ to: phone, imageUrl: imgUrl, caption })
+                  : await provider.sendTextMessage({ to: phone, text: caption })
+              }
+            }
+            replyText = 'Sent native NutyTales WhatsApp Catalog.'
+          } else if (
             replyId === 'cat_dates' ||
             replyId === 'cat_nuts' ||
             replyId === 'cat_combos' ||
             /\b(dates?|khajoor|almonds?|badam|cashews?|kaju|walnuts?|akhrot|pistachios?|pista|anjeer|figs?|makhana|saffron|honey|combos?|gifts?)\b/.test(lowerText)
           ) {
             const items =
-              replyId === 'menu_shop' || replyId === 'menu_bestsellers'
-                ? getFeaturedCatalogue()
-                : replyId === 'cat_dates'
-                ? searchLiveCatalogue('dates', undefined, 5)
+              replyId === 'cat_dates'
+                ? searchLiveCatalogue('dates', undefined, 3)
                 : replyId === 'cat_nuts'
-                ? searchLiveCatalogue('almond', undefined, 2).concat(searchLiveCatalogue('cashew', undefined, 2), searchLiveCatalogue('walnut', undefined, 2))
+                ? searchLiveCatalogue('almond', undefined, 1).concat(searchLiveCatalogue('cashew', undefined, 1), searchLiveCatalogue('walnut', undefined, 1))
                 : replyId === 'cat_combos'
-                ? searchLiveCatalogue('signature', undefined, 4)
-                : searchLiveCatalogue(lowerText.replace(/khajoor/g, 'dates').replace(/badam/g, 'almond').replace(/kaju/g, 'cashew').replace(/akhrot/g, 'walnut').replace(/pista/g, 'pistachio').replace(/figs?/g, 'anjeer').replace(/gifts?/g, 'signature'), undefined, 5)
+                ? searchLiveCatalogue('signature', undefined, 3)
+                : searchLiveCatalogue(lowerText.replace(/khajoor/g, 'dates').replace(/badam/g, 'almond').replace(/kaju/g, 'cashew').replace(/akhrot/g, 'walnut').replace(/pista/g, 'pistachio').replace(/figs?/g, 'anjeer').replace(/gifts?/g, 'signature'), undefined, 3)
 
             for (let i = 0; i < items.length; i++) {
               const p = items[i]

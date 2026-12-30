@@ -66,6 +66,11 @@ export interface WhatsAppProviderAdapter {
   sendImageMessage(options: { to: string; imageUrl: string; caption?: string }): Promise<ProviderSendResult>
 
   /**
+   * Send a native Meta WhatsApp catalog_message ("View Catalog" storefront card)
+   */
+  sendCatalogMessage?(options: { to: string; bodyText: string; footerText?: string; thumbnailProductRetailerId?: string }): Promise<ProviderSendResult>
+
+  /**
    * Send an approved Meta Message Template (Utility, Marketing, Auth)
    */
   sendTemplateMessage(options: SendTemplateMessageOptions): Promise<ProviderSendResult>
