@@ -236,7 +236,9 @@ export async function POST(request: Request) {
             replyText = welcome.text
             sendRes = await provider.sendInteractiveMessage({
               to: phone,
+              headerImageUrl: `${baseUrl}/images/logo.jpg`,
               bodyText: welcome.text,
+              footerText: 'NutyTales · Good Food. Better Snacking.',
               buttons: welcome.buttons,
             })
           // ── 2. Cancel / Clear Cart ──

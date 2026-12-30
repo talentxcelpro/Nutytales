@@ -232,7 +232,12 @@ export class MetaCloudApiAdapter implements WhatsAppProviderAdapter {
       },
     }
 
-    if (options.headerText) {
+    if (options.headerImageUrl) {
+      payload.interactive.header = {
+        type: 'image',
+        image: { link: options.headerImageUrl },
+      }
+    } else if (options.headerText) {
       payload.interactive.header = {
         type: 'text',
         text: options.headerText,

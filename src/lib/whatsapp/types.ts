@@ -187,6 +187,7 @@ export interface SendInteractiveMessageOptions {
   to: string
   bodyText: string
   headerText?: string
+  headerImageUrl?: string
   footerText?: string
   buttons: Array<{ id: string; title: string }>
 }
