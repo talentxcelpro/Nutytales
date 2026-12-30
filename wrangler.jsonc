@@ -25,7 +25,7 @@
     "WHATSAPP_AUTO_REPLY_ENABLED": "true"
   },
   "triggers": {
-    "crons": ["0 2 * * *"]
+    "crons": ["*/5 * * * *", "0 2 * * *"]
   },
   "routes": [
     { "pattern": "nutytales.com", "custom_domain": true },
