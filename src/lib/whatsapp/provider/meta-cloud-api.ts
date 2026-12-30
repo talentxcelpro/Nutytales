@@ -49,7 +49,8 @@ export class MetaCloudApiAdapter implements WhatsAppProviderAdapter {
         '',
       webhookVerifyToken:
         customConfig?.webhookVerifyToken ||
-        process.env.META_WHATSAPP_WEBHOOK_VERIFY_TOKEN ||
+        process.env.META_WHATSAPP_VERIFY_TOKEN?.trim() ||
+        process.env.META_WHATSAPP_WEBHOOK_VERIFY_TOKEN?.trim() ||
         'nutytales_meta_verify_2026',
       apiVersion:
         customConfig?.apiVersion ||

@@ -13,6 +13,8 @@ import { WhatsAppDbService } from '@/lib/whatsapp/db'
 import { WhatsAppConsentManager } from '@/lib/whatsapp/consent'
 import { NutyTalesAiAssistant } from '@/lib/whatsapp/ai-assistant'
 import { normalizePhoneNumber } from '@/lib/whatsapp/phone'
+import { getWelcomeMessage, searchLiveCatalogue, getOrCreateCart, saveCart } from '@/lib/whatsapp/commerce-engine'
+import { enqueueOpsJob, recordOpsIncident } from '@/lib/whatsapp/ops-controller'
 
 function getConfiguredVerifyToken(): string {
   return (
@@ -71,6 +73,13 @@ export async function POST(request: Request) {
         console.warn('[Meta WhatsApp Webhook] Invalid webhook signature rejected.')
         return NextResponse.json({ error: 'Invalid webhook signature' }, { status: 401 })
       }
+    } else if (process.env.NODE_ENV === 'production') {
+      await recordOpsIncident({
+        brandId: 'nutytales',
+        component: 'whatsapp_webhook',
+        severity: 'CRITICAL',
+        title: 'META_APP_SECRET is not configured in production',
+      })
     }
 
     // 2. Safe JSON Parsing
@@ -186,18 +195,57 @@ export async function POST(request: Request) {
         conversation.status !== 'ARCHIVED'
       ) {
         try {
-          const aiResponse = await NutyTalesAiAssistant.processMessage({
-            contactId: contact.id,
-            conversationId: conversation.id,
-            incomingText: inbound.text || '',
-            customerPhone: phone,
-            customerName: contact.name,
-          })
+          const lowerText = (inbound.text || '').trim().toLowerCase()
+          const replyId = inbound.interactiveReply?.id || ''
 
-          const sendRes = await provider.sendTextMessage({
-            to: phone,
-            text: aiResponse.replyText,
-          })
+          let replyText = ''
+          let sendRes: { success: boolean; messageId: string; error?: string } = { success: false, messageId: '' }
+
+          if (/^(hi|hello|hey|namaste|start)$/.test(lowerText)) {
+            const lang: 'en' | 'hi' = /namaste|नमस्ते/.test(lowerText) ? 'hi' : 'en'
+            const welcome = getWelcomeMessage(lang)
+            const cart = await getOrCreateCart(phone, 'nutytales')
+            cart.language = lang
+            await saveCart(cart)
+            replyText = welcome.text
+            sendRes = await provider.sendInteractiveMessage({
+              to: phone,
+              bodyText: welcome.text,
+              buttons: welcome.buttons,
+            })
+          } else if (replyId === 'menu_shop' || replyId === 'menu_bestsellers') {
+            const items = searchLiveCatalogue(replyId === 'menu_bestsellers' ? 'medjool' : '')
+            replyText = items
+              .map((p, idx) => `${idx + 1}. ${p.name} — ₹${p.variants?.[0]?.retailPrice ?? p.retailPrice} (https://nutytales.com/shop/${p.slug})`)
+              .join('\n')
+            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+          } else {
+            const aiResponse = await NutyTalesAiAssistant.processMessage({
+              contactId: contact.id,
+              conversationId: conversation.id,
+              incomingText: inbound.text || '',
+              customerPhone: phone,
+              customerName: contact.name,
+            })
+            replyText = aiResponse.replyText
+            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+          }
+
+          if (!sendRes.success) {
+            await enqueueOpsJob({
+              brandId: 'nutytales',
+              jobType: 'send_whatsapp',
+              payload: { to: phone, text: replyText },
+              idempotencyKey: `retry_send_${inbound.messageId}`,
+            })
+            await recordOpsIncident({
+              brandId: 'nutytales',
+              component: 'whatsapp_outbound',
+              severity: 'MEDIUM',
+              title: 'Outbound WhatsApp send failed; queued for retry',
+              diagnostic: { inboundMessageId: inbound.messageId, error: sendRes.error || 'unknown' },
+            })
+          }
 
           await WhatsAppDbService.recordMessage({
             conversationId: conversation.id,
@@ -206,11 +254,19 @@ export async function POST(request: Request) {
             senderType: 'AI',
             senderName: 'Nuty Tales AI Assistant',
             messageType: 'text',
-            body: aiResponse.replyText,
+            body: replyText,
             metaMessageId: sendRes.messageId,
           })
-        } catch (aiErr: any) {
-          console.error('[Meta WhatsApp Webhook] AI Assistant error:', aiErr)
+        } catch (aiErr: unknown) {
+          const msg = aiErr instanceof Error ? aiErr.message : String(aiErr)
+          console.error('[Meta WhatsApp Webhook] AI Assistant error:', msg)
+          await recordOpsIncident({
+            brandId: 'nutytales',
+            component: 'ai_assistant',
+            severity: 'HIGH',
+            title: 'AI Assistant processing failed',
+            diagnostic: { inboundMessageId: inbound.messageId, error: msg },
+          })
         }
       } else {
         console.info(
