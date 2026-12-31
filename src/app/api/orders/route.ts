@@ -74,6 +74,7 @@ export async function POST(request: Request) {
 
     const orderId =
       referenceId ||
+      body?.orderId ||
       `NT-ORD-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`
 
     // Synchronize multi-vendor order items to seller fulfilment orders

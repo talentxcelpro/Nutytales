@@ -581,11 +581,15 @@ export default function AdminDashboardPage() {
               onClick={async () => {
                 setSyncingOrders(true)
                 try {
-                  for (const o of orders) {
+                  const localOnly = JSON.parse(localStorage.getItem('nt_order_history') || '[]')
+                  const list = Array.isArray(localOnly) ? localOnly : []
+                  for (const o of list) {
+                    if (!o?.orderId) continue
                     await fetch('/api/orders', {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json' },
                       body: JSON.stringify({
+                        referenceId: o.orderId,
                         orderId: o.orderId,
                         total: o.total,
                         paymentMethod: o.paymentMethod || 'upi',
@@ -595,7 +599,6 @@ export default function AdminDashboardPage() {
                       }),
                     }).catch(() => {})
                   }
-                  // synced
                 } finally {
                   setSyncingOrders(false)
                 }
