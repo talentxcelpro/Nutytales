@@ -458,7 +458,7 @@ export async function POST(request: Request) {
           ) {
             if (typeof provider.sendCatalogMessage === 'function') {
               replyText =
-                'Browse all *271+ NutyTales* single-origin dates, almonds, cashews, walnuts, pistachios, anjeer & gift hampers right here inside WhatsApp!'
+                'Browse our fresh single-origin Dry Fruits, Dates, Almonds, Cashews, Walnuts, Pistachios, Anjeer & Hampers right here inside WhatsApp!'
               sendRes = await provider.sendCatalogMessage({
                 to: phone,
                 bodyText: replyText,
