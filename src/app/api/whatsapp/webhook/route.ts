@@ -484,6 +484,19 @@ export async function POST(request: Request) {
             replyId === 'cat_combos' ||
             /\b(dates?|khajoor|almonds?|badam|cashews?|kaju|walnuts?|akhrot|pistachios?|pista|anjeer|figs?|makhana|saffron|honey|combos?|gifts?)\b/.test(lowerText)
           ) {
+            const keywordMap: Array<[RegExp, string]> = [
+              [/\b(dates?|khajoor)\b/, 'dates'],
+              [/\b(almonds?|badam)\b/, 'almond'],
+              [/\b(cashews?|kaju)\b/, 'cashew'],
+              [/\b(walnuts?|akhrot)\b/, 'walnut'],
+              [/\b(pistachios?|pista)\b/, 'pistachio'],
+              [/\b(anjeer|figs?)\b/, 'anjeer'],
+              [/\bmakhana\b/, 'makhana'],
+              [/\bsaffron\b/, 'saffron'],
+              [/\bhoney\b/, 'honey'],
+              [/\b(combos?|gifts?)\b/, 'signature'],
+            ]
+            const matchedKeyword = keywordMap.find(([re]) => re.test(lowerText))?.[1] || ''
             const items =
               replyId === 'cat_dates'
                 ? searchLiveCatalogue('dates', undefined, 3)
@@ -491,7 +504,7 @@ export async function POST(request: Request) {
                 ? searchLiveCatalogue('almond', undefined, 1).concat(searchLiveCatalogue('cashew', undefined, 1), searchLiveCatalogue('walnut', undefined, 1))
                 : replyId === 'cat_combos'
                 ? searchLiveCatalogue('signature', undefined, 3)
-                : searchLiveCatalogue(lowerText.replace(/khajoor/g, 'dates').replace(/badam/g, 'almond').replace(/kaju/g, 'cashew').replace(/akhrot/g, 'walnut').replace(/pista/g, 'pistachio').replace(/figs?/g, 'anjeer').replace(/gifts?/g, 'signature'), undefined, 3)
+                : searchLiveCatalogue(matchedKeyword, undefined, 3)
 
             for (let i = 0; i < items.length; i++) {
               const p = items[i]
