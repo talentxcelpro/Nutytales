@@ -47,8 +47,34 @@ export async function GET(request: Request) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 })
   }
 
+  // Always include verified paid orders even when > pageSize pending/abandoned rows exist
+  let allOrders = orders || []
+  if (!paymentStatus && !status && !search) {
+    const { data: paidOnly } = await supabase
+      .from('store_orders')
+      .select(
+        'id, order_number, customer_name, customer_email, customer_phone, shipping_address, total_amount, currency, payment_method, payment_status, order_status, fulfillment_status, razorpay_order_id, razorpay_payment_id, created_at'
+      )
+      .or('payment_status.eq.paid,razorpay_payment_id.not.is.null')
+      .order('created_at', { ascending: false })
+      .limit(500)
+
+    if (paidOnly && paidOnly.length > 0) {
+      const seen = new Set(allOrders.map((o: any) => o.id))
+      for (const po of paidOnly) {
+        if (!seen.has(po.id)) {
+          allOrders.push(po)
+          seen.add(po.id)
+        }
+      }
+      allOrders.sort(
+        (a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      )
+    }
+  }
+
   // Fetch order items, shipments & tracking events separately (avoids PostgREST foreign-key join issues)
-  const orderIds = (orders || []).map((o: any) => o.id).filter(Boolean)
+  const orderIds = allOrders.map((o: any) => o.id).filter(Boolean)
   const itemsByOrderId: Record<string, any[]> = {}
   const shipmentsByOrderId: Record<string, any[]> = {}
   const eventsByOrderId: Record<string, any[]> = {}
@@ -99,7 +125,7 @@ export async function GET(request: Request) {
     }
   }
 
-  const ordersWithItems = (orders || []).map((o: any) => {
+  const ordersWithItems = allOrders.map((o: any) => {
     const orderShipments = shipmentsByOrderId[o.id] || []
     const latestShipment = orderShipments.length > 0 ? orderShipments[orderShipments.length - 1] : null
     const orderEvents = eventsByOrderId[o.id] || []
