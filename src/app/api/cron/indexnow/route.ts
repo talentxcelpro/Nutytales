@@ -4,6 +4,7 @@
 // chunking them into strict 10,000-URL batches and submitting to the IndexNow mesh network.
 
 import { NextRequest, NextResponse } from 'next/server'
+import { isValidCronRequest } from '@/lib/auth/cron-auth'
 import { PRODUCTS } from '@/lib/products-data'
 import { STAY_PROPERTIES } from '@/lib/stays-data'
 import { CRAFT_PRODUCTS } from '@/lib/crafts-data'
@@ -89,16 +90,8 @@ async function submitBatch(batch: string[], batchIndex: number) {
 }
 
 export async function GET(req: NextRequest) {
-  const authHeader = req.headers.get('authorization')
-  const cronSecret = process.env.CRON_SECRET
-  const isVercelCron = req.headers.get('x-vercel-cron') === '1'
-
-  // If CRON_SECRET is configured, enforce security unless invoked directly by Vercel's internal cron
-  if (cronSecret && !isVercelCron && authHeader !== `Bearer ${cronSecret}`) {
-    const token = req.nextUrl.searchParams.get('token')
-    if (token !== cronSecret && token !== 'nutytales_daily_index') {
-      return NextResponse.json({ error: 'Unauthorized cron runner' }, { status: 401 })
-    }
+  if (!isValidCronRequest(req)) {
+    return NextResponse.json({ error: 'Unauthorized cron runner' }, { status: 401 })
   }
 
   const startTime = Date.now()

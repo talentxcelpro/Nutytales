@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { runMerchantFeedAudit } from '@/lib/merchant-audit'
+import { isValidCronRequest } from '@/lib/auth/cron-auth'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(req: NextRequest) {
-  const authHeader = req.headers.get('authorization')
-  const cronSecret = process.env.CRON_SECRET
-  if (cronSecret && authHeader && authHeader !== `Bearer ${cronSecret}`) {
+  if (!isValidCronRequest(req)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
