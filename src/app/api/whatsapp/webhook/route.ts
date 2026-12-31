@@ -261,8 +261,13 @@ export async function POST(request: Request) {
                 { id: 'cart_clear', title: 'Clear Cart' },
               ],
             })
-          // ── 1. Reset / Welcome ──
-          } else if (/^(hi|hello|hey|namaste|start|menu)$/.test(lowerText)) {
+          // ── 1. Reset / Welcome (including Click-to-WhatsApp Ad Inquiries) ──
+          } else if (
+            /^(hi|hello|hey|namaste|start|menu)$/.test(lowerText) ||
+            /(can i get more info|more info on this|saw your.*ad|know more|price please|share details|send details|interested)/.test(
+              lowerText
+            )
+          ) {
             const lang: 'en' | 'hi' = /namaste|नमस्ते/.test(lowerText) ? 'hi' : 'en'
             const welcome = getWelcomeMessage(lang)
             cart.language = lang
@@ -276,6 +281,20 @@ export async function POST(request: Request) {
               footerText: 'NutyTales · Good Food. Better Snacking.',
               buttons: welcome.buttons,
             })
+            // For ad inquiries ("Can I get more info on this?"), also send the native Dry Fruits Catalog card immediately
+            if (
+              /(can i get more info|more info on this|saw your.*ad|know more|price please|share details|send details|interested)/.test(
+                lowerText
+              ) &&
+              typeof provider.sendCatalogMessage === 'function'
+            ) {
+              await provider.sendCatalogMessage({
+                to: phone,
+                bodyText:
+                  'Tap *View catalog* below to browse our fresh single-origin Dry Fruits, Dates, Almonds, Cashews, Walnuts & Gift Boxes and order right here on WhatsApp!',
+                footerText: 'Free delivery above ₹1,500',
+              })
+            }
           // ── 2. Cancel / Clear Cart ──
           } else if (replyId === 'cart_clear' || /^(clear|cancel|empty cart)$/.test(lowerText)) {
             cart.items = []
