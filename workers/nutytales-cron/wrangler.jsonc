@@ -11,6 +11,6 @@
     "ENABLE_REORDER_REMINDERS": "false"
   },
   "triggers": {
-    "crons": []
+    "crons": ["*/5 * * * *", "0 2 * * *"]
   }
 }
