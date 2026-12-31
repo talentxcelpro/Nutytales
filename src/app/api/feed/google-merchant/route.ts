@@ -235,12 +235,13 @@ ${highlightsXml}
     </item>`
   })
 
-  const allXmlItems = [...foodItems, ...craftItems, ...giftItems].join('\n')
+  const onlyDryFruits = searchParams.get('category') === 'dryfruits'
+  const allXmlItems = (onlyDryFruits ? foodItems : [...foodItems, ...craftItems, ...giftItems]).join('\n')
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss xmlns:g="http://base.google.com/ns/1.0" version="2.0">
   <channel>
-    <title>Nuty Tales — Single-Origin Himalayan Dry Fruits, GI Certified Crafts &amp; Luxury Gifting</title>
+    <title>${onlyDryFruits ? 'Nuty Tales — Dry Fruits, Dates, Nuts, Saffron &amp; Honey' : 'Nuty Tales — Single-Origin Himalayan Dry Fruits, GI Certified Crafts &amp; Luxury Gifting'}</title>
     <link>${APP_URL}</link>
     <description>Google Merchant Center Official Product Feed for Nuty Tales, Crafts &amp; Gifting</description>
 ${allXmlItems}
