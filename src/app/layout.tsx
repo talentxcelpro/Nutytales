@@ -179,11 +179,11 @@ export default function RootLayout({
           <GoogleOneTap />
         </AuthProvider>
 
-        {/* ── Google Tag Manager (deferred to lazyOnload to improve mobile WebView LCP & TBT) ── */}
+        {/* ── Google Tag Manager (placed inside body to prevent head hydration mismatches) ── */}
         {gtmId && (
           <Script
             id="gtm-script"
-            strategy="lazyOnload"
+            strategy="afterInteractive"
             dangerouslySetInnerHTML={{
               __html: `
                 (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
