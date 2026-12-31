@@ -230,13 +230,13 @@ export async function createWhatsAppOrderAndPaymentLink(cart: WhatsAppCartState)
     return { success: false, error: insertErr?.message || 'Could not create order' }
   }
 
-  // Create order line items
+  // Create order line items (using real store_order_items schema)
   await supabase.from('store_order_items').insert(
     cart.items.map((item) => ({
       order_id: order.id,
       product_id: item.productId,
       product_name: item.name,
-      variant_label: item.variantLabel,
+      product_variant: item.variantLabel,
       quantity: item.quantity,
       unit_price: item.unitPrice,
       total_price: item.unitPrice * item.quantity,
@@ -334,7 +334,7 @@ export async function lookupOrderForWhatsApp(params: {
   }
 
   const { data: shipment } = await supabase
-    .from('order_shipments')
+    .from('store_shipments')
     .select('id, order_id, courier_name, courier_slug, tracking_number, shipment_status, last_synced_at')
     .eq('order_id', order.id)
     .order('created_at', { ascending: false })

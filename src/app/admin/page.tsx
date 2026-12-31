@@ -426,31 +426,35 @@ export default function AdminDashboardPage() {
     setNewCourierUrl('')
   }
 
-  const stats = useMemo(() => {
-    const totalOrders = orders.length
-    const revenue = orders.reduce((sum, o) => sum + (o.status === 'Cancelled' ? 0 : o.total || 0), 0)
-    const paid = orders.filter((o) => Boolean(o.paymentId || (o as any).razorpay_payment_id || (o as any).payment_status === 'paid')).length
-    const pending = orders.filter((o) => !o.status || o.status === 'Pending' || o.status === 'Confirmed').length
-    const cancelled = orders.filter((o) => o.status === 'Cancelled').length
-    const returned = orders.filter((o) => o.status === 'Returned' || o.status === 'RTO').length
-    const aov = totalOrders > 0 ? Math.round(revenue / totalOrders) : 0
-    return { totalOrders, revenue, paid, pending, cancelled, returned, aov }
-  }, [orders])
+  const isPaidOrder = (o: AdminOrder) =>
+    Boolean(o.paymentId || (o as any).razorpay_payment_id || (o as any).payment_status === 'paid')
 
-  const paidOrders = useMemo(() => orders.filter((o) => Boolean(o.paymentId || (o as any).razorpay_payment_id || (o as any).payment_status === 'paid')), [orders])
+  const paidOrders = useMemo(() => orders.filter(isPaidOrder), [orders])
   const paidRevenue = useMemo(
     () => paidOrders.reduce((sum, o) => sum + (o.total || 0), 0),
     [paidOrders]
   )
+
+  const stats = useMemo(() => {
+    const totalOrders = orders.length
+    const paid = paidOrders.length
+    const revenue = paidRevenue
+    const pending = orders.filter((o) => !isPaidOrder(o) && (!o.status || o.status === 'Pending')).length
+    const cancelled = orders.filter((o) => o.status === 'Cancelled').length
+    const returned = orders.filter((o) => o.status === 'Returned' || o.status === 'RTO').length
+    const aov = paid > 0 ? Math.round(revenue / paid) : 0
+    return { totalOrders, revenue, paid, pending, cancelled, returned, aov }
+  }, [orders, paidOrders, paidRevenue])
 
   const customers = useMemo(() => {
     const map = new Map<string, { name: string; phone: string; email: string; address: string; orders: number; spent: number }>()
     orders.forEach((o) => {
       const key = o.customer?.email || o.customer?.phone || o.orderId
       const existing = map.get(key)
+      const orderSpent = isPaidOrder(o) ? o.total || 0 : 0
       if (existing) {
-        existing.orders += 1
-        existing.spent += o.total || 0
+        if (isPaidOrder(o)) existing.orders += 1
+        existing.spent += orderSpent
       } else {
         map.set(key, {
           name: o.customer?.fullName || 'Guest',
@@ -851,10 +855,9 @@ export default function AdminDashboardPage() {
               </div>
             ) : (() => {
               const filtered = visibleOrders.filter((order) => {
-                if (kpiFilter === 'pending') return !order.status || order.status === 'Pending' || order.status === 'Confirmed'
-                if (kpiFilter === 'paid') return Boolean(order.paymentId)
+                if (kpiFilter === 'pending') return !isPaidOrder(order) && (!order.status || order.status === 'Pending')
+                if (kpiFilter === 'paid' || kpiFilter === 'revenue' || kpiFilter === 'aov') return isPaidOrder(order)
                 if (kpiFilter === 'cancelled') return order.status === 'Cancelled'
-                if (kpiFilter === 'revenue' || kpiFilter === 'aov') return order.status !== 'Cancelled'
                 return true
               })
               const totalPages = Math.max(1, Math.ceil(filtered.length / ORDERS_PER_PAGE))
