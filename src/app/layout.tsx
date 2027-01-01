@@ -196,8 +196,8 @@ export default function RootLayout({
           />
         )}
 
-        {/* ── Google Analytics 4 (standalone, without GTM) ── */}
-        {gaId && !gtmId && (
+        {/* ── Google Analytics 4 (always load so window.gtag tracks pageviews & ecommerce events) ── */}
+        {gaId && (
           <>
             <Script
               id="ga4-script"
