@@ -1,10 +1,13 @@
-import { Metadata } from 'next'
-import DatesLandingClient from './DatesLandingClient'
+import type { Metadata } from 'next'
+import { Suspense } from 'react'
+import ShopCatalogClient from '@/components/shop/ShopCatalogClient'
+
+export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'Premium Khajoor & Dates Online India — Medjool, Kalmi, Ajwa | NutyTales',
   description:
-    'Shop India’s curated destination for premium dates (Khajoor). Royal Medjool XL Jumbo (₹1,899) & Normal (₹1,299), Madinah Kalmi (₹1,199), Ajwa, Safawi, Mabroom & Gift Boxes in 250g, 500g, and 1kg packs.',
+    'Shop India’s curated destination for premium dates (Khajoor). Royal Medjool Normal 1kg (₹1,499) & XL Jumbo 1kg (₹1,899), Madinah Kalmi, Ajwa, Safawi, Mabroom & Gift Boxes in 250g, 500g, and 1kg packs.',
   alternates: {
     canonical: 'https://nutytales.com/dates',
   },
@@ -28,5 +31,9 @@ export const metadata: Metadata = {
 }
 
 export default function DatesPage() {
-  return <DatesLandingClient />
+  return (
+    <Suspense>
+      <ShopCatalogClient initialCategory="dates" />
+    </Suspense>
+  )
 }
