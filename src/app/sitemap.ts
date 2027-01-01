@@ -36,6 +36,27 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   // 2. High-Intent Vertical Landing Hubs
   const verticalHubs: MetadataRoute.Sitemap = [
+    // Dedicated Dry Fruit & Nut Category Catalog Pages (same experience as /dates)
+    { url: `${APP_URL}/almonds`, lastModified: now, changeFrequency: "daily", priority: 0.96 },
+    { url: `${APP_URL}/cashews`, lastModified: now, changeFrequency: "daily", priority: 0.96 },
+    { url: `${APP_URL}/raisins`, lastModified: now, changeFrequency: "daily", priority: 0.96 },
+    { url: `${APP_URL}/pistachios`, lastModified: now, changeFrequency: "daily", priority: 0.96 },
+    { url: `${APP_URL}/walnuts`, lastModified: now, changeFrequency: "daily", priority: 0.96 },
+    { url: `${APP_URL}/anjeer`, lastModified: now, changeFrequency: "daily", priority: 0.96 },
+    { url: `${APP_URL}/dates`, lastModified: now, changeFrequency: "daily", priority: 0.98 },
+    { url: `${APP_URL}/berries`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
+    { url: `${APP_URL}/exotic-nuts`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
+    { url: `${APP_URL}/apricots`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
+    { url: `${APP_URL}/makhana`, lastModified: now, changeFrequency: "daily", priority: 0.96 },
+    { url: `${APP_URL}/saffron`, lastModified: now, changeFrequency: "daily", priority: 0.96 },
+    { url: `${APP_URL}/honey`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
+    { url: `${APP_URL}/seeds`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
+    { url: `${APP_URL}/mixed-nuts`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
+    { url: `${APP_URL}/healthy-snacks`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
+    { url: `${APP_URL}/gift-packs`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
+    { url: `${APP_URL}/nutytales-signature`, lastModified: now, changeFrequency: "daily", priority: 0.96 },
+    { url: `${APP_URL}/nutytales-corporate`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
+    { url: `${APP_URL}/daily-nutrition`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
     // Health & Interactive Nutrition Tools
     { url: `${APP_URL}/calculator`, lastModified: now, changeFrequency: "daily", priority: 0.98 },
     { url: `${APP_URL}/compare`, lastModified: now, changeFrequency: "weekly", priority: 0.96 },
