@@ -246,8 +246,11 @@ export async function POST(request: Request) {
             }
             return (
               `✅ ${label} — ₹${price.toLocaleString('en-IN')}\n` +
-              `Delivery: FREE / Total: ₹${price.toLocaleString('en-IN')}\n` +
-              `Reply YES + Name, Address, PIN — payment link yahi bhejta hoon.\n` +
+              `Delivery: FREE / Total: ₹${price.toLocaleString('en-IN')}\n\n` +
+              `Order ke liye reply karein:\n` +
+              `Full Name:\n` +
+              `Full Address + PIN:\n` +
+              `Additional Phone (agar hai):\n\n` +
               `More chahiye? Reply MORE — walnuts, anjeer, kaju, makhana photos+prices dikhata hoon.`
             )
           }
@@ -300,12 +303,16 @@ export async function POST(request: Request) {
               'I am connecting you to our NutyTales team right away. They will assist you personally on this chat.'
             sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
 
-          // ── 0.6. STEP 3 fast-path: "YES + Name, Address, 6-digit PIN" in ONE message ──
+          // ── 0.6. STEP 3 fast-path: "YES + Name, Address, PIN" OR "Full Name: / Full Address + PIN:" ──
           } else if (
-            /^\s*(yes|confirm|ha|haan|ok)\b/i.test(rawText) &&
-            /\b([1-9][0-9]{5})\b/.test(rawText)
+            (/\b([1-9][0-9]{5})\b/.test(rawText) &&
+              (/^\s*(yes|confirm|ha|haan|ok)\b/i.test(rawText) ||
+                /full\s*name|address\s*\+?\s*pin/i.test(rawText)))
           ) {
             const pinMatch = rawText.match(/\b([1-9][0-9]{5})\b/)!
+            const nameLabel = rawText.match(/full\s*name\s*:\s*(.+)/i)?.[1]?.trim()
+            const addrLabel = rawText.match(/full\s*address(?:\s*\+?\s*pin)?\s*:\s*(.+)/i)?.[1]?.trim()
+            const altPhoneLabel = rawText.match(/additional\s*phone[^:]*:\s*([+0-9][0-9\s-]{6,})/i)?.[1]?.trim()
             const cleaned = rawText.replace(/^\s*(yes|confirm|ha|haan|ok)[,\s:-]*/i, '').trim()
             const parts = cleaned.split(/,|\n/).map((x) => x.trim()).filter(Boolean)
             if (!cart.items.length) {
@@ -320,7 +327,10 @@ export async function POST(request: Request) {
                 },
               ]
             }
-            if (parts.length >= 2) {
+            if (nameLabel && addrLabel) {
+              cart.customer_name = nameLabel
+              cart.delivery_address = altPhoneLabel ? `${addrLabel} (Alt: ${altPhoneLabel})` : addrLabel
+            } else if (parts.length >= 2) {
               cart.customer_name = parts[0]
               cart.delivery_address = parts.slice(1).join(', ')
             } else {
