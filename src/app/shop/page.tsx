@@ -32,10 +32,19 @@ export const metadata: Metadata = {
 // Force dynamic rendering so /shop always reflects the latest catalog
 export const dynamic = 'force-dynamic'
 
-export default function ShopPage() {
+export default async function ShopPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ category?: string; origin?: string; sort?: string }>
+}) {
+  const sp = searchParams ? await searchParams : {}
   return (
     <Suspense>
-      <ShopCatalogClient />
+      <ShopCatalogClient
+        initialCategory={sp.category}
+        initialOrigin={sp.origin}
+        initialSort={sp.sort}
+      />
     </Suspense>
   )
 }

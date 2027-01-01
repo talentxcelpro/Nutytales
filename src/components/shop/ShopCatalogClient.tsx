@@ -168,6 +168,12 @@ export default function ShopCatalogClient({
       list.sort((a, b) => b.retailPrice - a.retailPrice)
     } else if (sortBy === 'name-asc') {
       list.sort((a, b) => a.name.localeCompare(b.name))
+    } else if (selectedCategory.toLowerCase() === 'dates') {
+      const priority: Record<string, number> = {
+        'medjool-dates-premium': 0,
+        'royal-medjool-dates-xl-jumbo': 1,
+      }
+      list.sort((a, b) => (priority[a.slug] ?? 99) - (priority[b.slug] ?? 99))
     } else {
       // Featured first
       list.sort((a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0))

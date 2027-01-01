@@ -25,7 +25,7 @@ export interface WhatsAppCartState {
   last_order_id?: string
 }
 
-const FREE_SHIPPING_THRESHOLD = 1500
+const FREE_SHIPPING_THRESHOLD = 1499
 const STANDARD_SHIPPING_FEE = 99
 
 export function getWelcomeMessage(lang: 'en' | 'hi' = 'en') {
@@ -230,13 +230,13 @@ export async function createWhatsAppOrderAndPaymentLink(cart: WhatsAppCartState)
     return { success: false, error: insertErr?.message || 'Could not create order' }
   }
 
-  // Create order line items (using real store_order_items schema)
+  // Create order line items
   await supabase.from('store_order_items').insert(
     cart.items.map((item) => ({
       order_id: order.id,
       product_id: item.productId,
       product_name: item.name,
-      product_variant: item.variantLabel,
+      variant_label: item.variantLabel,
       quantity: item.quantity,
       unit_price: item.unitPrice,
       total_price: item.unitPrice * item.quantity,
@@ -334,7 +334,7 @@ export async function lookupOrderForWhatsApp(params: {
   }
 
   const { data: shipment } = await supabase
-    .from('store_shipments')
+    .from('order_shipments')
     .select('id, order_id, courier_name, courier_slug, tracking_number, shipment_status, last_synced_at')
     .eq('order_id', order.id)
     .order('created_at', { ascending: false })

@@ -261,13 +261,92 @@ export async function POST(request: Request) {
                 { id: 'cart_clear', title: 'Clear Cart' },
               ],
             })
-          // ── 1. Reset / Welcome (including Click-to-WhatsApp Ad Inquiries) ──
-          } else if (
-            /^(hi|hello|hey|namaste|start|menu)$/.test(lowerText) ||
-            /(can i get more info|more info on this|saw your.*ad|know more|price please|share details|send details|interested)/.test(
-              lowerText
+          // ── 0.5. Human Handover (stops bot for this chat immediately) ──
+          } else if (/\b(agent|human|representative|talk to human|speak to human|customer care)\b/.test(lowerText)) {
+            await WhatsAppDbService.updateConversationStatus(
+              conversation.id,
+              'HUMAN_TAKEOVER',
+              undefined,
+              `Customer requested human handover: "${rawText}"`
             )
+            replyText =
+              'I am connecting you to our NutyTales team right away. They will assist you personally on this chat.'
+            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+          // ── 1. Exact Medjool / Khajoor / Dates Price Inquiry (ONE message only) ──
+          } else if (
+            /\b(medjool|khajoor|dates?)\b/.test(lowerText) &&
+            /\b(price|rate|cost|kitna|bhaav|kin na|pic|photo|photos|details|info|available)\b/.test(lowerText)
           ) {
+            replyText =
+              'Royal Medjool 1kg Normal ₹1,499, XL Jumbo ₹1,899. Prices/photos yahan dekho 👉 https://nutytales.com/shop?category=dates Order ke liye link se Buy karo ya reply CONFIRM.'
+            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+          // ── 1b. Retail Bulk Negation / Home 1–2 kg Inquiry (never pitch B2B!) ──
+          } else if (
+            /\b(can'?t|cannot|not|no|don'?t|do not|small|home|family|daily|personal)\b.{0,25}\bbulk\b|\b(1|2|1-2|1,2)\s*(kg|kilo|kilos)\b/.test(
+              lowerText
+            ) &&
+            !(/\b(1[0-9]|[2-9][0-9]|\d{3,})\s*kg\b/.test(lowerText))
+          ) {
+            replyText =
+              'No bulk order needed at all! You can order *1kg* or *2kg* for home:\n\n1️⃣ Royal Medjool Normal 1kg — ₹1,499 (Free Delivery)\n2️⃣ Royal Medjool XL Jumbo 1kg — ₹1,899 (Free Delivery)\n3️⃣ All Dates: https://nutytales.com/shop?category=dates\n\nReply *1*, *2*, or *CONFIRM* to order right here!'
+            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+          // ── 1c. Numeric Order Selection (1 = Normal 1kg, 2 = XL Jumbo 1kg, 3 = All dates) ──
+          } else if (lowerText === '1' && cart.checkout_step === 'browsing') {
+            cart.items = [
+              {
+                productId: 'dat-001',
+                slug: 'medjool-dates-premium',
+                name: 'Royal Medjool Dates (Normal)',
+                variantLabel: '1 kg',
+                unitPrice: 1499,
+                quantity: 1,
+              },
+            ]
+            cart.checkout_step = 'browsing'
+            await saveCart(cart)
+            replyText =
+              'Selected: *Royal Medjool Normal 1kg — ₹1,499 (Free Delivery)*.\nReply *CONFIRM* to share your Name, Address & 6-digit PIN and get your Razorpay payment link.'
+            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+          } else if (lowerText === '2' && cart.checkout_step === 'browsing') {
+            cart.items = [
+              {
+                productId: 'dat-001-xl',
+                slug: 'royal-medjool-dates-xl-jumbo',
+                name: 'Royal Medjool Dates (XL Jumbo)',
+                variantLabel: '1 kg',
+                unitPrice: 1899,
+                quantity: 1,
+              },
+            ]
+            cart.checkout_step = 'browsing'
+            await saveCart(cart)
+            replyText =
+              'Selected: *Royal Medjool XL Jumbo 1kg — ₹1,899 (Free Delivery)*.\nReply *CONFIRM* to share your Name, Address & 6-digit PIN and get your Razorpay payment link.'
+            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+          } else if (lowerText === '3' && cart.checkout_step === 'browsing') {
+            replyText = 'See all NutyTales dates with photos & prices here: https://nutytales.com/shop?category=dates'
+            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+          // ── 1d. CONFIRM / YES -> Ask Name + Address + PIN ONCE (never reset!) ──
+          } else if (/^(confirm|yes|ok|ha|haan|order)$/i.test(rawText) && cart.checkout_step === 'browsing') {
+            if (!cart.items.length) {
+              cart.items = [
+                {
+                  productId: 'dat-001',
+                  slug: 'medjool-dates-premium',
+                  name: 'Royal Medjool Dates (Normal)',
+                  variantLabel: '1 kg',
+                  unitPrice: 1499,
+                  quantity: 1,
+                },
+              ]
+            }
+            cart.checkout_step = 'collect_address'
+            await saveCart(cart)
+            replyText =
+              `${formatCartSummary(cart)}\n\nPlease reply in one message with your:\n*Full Name, Complete Address, and 6-digit PIN code*\n(or reply *1* for Normal 1kg ₹1,499 / *2* for XL Jumbo 1kg ₹1,899).`
+            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+          // ── 1e. Reset / Welcome (ONE message only; no duplicate catalog blast) ──
+          } else if (/^(hi|hello|hey|namaste|start|menu)$/.test(lowerText)) {
             const lang: 'en' | 'hi' = /namaste|नमस्ते/.test(lowerText) ? 'hi' : 'en'
             const welcome = getWelcomeMessage(lang)
             cart.language = lang
@@ -281,20 +360,6 @@ export async function POST(request: Request) {
               footerText: 'NutyTales · Good Food. Better Snacking.',
               buttons: welcome.buttons,
             })
-            // For ad inquiries ("Can I get more info on this?"), also send the native Dry Fruits Catalog card immediately
-            if (
-              /(can i get more info|more info on this|saw your.*ad|know more|price please|share details|send details|interested)/.test(
-                lowerText
-              ) &&
-              typeof provider.sendCatalogMessage === 'function'
-            ) {
-              await provider.sendCatalogMessage({
-                to: phone,
-                bodyText:
-                  'Tap *View catalog* below to browse our fresh single-origin Dry Fruits, Dates, Almonds, Cashews, Walnuts & Gift Boxes and order right here on WhatsApp!',
-                footerText: 'Free delivery above ₹1,500',
-              })
-            }
           // ── 2. Cancel / Clear Cart ──
           } else if (replyId === 'cart_clear' || /^(clear|cancel|empty cart)$/.test(lowerText)) {
             cart.items = []
@@ -374,11 +439,46 @@ export async function POST(request: Request) {
             replyText = `Thanks, *${rawText}*!\n*Step 2/3:* Please reply with your complete *Delivery Address* (House/Flat, Area, City):`
             sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
           } else if (cart.checkout_step === 'collect_address' && rawText.length >= 6) {
-            cart.delivery_address = rawText
-            cart.checkout_step = 'collect_pincode'
-            await saveCart(cart)
-            replyText = `*Step 3/3:* Please reply with your 6-digit *PIN code*:`
-            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+            const pinMatch = rawText.match(/\b([1-9][0-9]{5})\b/)
+            if (pinMatch) {
+              const parts = rawText.split(/,|\n/).map((s) => s.trim()).filter(Boolean)
+              if (!cart.customer_name && parts.length >= 2) {
+                cart.customer_name = parts[0]
+                cart.delivery_address = parts.slice(1).join(', ')
+              } else {
+                cart.delivery_address = rawText
+              }
+              cart.pincode = pinMatch[1]
+              cart.checkout_step = 'payment_pending'
+              const orderRes = await createWhatsAppOrderAndPaymentLink(cart)
+              if (orderRes.success && orderRes.paymentUrl) {
+                cart.last_order_id = orderRes.orderNumber
+                cart.checkout_step = 'browsing'
+                cart.items = []
+                await saveCart(cart)
+                replyText = [
+                  `✅ *Order ${orderRes.orderNumber} Created!*`,
+                  `💰 Total Payable: *₹${orderRes.total}* (Free Delivery)`,
+                  `📍 Delivery: ${cart.delivery_address}, PIN: ${cart.pincode}`,
+                  '',
+                  `Pay securely via *UPI / Card / NetBanking* (Razorpay):`,
+                  orderRes.paymentUrl,
+                  '',
+                  `Reply *CONFIRM* again if you need a retry link.`,
+                ].join('\n')
+              } else {
+                cart.checkout_step = 'confirm_summary'
+                await saveCart(cart)
+                replyText = `We couldn't generate your Razorpay link right now (${orderRes.error || 'temporary issue'}). Reply *CONFIRM* to retry immediately.`
+              }
+              sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+            } else {
+              cart.delivery_address = rawText
+              cart.checkout_step = 'collect_pincode'
+              await saveCart(cart)
+              replyText = `Got it! Please reply with your 6-digit *PIN code*:`
+              sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+            }
           } else if (cart.checkout_step === 'collect_pincode') {
             if (!isValidIndianPincode(rawText)) {
               replyText = `That doesn't look like a valid 6-digit Indian PIN code. Please try again (e.g. *201301*):`
@@ -531,8 +631,12 @@ export async function POST(request: Request) {
               ],
             })
             replyText = `Sent ${items.length} products with photos.`
-          // ── 9. In-WhatsApp Live Order Tracking ──
-          } else if (replyId === 'menu_track' || /nt-(ord|wa)-\d{4}-\d+/i.test(lowerText)) {
+          // ── 9. In-WhatsApp Live Order Tracking (ONLY on explicit track/order status or Order ID) ──
+          } else if (
+            replyId === 'menu_track' ||
+            /\b(track|order status|where is my order|my order)\b/.test(lowerText) ||
+            /nt-(ord|wa)-\d{4}-\d+/i.test(lowerText)
+          ) {
             const orderMatch = rawText.match(/NT-(?:ORD|WA)-\d{4}-\d+/i)
             replyText = await lookupOrderForWhatsApp({
               orderNumber: orderMatch?.[0],

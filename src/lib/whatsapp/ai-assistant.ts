@@ -47,18 +47,11 @@ export class NutyTalesAiAssistant {
     // 2. Detect Language: Hindi or English
     const isHindi = this.detectHindi(lower)
 
-    // 2b. Handle numeric menu selections (1, 2, 3, 4)
+    // 2b. Numeric choice safety: "1" / "2" / "3" are NEVER order tracking in retail flows
     if (lower === '1') {
-      const makhana = PRODUCTS.find((p) => p.slug === 'makhana-grade-a-fox-nuts')
-      const signature = PRODUCTS.find((p) => p.slug === 'signature-royale-box')
-      const almonds = PRODUCTS.find((p) => p.slug === 'mamra-almonds-kashmiri-badam')
       return {
         replyText:
-          `Here are our most popular Nuty Tales selections:\n\n` +
-          (signature ? `👑 *${signature.name}* — ₹${signature.retailPrice.toLocaleString('en-IN')}\n👉 https://nutytales.com/shop/${signature.slug}\n\n` : '') +
-          (makhana ? `⚪ *${makhana.name}* — ₹${makhana.retailPrice.toLocaleString('en-IN')}/kg\n👉 https://nutytales.com/shop/${makhana.slug}\n\n` : '') +
-          (almonds ? `🌰 *${almonds.name}* — ₹${almonds.retailPrice.toLocaleString('en-IN')}/kg\n👉 https://nutytales.com/shop/${almonds.slug}\n\n` : '') +
-          `Type any product name (e.g., "Walnuts", "Saffron", "Dates", "Signature") for full details & pack sizes!`,
+          'Great choice! *Royal Medjool Normal 1kg — ₹1,499 (Free Delivery)*.\nReply *CONFIRM* to share your Name, Address & PIN and get your Razorpay payment link.',
         detectedIntent: 'product_enquiry',
         requiresHumanHandover: false,
       }
@@ -66,28 +59,15 @@ export class NutyTalesAiAssistant {
     if (lower === '2') {
       return {
         replyText:
-          'Please share your Order ID (e.g. NT-ORD-2026-XXXXXX) so I can retrieve your live tracking information for you.',
-        detectedIntent: 'order_tracking_query',
+          'Great choice! *Royal Medjool XL Jumbo 1kg — ₹1,899 (Free Delivery)*.\nReply *CONFIRM* to share your Name, Address & PIN and get your Razorpay payment link.',
+        detectedIntent: 'product_enquiry',
         requiresHumanHandover: false,
       }
     }
     if (lower === '3') {
       return {
-        replyText:
-          'Thank you for considering NutyTales for your wedding & corporate gifting! 🎁\n\n' +
-          'We offer our **NutyTales Signature** navy-and-gold reusable tins (starting ₹749) and bespoke hampers.\n' +
-          'May I know approximately how many gift boxes you need and your preferred budget per box? Or browse here: https://nutytales.com/shop?category=nutytales-corporate',
-        detectedIntent: 'corporate_gifting',
-        requiresHumanHandover: false,
-      }
-    }
-    if (lower === '4') {
-      return {
-        replyText:
-          'Welcome to NutyTales Wholesale B2B! 📦\n\n' +
-          'We supply bulk dry fruits, makhana, and saffron with tiered B2B pricing (5 kg to 100+ kg) and GST invoicing.\n' +
-          'Explore wholesale rates or request a bulk quote here: https://nutytales.com/wholesale',
-        detectedIntent: 'wholesale_enquiry',
+        replyText: 'See all NutyTales dates with photos & prices here: https://nutytales.com/shop?category=dates',
+        detectedIntent: 'product_enquiry',
         requiresHumanHandover: false,
       }
     }
@@ -143,10 +123,13 @@ export class NutyTalesAiAssistant {
       }
     }
 
-    // 5. Match Bulk / Wholesale / B2B Queries (exclude negations like "can't buy in bulk" / "not bulk")
-    const isBulkNegated = /\b(can'?t|cannot|not|no|don'?t|do not|small|home|family|1\s*kg|2\s*kg|500\s*g|250\s*g)\b.{0,20}\bbulk\b|\bbulk\b.{0,15}\b(no|not|nahi)\b/.test(lower)
+    // 5. Match Bulk / Wholesale / B2B Queries ONLY with explicit >=10kg quantity and NO retail negation
+    const qtyMatch = lower.match(/(\d+)\s*kg\b/)
+    const qtyKg = qtyMatch ? Number(qtyMatch[1]) : 0
+    const isBulkNegated = /\b(can'?t|cannot|not|no|don'?t|do not|small|home|family|daily|personal|1\s*kg|2\s*kg|500\s*g|250\s*g)\b/.test(lower)
     if (
       !isBulkNegated &&
+      qtyKg >= 10 &&
       (lower.includes('wholesale') ||
         lower.includes('bulk') ||
         lower.includes('b2b') ||
