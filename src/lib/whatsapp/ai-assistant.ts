@@ -143,14 +143,16 @@ export class NutyTalesAiAssistant {
       }
     }
 
-    // 5. Match Bulk / Wholesale / B2B Queries
+    // 5. Match Bulk / Wholesale / B2B Queries (exclude negations like "can't buy in bulk" / "not bulk")
+    const isBulkNegated = /\b(can'?t|cannot|not|no|don'?t|do not|small|home|family|1\s*kg|2\s*kg|500\s*g|250\s*g)\b.{0,20}\bbulk\b|\bbulk\b.{0,15}\b(no|not|nahi)\b/.test(lower)
     if (
-      lower.includes('wholesale') ||
-      lower.includes('bulk') ||
-      lower.includes('b2b') ||
-      lower.includes('dealer') ||
-      lower.includes('distributor') ||
-      lower.includes('commercial')
+      !isBulkNegated &&
+      (lower.includes('wholesale') ||
+        lower.includes('bulk') ||
+        lower.includes('b2b') ||
+        lower.includes('dealer') ||
+        lower.includes('distributor') ||
+        lower.includes('commercial'))
     ) {
       return {
         replyText: isHindi
@@ -197,8 +199,8 @@ export class NutyTalesAiAssistant {
     ) {
       return {
         replyText: isHindi
-          ? 'Delivery Information: 🚚\n• Metro cities: 2-3 business days\n• Rest of India: 3-5 business days\n• ₹999 se upar ke sabhi orders par FREE Shipping hai! (₹999 se kam par ₹99 standard charge).\n• Sabhi packets nitrogen-flushed seal ke saath deliver hote hain.'
-          : 'Delivery Information: 🚚\n• Metro cities (Delhi-NCR, Mumbai, Bengaluru): 2-3 business days\n• Rest of India: 3-5 business days\n• FREE Express Shipping on all orders above ₹999! (Standard ₹99 charge for orders under ₹999).\n• All packs are vacuum or nitrogen-sealed to lock in crispness.',
+          ? 'Delivery Information: 🚚\n• Metro cities: 2-3 business days\n• Rest of India: 3-5 business days\n• ₹1,500 se upar ke sabhi orders par FREE Shipping hai! (₹1,500 se kam par ₹99 standard charge).\n• Sabhi packets nitrogen-flushed seal ke saath deliver hote hain.\n\nOrder karne ke liye *SHOP* reply karein!'
+          : 'Delivery Information: 🚚\n• Metro cities (Delhi-NCR, Mumbai, Bengaluru): 2-3 business days\n• Rest of India: 3-5 business days\n• FREE Express Shipping on all orders above ₹1,500! (Standard ₹99 charge for orders under ₹1,500).\n• All packs are vacuum or nitrogen-sealed to lock in crispness.\n\nNo minimum/bulk order needed! Reply *SHOP* to browse & order 250g, 500g, or 1kg right here on WhatsApp.',
         detectedIntent: 'delivery_info',
         requiresHumanHandover: false,
       }
@@ -236,13 +238,13 @@ export class NutyTalesAiAssistant {
           `Grade: ${matchedProduct.grade}\n` +
           `Price: ₹${priceFormatted}/kg (Pack options: ${variantsText})\n\n` +
           `${matchedProduct.shortDesc}\n\n` +
-          `Aap ise direct hamari website par order kar sakte hain: https://nutytales.com/shop/${matchedProduct.slug}`
+          `Isse cart mein add karne ke liye *ADD ${matchedProduct.name.split(' ')[0]}* reply karein — no bulk order needed!`
         : `*${matchedProduct.name}*\n` +
           `📍 Origin: ${matchedProduct.origin}\n` +
           `⭐ Grade: ${matchedProduct.grade}\n` +
           `💰 Price: ₹${priceFormatted}/kg (Available in: ${variantsText})\n\n` +
-          `Description: ${matchedProduct.shortDesc}\n\n` +
-          `Order online with fast delivery: https://nutytales.com/shop/${matchedProduct.slug}`
+          `No bulk order needed — order 250g, 500g, or 1kg right here on WhatsApp!\n` +
+          `Reply *ADD ${matchedProduct.name.split(' ')[0]}* to add to cart and get your instant UPI payment link.`
 
       return {
         replyText: reply,
@@ -259,21 +261,21 @@ export class NutyTalesAiAssistant {
       }
     }
 
-    // 10. General / Greeting / Fallback
+    // 10. General / Greeting / Fallback (retail-first, no B2B push!)
     return {
       replyText: isHindi
-        ? 'Namaste! 🙏 Nuty Tales mein aapka swagat hai. Main aapki kya sahayata kar sakta hoon?\n\n' +
-          '• Dry fruits ke bhaav ya pack sizes (Makhana, Badam, Akhrot, Kesar)\n' +
-          '• Order tracking\n' +
-          '• Wedding hampers & gifting\n' +
-          '• Wholesale bulk quotes\n\n' +
-          'Aap apna prashna yahan likh sakte hain ya "Agent" type karke human support se baat kar sakte hain.'
-        : 'Hello & Welcome to Nuty Tales! 🌿 How may I assist you today?\n\n' +
-          '1. Product details & pricing (Makhana, Almonds, Walnuts, Saffron, Honey)\n' +
-          '2. Track an order\n' +
-          '3. Wedding hampers & corporate gifting\n' +
-          '4. Wholesale B2B bulk supply\n\n' +
-          'Feel free to type your question, or reply "Agent" to speak directly with our team.',
+        ? 'Namaste! 🙏 NutyTales mein aapka swagat hai.\n\n' +
+          'No bulk order needed — aap 250g, 500g ya 1kg direct WhatsApp par order kar sakte hain!\n\n' +
+          '• *SHOP* likhein hamara Dry Fruits Catalog dekhne ke liye\n' +
+          '• Kisi bhi product ka naam likhein (Medjool, Ajwa, Badam, Kaju, Akhrot, Anjeer)\n' +
+          '• *Track My Order* live courier status ke liye\n' +
+          '• *Agent* hamari team se seedhe baat karne ke liye'
+        : 'Welcome to NutyTales! 🌿 Order fresh 250g, 500g, or 1kg packs right here on WhatsApp — *no bulk order needed*.\n\n' +
+          '• Reply *SHOP* to open our Dry Fruits Catalog\n' +
+          '• Type any product name (Medjool, Ajwa, Almonds, Cashews, Walnuts, Anjeer)\n' +
+          '• Reply *CHECKOUT* to pay via UPI/Card\n' +
+          '• Reply *Track My Order* for live delivery status\n' +
+          '• Reply *Agent* to chat personally with our team',
       detectedIntent: 'general_greeting',
       requiresHumanHandover: false,
     }
