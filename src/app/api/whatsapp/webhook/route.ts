@@ -226,6 +226,33 @@ export async function POST(request: Request) {
           let replyText = ''
           let sendRes: { success: boolean; messageId: string; error?: string } = { success: false, messageId: '' }
 
+          // ── Command Guard helper: commands are NEVER saved as customer name/address ──
+          const isReservedCommand = /^(1|2|3|add|confirm|yes|y|ok|ha|haan|shop|checkout|more|pic|photo|photos|agent|human|clear|cancel|hi|hello|hey|namaste|start|menu|track)$/i.test(rawText)
+          const medjoolPhotoUrl = `${baseUrl}/images/medjool-dates-bowl.jpg`
+          const medjoolStep1Caption =
+            'Royal Medjool Khajoor 👇\n' +
+            '1) Normal 1kg — ₹1,499 (FREE Delivery)\n' +
+            '2) XL Jumbo 1kg — ₹1,899 (FREE Delivery)\n' +
+            'Reply 1 or 2 to order. All 16 dates: https://nutytales.com/shop?category=dates'
+
+          const buildStep2Caption = (label: string, price: number) => {
+            if (cart.delivery_address && cart.pincode) {
+              return (
+                `✅ ${label} — ₹${price.toLocaleString('en-IN')}\n` +
+                `Delivery: FREE / Total: ₹${price.toLocaleString('en-IN')}\n` +
+                `${cart.delivery_address}, PIN ${cart.pincode} par bhejun? Reply YES\n` +
+                `More chahiye? Reply MORE — walnuts, anjeer, kaju, makhana photos+prices dikhata hoon.`
+              )
+            }
+            return (
+              `✅ ${label} — ₹${price.toLocaleString('en-IN')}\n` +
+              `Delivery: FREE / Total: ₹${price.toLocaleString('en-IN')}\n` +
+              `Reply YES + Name, Address, PIN — payment link yahi bhejta hoon.\n` +
+              `More chahiye? Reply MORE — walnuts, anjeer, kaju, makhana photos+prices dikhata hoon.`
+            )
+          }
+
+          
           // ── 0. Native WhatsApp Catalog Cart ("View received cart" → msg.type === 'order') ──
           if (inbound.type === 'order' && inbound.orderItems && inbound.orderItems.length > 0) {
             const { PRODUCTS } = await import('@/lib/products-data')
@@ -272,26 +299,102 @@ export async function POST(request: Request) {
             replyText =
               'I am connecting you to our NutyTales team right away. They will assist you personally on this chat.'
             sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
-          // ── 1. Exact Medjool / Khajoor / Dates Price Inquiry (ONE message only) ──
+
+          // ── 0.6. STEP 3 fast-path: "YES + Name, Address, 6-digit PIN" in ONE message ──
           } else if (
-            /\b(medjool|khajoor|dates?)\b/.test(lowerText) &&
-            /\b(price|rate|cost|kitna|bhaav|kin na|pic|photo|photos|details|info|available)\b/.test(lowerText)
+            /^\s*(yes|confirm|ha|haan|ok)\b/i.test(rawText) &&
+            /\b([1-9][0-9]{5})\b/.test(rawText)
           ) {
-            replyText =
-              'Royal Medjool 1kg Normal ₹1,499, XL Jumbo ₹1,899. Prices/photos yahan dekho 👉 https://nutytales.com/shop?category=dates Order ke liye link se Buy karo ya reply CONFIRM.'
+            const pinMatch = rawText.match(/\b([1-9][0-9]{5})\b/)!
+            const cleaned = rawText.replace(/^\s*(yes|confirm|ha|haan|ok)[,\s:-]*/i, '').trim()
+            const parts = cleaned.split(/,|\n/).map((x) => x.trim()).filter(Boolean)
+            if (!cart.items.length) {
+              cart.items = [
+                {
+                  productId: 'dat-001',
+                  slug: 'medjool-dates-premium',
+                  name: 'Royal Medjool Dates (Normal)',
+                  variantLabel: '1 kg',
+                  unitPrice: 1499,
+                  quantity: 1,
+                },
+              ]
+            }
+            if (parts.length >= 2) {
+              cart.customer_name = parts[0]
+              cart.delivery_address = parts.slice(1).join(', ')
+            } else {
+              cart.customer_name = cart.customer_name || contact.name || 'Customer'
+              cart.delivery_address = cleaned
+            }
+            cart.pincode = pinMatch[1]
+            const orderRes = await createWhatsAppOrderAndPaymentLink(cart)
+            if (orderRes.success && orderRes.paymentUrl) {
+              const firstItem = cart.items[0]
+              replyText =
+                `Order confirmed ✅ ${firstItem.name} ${firstItem.variantLabel} ₹${Number(orderRes.total).toLocaleString('en-IN')}\n` +
+                `Pay yahan 👉 ${orderRes.paymentUrl}\n` +
+                `Payment ke baad confirmation + tracking yahi milega.`
+              cart.last_order_id = orderRes.orderNumber
+              cart.checkout_step = 'browsing'
+              cart.items = []
+              await saveCart(cart)
+            } else {
+              cart.checkout_step = 'confirm_summary'
+              await saveCart(cart)
+              replyText = `Payment link retry needed (${orderRes.error || 'temporary issue'}). Reply YES to get a fresh Razorpay link.`
+            }
             sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
-          // ── 1b. Retail Bulk Negation / Home 1–2 kg Inquiry (never pitch B2B!) ──
+
+          // ── 0.7. STEP 3 prefilled: plain "YES" when address & PIN already saved ──
           } else if (
-            /\b(can'?t|cannot|not|no|don'?t|do not|small|home|family|daily|personal)\b.{0,25}\bbulk\b|\b(1|2|1-2|1,2)\s*(kg|kilo|kilos)\b/.test(
-              lowerText
-            ) &&
-            !(/\b(1[0-9]|[2-9][0-9]|\d{3,})\s*kg\b/.test(lowerText))
+            /^\s*(yes|confirm|ha|haan)\s*$/i.test(rawText) &&
+            cart.delivery_address &&
+            cart.pincode &&
+            cart.items.length > 0
           ) {
-            replyText =
-              'No bulk order needed at all! You can order *1kg* or *2kg* for home:\n\n1️⃣ Royal Medjool Normal 1kg — ₹1,499 (Free Delivery)\n2️⃣ Royal Medjool XL Jumbo 1kg — ₹1,899 (Free Delivery)\n3️⃣ All Dates: https://nutytales.com/shop?category=dates\n\nReply *1*, *2*, or *CONFIRM* to order right here!'
+            const orderRes = await createWhatsAppOrderAndPaymentLink(cart)
+            if (orderRes.success && orderRes.paymentUrl) {
+              const firstItem = cart.items[0]
+              replyText =
+                `Order confirmed ✅ ${firstItem.name} ${firstItem.variantLabel} ₹${Number(orderRes.total).toLocaleString('en-IN')}\n` +
+                `Pay yahan 👉 ${orderRes.paymentUrl}\n` +
+                `Payment ke baad confirmation + tracking yahi milega.`
+              cart.last_order_id = orderRes.orderNumber
+              cart.checkout_step = 'browsing'
+              cart.items = []
+              await saveCart(cart)
+            } else {
+              replyText = `Payment link retry needed (${orderRes.error || 'temporary issue'}). Reply YES to get a fresh Razorpay link.`
+            }
             sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
-          // ── 1c. Numeric Order Selection (1 = Normal 1kg, 2 = XL Jumbo 1kg, 3 = All dates) ──
-          } else if (lowerText === '1' && cart.checkout_step === 'browsing') {
+
+          // ── 1. STEP 1 — Product-First Photo Card (ONE message only; clears stale non-Medjool cart!) ──
+          } else if (
+            /^(hi|hello|hey|namaste|start|menu|pic|photo|photos|dates?|khajoor|medjool)$/i.test(rawText) ||
+            (/\b(medjool|khajoor|dates?)\b/.test(lowerText) &&
+              /\b(price|rate|cost|kitna|bhaav|kin na|pic|photo|photos|details|info|available|what)\b/.test(lowerText)) ||
+            (/\b(can'?t|cannot|not|no|don'?t|do not|small|home|family|daily|personal)\b.{0,25}\bbulk\b|\b(1|2|1-2|1,2)\s*(kg|kilo|kilos)\b/.test(lowerText) &&
+              !(/\b(1[0-9]|[2-9][0-9]|\d{3,})\s*kg\b/.test(lowerText)))
+          ) {
+            // Clear stale non-Medjool cart (fixes Kids Daily Nutrition Pack bug!)
+            if (cart.items.some((i) => !i.slug.includes('medjool'))) {
+              cart.items = []
+            }
+            cart.checkout_step = 'browsing'
+            await saveCart(cart)
+            replyText = medjoolStep1Caption
+            sendRes = await provider.sendImageMessage({
+              to: phone,
+              imageUrl: medjoolPhotoUrl,
+              caption: medjoolStep1Caption,
+            })
+
+          // ── 1b. STEP 2 — Numeric 1/2 or ADD Normal/XL (ONE photo message, cart visible!) ──
+          } else if (
+            lowerText === '1' ||
+            /\badd\s+normal\b/i.test(rawText)
+          ) {
             cart.items = [
               {
                 productId: 'dat-001',
@@ -304,10 +407,16 @@ export async function POST(request: Request) {
             ]
             cart.checkout_step = 'browsing'
             await saveCart(cart)
-            replyText =
-              'Selected: *Royal Medjool Normal 1kg — ₹1,499 (Free Delivery)*.\nReply *CONFIRM* to share your Name, Address & 6-digit PIN and get your Razorpay payment link.'
-            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
-          } else if (lowerText === '2' && cart.checkout_step === 'browsing') {
+            replyText = buildStep2Caption('Royal Medjool Normal 1kg', 1499)
+            sendRes = await provider.sendImageMessage({
+              to: phone,
+              imageUrl: medjoolPhotoUrl,
+              caption: replyText,
+            })
+          } else if (
+            lowerText === '2' ||
+            /\badd\s+(xl|jumbo)\b/i.test(rawText)
+          ) {
             cart.items = [
               {
                 productId: 'dat-001-xl',
@@ -320,13 +429,32 @@ export async function POST(request: Request) {
             ]
             cart.checkout_step = 'browsing'
             await saveCart(cart)
-            replyText =
-              'Selected: *Royal Medjool XL Jumbo 1kg — ₹1,899 (Free Delivery)*.\nReply *CONFIRM* to share your Name, Address & 6-digit PIN and get your Razorpay payment link.'
+            replyText = buildStep2Caption('Royal Medjool XL Jumbo 1kg', 1899)
+            sendRes = await provider.sendImageMessage({
+              to: phone,
+              imageUrl: medjoolPhotoUrl,
+              caption: replyText,
+            })
+          } else if (lowerText === '3') {
+            replyText = 'All 16 NutyTales dates with photos & prices: https://nutytales.com/shop?category=dates'
             sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
-          } else if (lowerText === '3' && cart.checkout_step === 'browsing') {
-            replyText = 'See all NutyTales dates with photos & prices here: https://nutytales.com/shop?category=dates'
-            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
-          // ── 1d. CONFIRM / YES -> Ask Name + Address + PIN ONCE (never reset!) ──
+
+          // ── 1c. MORE (upsell without breaking cart or checkout!) ──
+          } else if (/^more$/i.test(rawText)) {
+            const extras = ['walnut', 'anjeer', 'cashew', 'makhana']
+              .map((kw) => searchLiveCatalogue(kw, undefined, 1)[0])
+              .filter(Boolean)
+            for (const p of extras) {
+              const price = p.variants?.[0]?.retailPrice ?? p.retailPrice
+              const imgUrl = getWhatsAppImageUrl(p, baseUrl)
+              const caption = `*${p.name}* — ₹${price.toLocaleString('en-IN')}\nReply ADD ${p.name.split(' ')[0]}`
+              sendRes = imgUrl
+                ? await provider.sendImageMessage({ to: phone, imageUrl: imgUrl, caption })
+                : await provider.sendTextMessage({ to: phone, text: caption })
+            }
+            replyText = 'Sent MORE products (cart kept intact).'
+
+          // ── 1d. CONFIRM / YES without address yet -> Step 2 (NEVER save command as name!) ──
           } else if (/^(confirm|yes|ok|ha|haan|order)$/i.test(rawText) && cart.checkout_step === 'browsing') {
             if (!cart.items.length) {
               cart.items = [
@@ -342,24 +470,25 @@ export async function POST(request: Request) {
             }
             cart.checkout_step = 'collect_address'
             await saveCart(cart)
-            replyText =
-              `${formatCartSummary(cart)}\n\nPlease reply in one message with your:\n*Full Name, Complete Address, and 6-digit PIN code*\n(or reply *1* for Normal 1kg ₹1,499 / *2* for XL Jumbo 1kg ₹1,899).`
-            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
-          // ── 1e. Reset / Welcome (ONE message only; no duplicate catalog blast) ──
-          } else if (/^(hi|hello|hey|namaste|start|menu)$/.test(lowerText)) {
-            const lang: 'en' | 'hi' = /namaste|नमस्ते/.test(lowerText) ? 'hi' : 'en'
-            const welcome = getWelcomeMessage(lang)
-            cart.language = lang
+            const firstItem = cart.items[0]
+            replyText = buildStep2Caption(`${firstItem.name} ${firstItem.variantLabel}`, firstItem.unitPrice)
+            sendRes = await provider.sendImageMessage({
+              to: phone,
+              imageUrl: medjoolPhotoUrl,
+              caption: replyText,
+            })
+
+          // ── 1e. Prevent reserved command words ("Shop", "Checkout", etc.) from becoming customer_name ──
+          } else if (isReservedCommand && (cart.checkout_step === 'collect_name' || cart.checkout_step === 'collect_address' || cart.checkout_step === 'collect_pincode')) {
             cart.checkout_step = 'browsing'
             await saveCart(cart)
-            replyText = welcome.text
-            sendRes = await provider.sendInteractiveMessage({
+            replyText = medjoolStep1Caption
+            sendRes = await provider.sendImageMessage({
               to: phone,
-              headerImageUrl: `${baseUrl}/images/whatsapp-welcome-banner.jpg`,
-              bodyText: welcome.text,
-              footerText: 'NutyTales · Good Food. Better Snacking.',
-              buttons: welcome.buttons,
+              imageUrl: medjoolPhotoUrl,
+              caption: medjoolStep1Caption,
             })
+
           // ── 2. Cancel / Clear Cart ──
           } else if (replyId === 'cart_clear' || /^(clear|cancel|empty cart)$/.test(lowerText)) {
             cart.items = []
@@ -398,11 +527,11 @@ export async function POST(request: Request) {
           // ── 4. Start Checkout ──
           } else if (replyId === 'cart_checkout' || /^(checkout|buy|order now|proceed)$/.test(lowerText)) {
             if (!cart.items.length) {
-              replyText = 'Your cart is empty! Tap *Shop Products* to add items first.'
-              sendRes = await provider.sendInteractiveMessage({
+              replyText = medjoolStep1Caption
+              sendRes = await provider.sendImageMessage({
                 to: phone,
-                bodyText: replyText,
-                buttons: [{ id: 'menu_shop', title: 'Shop Products' }],
+                imageUrl: medjoolPhotoUrl,
+                caption: medjoolStep1Caption,
               })
             } else {
               cart.checkout_step = 'collect_name'
