@@ -72,33 +72,29 @@ export class NutyTalesAiAssistant {
       }
     }
 
-    // 3. Match Order Status & Tracking Enquiries (extract preserving uppercase from raw)
-    const rawOrderMatch = raw.match(/NT-ORD-[A-Za-z0-9\-]+/i) || raw.match(/order\s*#?([A-Za-z0-9\-]{5,})/i)
+    // 3. Match Order Status & Tracking Enquiries (strict ID extraction — never capture English words like STATUS/REFERENCE)
+    const rawOrderMatch =
+      raw.match(/NT-(?:ORD|WA)-\d{4}-\d+/i) ||
+      raw.match(/\border_[A-Za-z0-9]{8,}\b/i)
     if (
       rawOrderMatch ||
-      lower.includes('order') ||
-      lower.includes('track') ||
-      lower.includes('status') ||
-      lower.includes('kahan hai') ||
-      lower.includes('kab aayega')
+      /\b(track|order status|where is my order|kahan hai|kab aayega)\b/i.test(lower)
     ) {
-      const orderId = rawOrderMatch
-        ? (rawOrderMatch[0].toUpperCase().startsWith('NT-ORD-') ? rawOrderMatch[0].toUpperCase() : (rawOrderMatch[1] || rawOrderMatch[0]).toUpperCase())
-        : null
+      const orderId = rawOrderMatch ? rawOrderMatch[0].toUpperCase() : null
 
       if (orderId) {
         return {
           replyText: isHindi
-            ? `Namaste! Aapke order #${orderId} ka live status dekhne ke liye kripya is link par click karein: https://nutytales.com/orders/track?id=${encodeURIComponent(orderId)}. Hamari team express courier se pack karke bhejti hai.`
-            : `Hello! 📦 You can check real-time tracking for order #${orderId} here: https://nutytales.com/orders/track?id=${encodeURIComponent(orderId)}. Packages typically reach within 2-4 business days.`,
+            ? `Aapke order #${orderId} ka live status yahan dekhein: https://nutytales.com/orders/track?id=${encodeURIComponent(orderId)}`
+            : `Track order #${orderId} live here: https://nutytales.com/orders/track?id=${encodeURIComponent(orderId)}`,
           detectedIntent: 'order_tracking',
           requiresHumanHandover: false,
         }
       } else {
         return {
           replyText: isHindi
-            ? 'Kripya apna Order ID (jaise NT-ORD-2026-XXXXXX) share karein taaki main aapka live courier status check kar sakoon.'
-            : 'Please share your Order ID (e.g. NT-ORD-2026-XXXXXX) so I can retrieve your live tracking information for you.',
+            ? 'Kripya apna Order ID (jaise NT-ORD-2026-XXXXXX) bhejein, main live status abhi check karta hoon.'
+            : 'Please share your Order ID (e.g. NT-ORD-2026-XXXXXX) and I will check live tracking right away.',
           detectedIntent: 'order_tracking_query',
           requiresHumanHandover: false,
         }
@@ -172,7 +168,23 @@ export class NutyTalesAiAssistant {
       }
     }
 
-    // 7. Match Shipping / Delivery Timeline / Charges
+    // 7. Match COD / Cash on Delivery FIRST (before generic "delivery" check!)
+    if (/\b(cod|cash on delivery|cash delivery)\b/i.test(lower)) {
+      const codEnabled = process.env.COD_ENABLED === 'true'
+      return {
+        replyText: codEnabled
+          ? isHindi
+            ? 'Haan, COD available hai (eligible pincodes par). Order karne ke liye product ka naam ya 1/2 reply karein.'
+            : 'Yes, Cash on Delivery is available on eligible pin codes. Reply with the product name or 1/2 to order.'
+          : isHindi
+            ? 'COD available nahi hai, UPI/Card payment link se order confirm hota hai, tracking yahi milega.'
+            : 'COD is not available. Orders are confirmed via secure UPI/Card payment link, and tracking is shared right here.',
+        detectedIntent: 'cod_inquiry',
+        requiresHumanHandover: false,
+      }
+    }
+
+    // 7b. Match Shipping / Delivery Timeline / Charges
     if (
       lower.includes('delivery') ||
       lower.includes('shipping') ||
@@ -182,8 +194,8 @@ export class NutyTalesAiAssistant {
     ) {
       return {
         replyText: isHindi
-          ? 'Delivery Information: 🚚\n• Metro cities: 2-3 business days\n• Rest of India: 3-5 business days\n• ₹1,500 se upar ke sabhi orders par FREE Shipping hai! (₹1,500 se kam par ₹99 standard charge).\n• Sabhi packets nitrogen-flushed seal ke saath deliver hote hain.\n\nOrder karne ke liye *SHOP* reply karein!'
-          : 'Delivery Information: 🚚\n• Metro cities (Delhi-NCR, Mumbai, Bengaluru): 2-3 business days\n• Rest of India: 3-5 business days\n• FREE Express Shipping on all orders above ₹1,500! (Standard ₹99 charge for orders under ₹1,500).\n• All packs are vacuum or nitrogen-sealed to lock in crispness.\n\nNo minimum/bulk order needed! Reply *SHOP* to browse & order 250g, 500g, or 1kg right here on WhatsApp.',
+          ? 'Delivery: 2-5 business days (Metro 2-3 din). ₹1,500+ aur 1kg Medjool par FREE delivery. Kaun sa product chahiye?'
+          : 'Delivery: 2-5 business days (2-3 days metros). FREE delivery on ₹1,500+ and 1kg Medjool packs. Which product would you like?',
         detectedIntent: 'delivery_info',
         requiresHumanHandover: false,
       }
@@ -192,16 +204,15 @@ export class NutyTalesAiAssistant {
     // 8. Match Payment Methods
     if (
       lower.includes('payment') ||
-      lower.includes('cod') ||
-      lower.includes('cash on delivery') ||
       lower.includes('pay') ||
       lower.includes('upi') ||
       lower.includes('card')
     ) {
+      const codEnabled = process.env.COD_ENABLED === 'true'
       return {
         replyText: isHindi
-          ? 'Payment Options: 💳 Hum Razorpay ke zariye sabhi UPI (Google Pay, PhonePe, Paytm), Credit/Debit Cards, aur NetBanking accept karte hain. NEFT/RTGS bhi available hai for large orders.'
-          : 'Payment Options: 💳 We accept all major payment modes via Razorpay including UPI (Google Pay, PhonePe, Paytm), Credit/Debit Cards, and NetBanking. B2B bank transfers (NEFT/RTGS) are also supported for wholesale quantities.',
+          ? `UPI (GPay, PhonePe, Paytm), Card aur NetBanking Razorpay link se accepted hain.${codEnabled ? ' Eligible pincodes par COD bhi available hai.' : ' COD available nahi hai.'}`
+          : `We accept UPI (GPay, PhonePe, Paytm), Cards & NetBanking via secure Razorpay link.${codEnabled ? ' COD is available on eligible pin codes.' : ' COD is not available.'}`,
         detectedIntent: 'payment_methods',
         requiresHumanHandover: false,
       }
@@ -283,31 +294,27 @@ export class NutyTalesAiAssistant {
   }
 
   private static detectHindi(lower: string): boolean {
+    if (/[\u0900-\u097F]/.test(lower)) return true
     const hindiWords = [
-      'namaste',
-      'kya',
-      'kaise',
-      'bhaav',
-      'rate',
-      'daam',
-      'shuddh',
-      'kahan',
-      'kab',
-      'chahiye',
-      'bhejo',
-      'shaadi',
-      'badam',
-      'akhrot',
-      'kesar',
-      'paise',
-      'kitna',
+      'namaste', 'kya', 'kaise', 'bhaav', 'daam', 'shuddh',
+      'kahan', 'kab', 'chahiye', 'bhejo', 'bejo', 'shaadi',
+      'badam', 'akhrot', 'kesar', 'paise', 'kitna', 'nahi',
+      'haan', 'mujhe', 'apna', 'milega', 'karna', 'kardo',
+      'yahi', 'agar', 'hai', 'kaju', 'khajoor', 'khajur', 'kajur',
     ]
-    return hindiWords.some((w) => lower.includes(w))
+    return hindiWords.some((w) => new RegExp(`\\b${w}\\b`, 'i').test(lower))
   }
 
   private static findMatchingProduct(lower: string): Product | null {
+    // Check dates FIRST (before "kaju" substring check so "kajur" never matches Cashews!)
+    if (/\b(date|dates|khajoor|khajur|kajur|kajoor|medjool|ajwa)\b/.test(lower)) {
+      return PRODUCTS.find((p) => p.slug.includes('medjool-dates-premium') || p.slug.includes('date')) || null
+    }
+    if (/\b(mix|mixed|mic|assorted|assortment)\b/.test(lower)) {
+      return PRODUCTS.find((p) => p.slug.includes('mix') || p.slug.includes('assort') || p.name.toLowerCase().includes('mix')) || null
+    }
     if (lower.includes('makhana') || lower.includes('fox nut') || lower.includes('lotus seed')) {
-      return PRODUCTS.find((p) => p.categorySlug === 'makhana') || PRODUCTS[0]
+      return PRODUCTS.find((p) => p.categorySlug === 'makhana') || null
     }
     if (lower.includes('mamra') || lower.includes('kashmiri badam')) {
       return PRODUCTS.find((p) => p.slug.includes('mamra')) || null
@@ -321,7 +328,7 @@ export class NutyTalesAiAssistant {
     if (lower.includes('walnut') || lower.includes('akhrot')) {
       return PRODUCTS.find((p) => p.slug.includes('walnut') || p.categorySlug === 'walnuts') || null
     }
-    if (lower.includes('cashew') || lower.includes('kaju')) {
+    if (/\b(cashew|cashews|kaju)\b/.test(lower)) {
       return PRODUCTS.find((p) => p.slug.includes('cashew') || p.categorySlug === 'cashews') || null
     }
     if (lower.includes('fig') || lower.includes('anjeer')) {
@@ -329,9 +336,6 @@ export class NutyTalesAiAssistant {
     }
     if (lower.includes('honey') || lower.includes('shehed') || lower.includes('acacia')) {
       return PRODUCTS.find((p) => p.slug.includes('honey')) || null
-    }
-    if (lower.includes('date') || lower.includes('khajoor') || lower.includes('ajwa')) {
-      return PRODUCTS.find((p) => p.slug.includes('date') || p.slug.includes('ajwa')) || null
     }
     if (lower.includes('pista') || lower.includes('pistachio')) {
       return PRODUCTS.find((p) => p.slug.includes('pista') || p.slug.includes('pistachio')) || null

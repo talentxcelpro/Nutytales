@@ -53,12 +53,15 @@ export function searchLiveCatalogue(query: string, maxPrice?: number, limit = 8)
   const q = query.toLowerCase().trim()
   return PRODUCTS.filter((p) => {
     if (p.stockStatus === 'OUT_OF_STOCK') return false
+    // Never surface corporate/B2B gift SKUs inside retail WhatsApp search unless explicitly queried
+    if (p.slug.startsWith('corporate-') && !q.includes('corporate')) return false
     const price = p.variants?.[0]?.retailPrice ?? p.retailPrice
     if (maxPrice !== undefined && price > maxPrice) return false
     if (!q) return true
     return (
       p.name.toLowerCase().includes(q) ||
       p.category.toLowerCase().includes(q) ||
+      p.slug.toLowerCase().includes(q) ||
       p.shortDesc.toLowerCase().includes(q) ||
       p.tags?.some((t) => t.toLowerCase().includes(q))
     )
@@ -353,9 +356,15 @@ export async function lookupOrderForWhatsApp(params: {
     }
   }
 
+  const statusLower = String(liveStatus || '').toLowerCase()
+  const displayPayment =
+    order.payment_status === 'paid' || ['shipped', 'dispatched', 'out_for_delivery', 'delivered'].includes(statusLower)
+      ? 'Paid'
+      : order.payment_status || 'Pending'
+
   return [
     `📦 *Order ${order.order_number}*`,
-    `💰 Total: ₹${order.total_amount} (${order.payment_status})`,
+    `💰 Total: ₹${order.total_amount} (${displayPayment})`,
     `📍 Status: *${String(liveStatus).replace(/_/g, ' ').toUpperCase()}*${awbLine}`,
     `\nReply with another Order ID or *Hi* to continue shopping.`,
   ].join('\n')

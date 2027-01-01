@@ -197,10 +197,16 @@ export async function POST(request: Request) {
         customerName: contact.name,
       })
 
-      // E. Auto-reply gate: skip automated replies for courier/vendor/system senders
+      // E. Auto-reply gate: skip automated replies for courier/vendor/internal/silent allowlist
       const senderLabel = `${contact.name || ''} ${inbound.contactName || ''}`.toLowerCase()
       const textLowerForGuard = (inbound.text || '').toLowerCase()
+      const silentAllowlist = (process.env.WHATSAPP_SILENT_NUMBERS || '')
+        .split(',')
+        .map((n) => n.replace(/\D/g, '').slice(-10))
+        .filter((n) => n.length === 10)
+      const phoneLast10 = phone.replace(/\D/g, '').slice(-10)
       const isSystemOrCourier =
+        silentAllowlist.includes(phoneLast10) ||
         /\b(shiprocket|shadowfax|delhivery|bluedart|blue dart|dtdc|ekart|xpressbees|razorpay|cashfree|meta|whatsapp business|daak go)\b/.test(
           senderLabel
         ) ||
@@ -223,36 +229,81 @@ export async function POST(request: Request) {
           const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://nutytales.com'
           const cart = await getOrCreateCart(phone, 'nutytales')
 
+          // ── Language Mirroring Helper (English vs Hindi/Hinglish) ──
+          const isHinglish =
+            /[\u0900-\u097F]/.test(rawText) ||
+            /\b(namaste|kya|kaise|bhaav|daam|kitna|bhejo|bejo|chahiye|nahi|haan|mujhe|apna|milega|karna|kardo|yahi|agar|hai|kaju|khajoor|khajur|kajur|akhrot|badam|paise|kab|kahan|melega|chahie)\b/i.test(
+              lowerText
+            )
+          const lang: 'en' | 'hi' = isHinglish ? 'hi' : 'en'
+          cart.language = lang
+
           let replyText = ''
+          let detectedStep = cart.checkout_step
+          let detectedIntent = 'general'
+          let paymentLinkUsed: string | undefined
           let sendRes: { success: boolean; messageId: string; error?: string } = { success: false, messageId: '' }
 
           // ── Command Guard helper: commands are NEVER saved as customer name/address ──
           const isReservedCommand = /^(1|2|3|add|confirm|yes|y|ok|ha|haan|shop|checkout|more|pic|photo|photos|agent|human|clear|cancel|hi|hello|hey|namaste|start|menu|track)$/i.test(rawText)
           const medjoolPhotoUrl = `${baseUrl}/images/medjool-dates-bowl.jpg`
           const medjoolStep1Caption =
-            'Royal Medjool Khajoor 👇\n' +
-            '1) Normal 1kg — ₹1,499 (FREE Delivery)\n' +
-            '2) XL Jumbo 1kg — ₹1,899 (FREE Delivery)\n' +
-            'Reply 1 or 2 to order. All 16 dates: https://nutytales.com/shop?category=dates'
+            lang === 'hi'
+              ? 'Royal Medjool Khajoor 👇\n' +
+                '1) Normal 1kg ₹1,499  2) XL Jumbo 1kg ₹1,899\n' +
+                'Free delivery. 1 ya 2 reply karein. All dates: https://nutytales.com/shop?category=dates'
+              : 'Royal Medjool Khajoor 👇\n' +
+                '1) Normal 1kg ₹1,499  2) XL Jumbo 1kg ₹1,899\n' +
+                'Free delivery. Reply 1 or 2. All dates: https://nutytales.com/shop?category=dates'
 
           const buildStep2Caption = (label: string, price: number) => {
+            const deliveryTag = price >= 1499 ? 'Free delivery' : 'Delivery ₹99'
             if (cart.delivery_address && cart.pincode) {
-              return (
-                `✅ ${label} — ₹${price.toLocaleString('en-IN')}\n` +
-                `Delivery: FREE / Total: ₹${price.toLocaleString('en-IN')}\n` +
-                `${cart.delivery_address}, PIN ${cart.pincode} par bhejun? Reply YES\n` +
-                `More chahiye? Reply MORE — walnuts, anjeer, kaju, makhana photos+prices dikhata hoon.`
-              )
+              return lang === 'hi'
+                ? `✅ ${label} ₹${price.toLocaleString('en-IN')}, ${deliveryTag}\n` +
+                    `${cart.delivery_address}, PIN ${cart.pincode} par bhejun? Reply YES ya naya address bhejein.`
+                : `✅ ${label} ₹${price.toLocaleString('en-IN')}, ${deliveryTag}\n` +
+                    `Deliver to ${cart.delivery_address}, PIN ${cart.pincode}? Reply YES or send updated address.`
             }
-            return (
-              `✅ ${label} — ₹${price.toLocaleString('en-IN')}\n` +
-              `Delivery: FREE / Total: ₹${price.toLocaleString('en-IN')}\n\n` +
-              `Order ke liye reply karein:\n` +
-              `Full Name:\n` +
-              `Full Address + PIN:\n` +
-              `Additional Phone (agar hai):\n\n` +
-              `More chahiye? Reply MORE — walnuts, anjeer, kaju, makhana photos+prices dikhata hoon.`
-            )
+            return lang === 'hi'
+              ? `✅ ${label} ₹${price.toLocaleString('en-IN')}, ${deliveryTag}\n` +
+                  `Order ke liye yeh 3 lines bhejein 👇\n` +
+                  `Full Name:\n` +
+                  `Full Address + PIN:\n` +
+                  `Additional Phone (agar hai):`
+              : `✅ ${label} ₹${price.toLocaleString('en-IN')}, ${deliveryTag}\n` +
+                  `Please send these 3 lines 👇\n` +
+                  `Full Name:\n` +
+                  `Full Address + PIN:\n` +
+                  `Additional Phone (if any):`
+          }
+
+          const findProductIntentKeyword = (text: string): string | null => {
+            // Check dates FIRST (before kaju substring so "kajur" never matches Cashews!)
+            if (/\b(medjool|khajoor|khajur|kajur|kajoor|ajwa|dates?)\b/i.test(text)) return 'dates'
+            if (/\b(mix|mixed|mic|assorted|assortment)\b/i.test(text)) return 'assortment'
+            if (/\b(walnuts?|akhrot)\b/i.test(text)) return 'walnut'
+            if (/\b(anjeer|figs?)\b/i.test(text)) return 'anjeer'
+            if (/\b(cashews?|kaju)\b/i.test(text)) return 'cashew'
+            if (/\b(makhana|fox ?nuts?)\b/i.test(text)) return 'makhana'
+            if (/\b(almonds?|badam|mamra)\b/i.test(text)) return 'almond'
+            if (/\b(pistachios?|pista)\b/i.test(text)) return 'pistachio'
+            if (/\b(saffron|kesar|mongra)\b/i.test(text)) return 'saffron'
+            if (/\b(honey|shehed)\b/i.test(text)) return 'honey'
+            return null
+          }
+
+          const formatProductPhotoCaption = (p: any) => {
+            const variants = (p.variants || []).slice(0, 4)
+            const weightLines = variants.length
+              ? variants
+                  .map((v: any) => `${v.label} — ₹${Number(v.retailPrice).toLocaleString('en-IN')}`)
+                  .join(' | ')
+              : `₹${Number(p.retailPrice).toLocaleString('en-IN')}`
+            const shortKey = p.name.split(' ')[0]
+            return lang === 'hi'
+              ? `*${p.name}*\n${weightLines}\nOrder ke liye *ADD ${shortKey}* reply karein.`
+              : `*${p.name}*\n${weightLines}\nReply *ADD ${shortKey}* to order.`
           }
 
           
@@ -303,12 +354,26 @@ export async function POST(request: Request) {
               'I am connecting you to our NutyTales team right away. They will assist you personally on this chat.'
             sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
 
+          // ── 0.5b. COD inquiry (truthful from COD_ENABLED flag — runs BEFORE delivery/menu!) ──
+          } else if (/\b(cod|cash on delivery|cash delivery)\b/i.test(lowerText)) {
+            detectedIntent = 'cod_inquiry'
+            const codEnabled = process.env.COD_ENABLED === 'true'
+            replyText = codEnabled
+              ? lang === 'hi'
+                ? 'Haan, eligible pin codes par COD available hai. Order ke liye product ka naam ya 1/2 reply karein.'
+                : 'Yes, COD is available on eligible pin codes. Reply with the product name or 1/2 to order.'
+              : lang === 'hi'
+                ? 'COD available nahi hai, UPI/Card payment link se order confirm hota hai, tracking yahi milega.'
+                : 'COD is not available. Orders are confirmed via secure UPI/Card payment link, and tracking is shared right here.'
+            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+
           // ── 0.6. STEP 3 fast-path: "YES + Name, Address, PIN" OR "Full Name: / Full Address + PIN:" ──
           } else if (
             (/\b([1-9][0-9]{5})\b/.test(rawText) &&
               (/^\s*(yes|confirm|ha|haan|ok)\b/i.test(rawText) ||
                 /full\s*name|address\s*\+?\s*pin/i.test(rawText)))
           ) {
+            detectedIntent = 'step3_order_create'
             const pinMatch = rawText.match(/\b([1-9][0-9]{5})\b/)!
             const nameLabel = rawText.match(/full\s*name\s*:\s*(.+)/i)?.[1]?.trim()
             const addrLabel = rawText.match(/full\s*address(?:\s*\+?\s*pin)?\s*:\s*(.+)/i)?.[1]?.trim()
@@ -340,11 +405,17 @@ export async function POST(request: Request) {
             cart.pincode = pinMatch[1]
             const orderRes = await createWhatsAppOrderAndPaymentLink(cart)
             if (orderRes.success && orderRes.paymentUrl) {
+              paymentLinkUsed = orderRes.paymentUrl
+              detectedStep = 'payment_pending'
               const firstItem = cart.items[0]
               replyText =
-                `Order confirmed ✅ ${firstItem.name} ${firstItem.variantLabel} ₹${Number(orderRes.total).toLocaleString('en-IN')}\n` +
-                `Pay yahan 👉 ${orderRes.paymentUrl}\n` +
-                `Payment ke baad confirmation + tracking yahi milega.`
+                lang === 'hi'
+                  ? `Order confirmed ✅ ${firstItem.name} ${firstItem.variantLabel} ₹${Number(orderRes.total).toLocaleString('en-IN')}\n` +
+                    `Pay here 👉 ${orderRes.paymentUrl}\n` +
+                    `Payment ke baad confirmation + tracking yahi milega.`
+                  : `Order confirmed ✅ ${firstItem.name} ${firstItem.variantLabel} ₹${Number(orderRes.total).toLocaleString('en-IN')}\n` +
+                    `Pay here 👉 ${orderRes.paymentUrl}\n` +
+                    `You will receive confirmation + tracking right here after payment.`
               cart.last_order_id = orderRes.orderNumber
               cart.checkout_step = 'browsing'
               cart.items = []
@@ -352,8 +423,29 @@ export async function POST(request: Request) {
             } else {
               cart.checkout_step = 'confirm_summary'
               await saveCart(cart)
-              replyText = `Payment link retry needed (${orderRes.error || 'temporary issue'}). Reply YES to get a fresh Razorpay link.`
+              replyText =
+                lang === 'hi'
+                  ? `Payment link banane mein dikkat aayi (${orderRes.error || 'temporary issue'}). Fresh link ke liye YES reply karein.`
+                  : `Could not generate payment link (${orderRes.error || 'temporary issue'}). Reply YES for a fresh Razorpay link.`
             }
+            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+
+          // ── 0.6b. Partial form validation (missing PIN/name/address — NEVER restart!) ──
+          } else if (
+            /full\s*name\s*:|full\s*address/i.test(rawText) &&
+            !/\b([1-9][0-9]{5})\b/.test(rawText)
+          ) {
+            detectedIntent = 'form_incomplete'
+            const nameLabel = rawText.match(/full\s*name\s*:\s*(.+)/i)?.[1]?.trim()
+            const addrLabel = rawText.match(/full\s*address(?:\s*\+?\s*pin)?\s*:\s*(.+)/i)?.[1]?.trim()
+            if (nameLabel) cart.customer_name = nameLabel
+            if (addrLabel) cart.delivery_address = addrLabel
+            cart.checkout_step = 'collect_pincode'
+            await saveCart(cart)
+            replyText =
+              lang === 'hi'
+                ? 'Sirf aapka 6-digit PIN code missing hai. Please reply with PIN code (e.g. 201304).'
+                : 'Only your 6-digit PIN code is missing. Please reply with your PIN code (e.g. 201304).'
             sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
 
           // ── 0.7. STEP 3 prefilled: plain "YES" when address & PIN already saved ──
@@ -363,30 +455,75 @@ export async function POST(request: Request) {
             cart.pincode &&
             cart.items.length > 0
           ) {
+            detectedIntent = 'step3_prefilled_order_create'
             const orderRes = await createWhatsAppOrderAndPaymentLink(cart)
             if (orderRes.success && orderRes.paymentUrl) {
+              paymentLinkUsed = orderRes.paymentUrl
+              detectedStep = 'payment_pending'
               const firstItem = cart.items[0]
               replyText =
-                `Order confirmed ✅ ${firstItem.name} ${firstItem.variantLabel} ₹${Number(orderRes.total).toLocaleString('en-IN')}\n` +
-                `Pay yahan 👉 ${orderRes.paymentUrl}\n` +
-                `Payment ke baad confirmation + tracking yahi milega.`
+                lang === 'hi'
+                  ? `Order confirmed ✅ ${firstItem.name} ${firstItem.variantLabel} ₹${Number(orderRes.total).toLocaleString('en-IN')}\n` +
+                    `Pay here 👉 ${orderRes.paymentUrl}\n` +
+                    `Payment ke baad confirmation + tracking yahi milega.`
+                  : `Order confirmed ✅ ${firstItem.name} ${firstItem.variantLabel} ₹${Number(orderRes.total).toLocaleString('en-IN')}\n` +
+                    `Pay here 👉 ${orderRes.paymentUrl}\n` +
+                    `You will receive confirmation + tracking right here after payment.`
               cart.last_order_id = orderRes.orderNumber
               cart.checkout_step = 'browsing'
               cart.items = []
               await saveCart(cart)
             } else {
-              replyText = `Payment link retry needed (${orderRes.error || 'temporary issue'}). Reply YES to get a fresh Razorpay link.`
+              replyText =
+                lang === 'hi'
+                  ? `Payment link retry needed (${orderRes.error || 'temporary issue'}). Fresh link ke liye YES reply karein.`
+                  : `Payment link retry needed (${orderRes.error || 'temporary issue'}). Reply YES to get a fresh Razorpay link.`
             }
             sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
 
-          // ── 1. STEP 1 — Product-First Photo Card (ONE message only; clears stale non-Medjool cart!) ──
+          // ── 0.8. Unsupported / voice / empty inbound (polite ask, NO menu!) ──
           } else if (
-            /^(hi|hello|hey|namaste|start|menu|pic|photo|photos|dates?|khajoor|medjool)$/i.test(rawText) ||
-            (/\b(medjool|khajoor|dates?)\b/.test(lowerText) &&
-              /\b(price|rate|cost|kitna|bhaav|kin na|pic|photo|photos|details|info|available|what)\b/.test(lowerText)) ||
+            !rawText &&
+            (inbound.type === 'audio' || inbound.type === 'image' || inbound.type === 'video' || inbound.type === 'unsupported')
+          ) {
+            detectedIntent = 'unsupported_media'
+            replyText =
+              lang === 'hi'
+                ? 'Kripya product ka naam ya photo caption bhejein (jaise Medjool, Walnut, Anjeer, Kaju, Makhana).'
+                : 'Please send the product name or a photo caption (e.g. Medjool, Walnut, Anjeer, Cashew, Makhana).'
+            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+
+          // ── 0.9. Product-specific photo + ALL weights/prices (Walnut/Anjeer/Kaju/Makhana/Mix/Almond/Pista — NEVER substitute Medjool!) ──
+          } else if (
+            (() => {
+              const kw = findProductIntentKeyword(lowerText)
+              return Boolean(kw && kw !== 'dates' && !/^add\s+/i.test(rawText) && !replyId.startsWith('add_'))
+            })()
+          ) {
+            const kw = findProductIntentKeyword(lowerText)!
+            detectedIntent = `product_${kw}`
+            const matched = searchLiveCatalogue(kw, undefined, 1)[0]
+            if (matched) {
+              const imgUrl = getWhatsAppImageUrl(matched, baseUrl)
+              replyText = formatProductPhotoCaption(matched)
+              sendRes = imgUrl
+                ? await provider.sendImageMessage({ to: phone, imageUrl: imgUrl, caption: replyText })
+                : await provider.sendTextMessage({ to: phone, text: replyText })
+            } else {
+              replyText = medjoolStep1Caption
+              sendRes = await provider.sendImageMessage({ to: phone, imageUrl: medjoolPhotoUrl, caption: medjoolStep1Caption })
+            }
+
+          // ── 1. STEP 1 — Medjool Product-First Photo Card (ONE message only; clears stale non-Medjool cart!) ──
+          } else if (
+            /^(hi|hello|hey|namaste|start|menu|pic|photo|photos|dates?|khajoor|khajur|kajur|medjool)$/i.test(rawText) ||
+            (/\b(medjool|khajoor|khajur|kajur|kajoor|dates?)\b/.test(lowerText) &&
+              /\b(price|rate|cost|kitna|bhaav|kin na|pic|photo|photos|bejo|bhejo|details|info|available|what)\b/.test(lowerText)) ||
             (/\b(can'?t|cannot|not|no|don'?t|do not|small|home|family|daily|personal)\b.{0,25}\bbulk\b|\b(1|2|1-2|1,2)\s*(kg|kilo|kilos)\b/.test(lowerText) &&
               !(/\b(1[0-9]|[2-9][0-9]|\d{3,})\s*kg\b/.test(lowerText)))
           ) {
+            detectedIntent = 'step1_medjool'
+            detectedStep = 'browsing'
             // Clear stale non-Medjool cart (fixes Kids Daily Nutrition Pack bug!)
             if (cart.items.some((i) => !i.slug.includes('medjool'))) {
               cart.items = []
@@ -810,6 +947,20 @@ export async function POST(request: Request) {
               diagnostic: { inboundMessageId: inbound.messageId, error: sendRes.error || 'unknown' },
             })
           }
+
+          console.info(
+            JSON.stringify({
+              tag: 'wa_sales_audit',
+              phone: phone.slice(-4),
+              intent: detectedIntent,
+              language: lang,
+              step: detectedStep,
+              cartCount: cart.items.length,
+              paymentLink: paymentLinkUsed || null,
+              sent: sendRes.success,
+              ts: new Date().toISOString(),
+            })
+          )
 
           await WhatsAppDbService.recordMessage({
             conversationId: conversation.id,
