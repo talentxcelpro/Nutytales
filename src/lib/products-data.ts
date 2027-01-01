@@ -596,6 +596,7 @@ export const PRODUCTS: Product[] = [
     image: '/images/dates-box-250g.webp',
     images: [
       '/images/dates-box-250g.webp',
+      '/images/dates-box-250g.jpg',
       '/images/medjool-dates-back-nutrition.jpg',
       '/images/medjool-dates-macro.jpg',
       '/images/medjool-dates-bowl.jpg',
@@ -1184,6 +1185,7 @@ export const PRODUCTS: Product[] = [
     image: '/images/dates-box-250g.webp',
     images: [
       '/images/dates-box-250g.webp',
+      '/images/dates-box-250g.jpg',
       '/images/medjool-dates-back-nutrition.jpg',
       '/images/medjool-dates-macro.jpg',
       '/images/medjool-dates-bowl.jpg',
@@ -1264,6 +1266,7 @@ export const PRODUCTS: Product[] = [
     image: '/images/dates-box-250g.webp',
     images: [
       '/images/dates-box-250g.webp',
+      '/images/dates-box-250g.jpg',
       '/images/medjool-dates-back-nutrition.jpg',
       '/images/medjool-dates-macro.jpg',
       '/images/medjool-dates-bowl.jpg',

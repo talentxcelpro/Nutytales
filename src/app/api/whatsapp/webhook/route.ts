@@ -246,7 +246,8 @@ export async function POST(request: Request) {
 
           // ── Command Guard helper: commands are NEVER saved as customer name/address ──
           const isReservedCommand = /^(1|2|3|add|confirm|yes|y|ok|ha|haan|shop|checkout|more|pic|photo|photos|agent|human|clear|cancel|hi|hello|hey|namaste|start|menu|track)$/i.test(rawText)
-          const medjoolPhotoUrl = `${baseUrl}/images/medjool-dates-bowl.jpg`
+          const medjoolPhotoUrl = `${baseUrl}/images/dates-box-250g.jpg`
+          const medjoolXlPhotoUrl = `${baseUrl}/images/medjool-xl-jumbo.jpg`
           const medjoolStep1Caption =
             lang === 'hi'
               ? 'Royal Medjool Khajoor 👇\n' +
@@ -256,9 +257,17 @@ export async function POST(request: Request) {
                 '1) Normal 1kg ₹1,499  2) XL Jumbo 1kg ₹1,899\n' +
                 'Free delivery. Reply 1 or 2. All dates: https://nutytales.com/shop?category=dates'
 
+          const hasRealAddress = Boolean(
+            cart.delivery_address &&
+              cart.pincode &&
+              !/^(given above|same|same as above|above|already sent|already shared|see above)$/i.test(
+                cart.delivery_address.trim()
+              )
+          )
+
           const buildStep2Caption = (label: string, price: number) => {
             const deliveryTag = price >= 1499 ? 'Free delivery' : 'Delivery ₹99'
-            if (cart.delivery_address && cart.pincode) {
+            if (hasRealAddress) {
               return lang === 'hi'
                 ? `✅ ${label} ₹${price.toLocaleString('en-IN')}, ${deliveryTag}\n` +
                     `${cart.delivery_address}, PIN ${cart.pincode} par bhejun? Reply YES ya naya address bhejein.`
@@ -579,7 +588,7 @@ export async function POST(request: Request) {
             replyText = buildStep2Caption('Royal Medjool XL Jumbo 1kg', 1899)
             sendRes = await provider.sendImageMessage({
               to: phone,
-              imageUrl: medjoolPhotoUrl,
+              imageUrl: medjoolXlPhotoUrl,
               caption: replyText,
             })
           } else if (lowerText === '3') {
@@ -621,7 +630,7 @@ export async function POST(request: Request) {
             replyText = buildStep2Caption(`${firstItem.name} ${firstItem.variantLabel}`, firstItem.unitPrice)
             sendRes = await provider.sendImageMessage({
               to: phone,
-              imageUrl: medjoolPhotoUrl,
+              imageUrl: firstItem.slug.includes('xl') ? medjoolXlPhotoUrl : medjoolPhotoUrl,
               caption: replyText,
             })
 
