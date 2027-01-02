@@ -88,13 +88,16 @@ export async function GET(request: Request) {
       .join('\n')
 
     if (product.variants && product.variants.length > 0) {
-      for (const v of product.variants) {
+      const sortedVariants = [...product.variants].sort((a, b) => a.retailPrice - b.retailPrice)
+      for (const v of sortedVariants) {
         const variantId = `NT-${product.id}-${v.sizeG}g`
         const variantUrl = `${productUrl}?variant=${encodeURIComponent(v.label)}`
         const variantTitle = `${product.name} (${v.label})`
         const variantPrice = formatFeedPrice(v.retailPrice)
         const weightString = v.sizeG >= 1000 ? `${(v.sizeG / 1000).toFixed(1)} kg` : `${v.sizeG} g`
         const unitMeasure = v.sizeG >= 1000 ? `${(v.sizeG / 1000).toFixed(0)}kg` : `${v.sizeG}g`
+        const customLabel0 = v.sizeG <= 500 || v.retailPrice <= 1000 ? 'entry_pack' : 'high_ticket'
+        const customLabel1 = v.retailPrice < 1000 ? 'under_1000' : v.retailPrice <= 1500 ? '1000_to_1500' : 'over_1500'
 
         foodItems.push(`    <item>
       <g:id>${variantId}</g:id>
@@ -111,6 +114,8 @@ ${additionalImagesXml}
       <g:identifier_exists>no</g:identifier_exists>
       <g:google_product_category>${googleCategory}</g:google_product_category>
       <g:product_type>Dry Fruits &gt; ${escapeXml(product.category)}</g:product_type>
+      <g:custom_label_0>${customLabel0}</g:custom_label_0>
+      <g:custom_label_1>${customLabel1}</g:custom_label_1>
       <g:size>${escapeXml(v.label)}</g:size>
       <g:unit_pricing_measure>${unitMeasure}</g:unit_pricing_measure>
       <g:shipping_weight>${weightString}</g:shipping_weight>
