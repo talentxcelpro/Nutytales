@@ -416,11 +416,14 @@ export async function POST(request: Request) {
                 : 'Both are Jordan Valley Royal Medjool — XL Jumbo (₹1,899/kg) is hand-sorted larger and plumper, while Normal (₹1,499/kg) is great value for daily family use. Both include Free delivery.\n\nReply 1 for Normal or 2 for XL Jumbo.'
             sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
 
-          // ── 0.6. STEP 3 fast-path: "YES + Name, Address, PIN" OR "Full Name: / Full Address + PIN:" ──
+          // ── 0.6. STEP 3 fast-path: ANY real address + 6-digit PIN (plain, "YES + ...", OR labeled "Full Name: / Full Address + PIN:") ──
           } else if (
-            (/\b([1-9][0-9]{5})\b/.test(rawText) &&
-              (/^\s*(yes|confirm|ha|haan|ok)\b/i.test(rawText) ||
-                /full\s*name|address\s*\+?\s*pin/i.test(rawText)))
+            /\b([1-9][0-9]{5})\b/.test(rawText) &&
+            !/nt-(?:ord|wa)-\d{4}-\d+/i.test(rawText) &&
+            !/\b(track|order status|where is my order|my order)\b/i.test(lowerText) &&
+            (rawText.trim().length >= 12 ||
+              /^\s*(yes|confirm|ha|haan|ok)\b/i.test(rawText) ||
+              /full\s*name|address\s*\+?\s*pin/i.test(rawText))
           ) {
             detectedIntent = 'step3_order_create'
             const pinMatch = rawText.match(/\b([1-9][0-9]{5})\b/)!
