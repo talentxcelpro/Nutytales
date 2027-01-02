@@ -118,12 +118,12 @@ describe('NutyTales WhatsApp Sales & Conversion Engine', () => {
     expect(isValidIndianPincode('abc123')).toBe(false)
   })
 
-  it('enforces Free Delivery strictly above ₹1,500 and excludes corporate SKUs', () => {
+  it('gives Free Delivery on both 1kg Medjool packs (₹1,499 & ₹1,899) and excludes corporate SKUs', () => {
     const normal = calculateCartTotals([
       { productId: 'dat-001', slug: 'medjool-dates-premium', name: 'Medjool', variantLabel: '1 kg', unitPrice: 1499, quantity: 1 },
     ])
-    expect(normal.shipping).toBe(99)
-    expect(normal.total).toBe(1598)
+    expect(normal.shipping).toBe(0)
+    expect(normal.total).toBe(1499)
 
     const xl = calculateCartTotals([
       { productId: 'dat-001-xl', slug: 'royal-medjool-dates-xl-jumbo', name: 'Medjool XL', variantLabel: '1 kg', unitPrice: 1899, quantity: 1 },
@@ -133,6 +133,22 @@ describe('NutyTales WhatsApp Sales & Conversion Engine', () => {
 
     const cashews = searchLiveCatalogue('cashew', undefined, 5)
     expect(cashews.some((p) => p.slug.startsWith('corporate-'))).toBe(false)
+  })
+
+  it('matches COD typo "dilvery" and location query "kaha se ho"', async () => {
+    const cod = await NutyTalesAiAssistant.processMessage({
+      ...baseCtx,
+      incomingText: 'Cash on dilvery hai?',
+    })
+    expect(cod.detectedIntent).toBe('cod_inquiry')
+    expect(cod.replyText.toLowerCase()).toContain('partial cod')
+
+    const loc = await NutyTalesAiAssistant.processMessage({
+      ...baseCtx,
+      incomingText: '0kaha se ho bhai',
+    })
+    expect(loc.detectedIntent).toBe('location_info')
+    expect(loc.replyText).toContain('Noida')
   })
 
   it('never assumes Royal Medjool for ambiguous words like Mishmash or unknown text', async () => {

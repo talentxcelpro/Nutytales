@@ -168,8 +168,8 @@ export class NutyTalesAiAssistant {
       }
     }
 
-    // 7. Match COD / Cash on Delivery FIRST (before generic "delivery" check!)
-    if (/\b(cod|cash on delivery|cash delivery)\b/i.test(lower)) {
+    // 7. Match COD / Cash on Delivery FIRST (includes dilvery/delivry typos + Partial COD option!)
+    if (/\b(cod|cash on d[ie]l+i?v[ae]?ry|cash d[ie]l+i?v[ae]?ry)\b/i.test(lower)) {
       const codEnabled = process.env.COD_ENABLED === 'true'
       return {
         replyText: codEnabled
@@ -177,9 +177,20 @@ export class NutyTalesAiAssistant {
             ? 'Haan, COD available hai (eligible pincodes par). Order karne ke liye product ka naam ya 1/2 reply karein.'
             : 'Yes, Cash on Delivery is available on eligible pin codes. Reply with the product name or 1/2 to order.'
           : isHindi
-            ? 'COD available nahi hai, UPI/Card payment link se order confirm hota hai, tracking yahi milega.'
-            : 'COD is not available. Orders are confirmed via secure UPI/Card payment link, and tracking is shared right here.',
+            ? 'Abhi full COD available nahi hai — secure UPI/Card Razorpay link se pay karein, ya ₹199 advance Partial COD ke liye Agent reply karein.'
+            : 'Full COD is not available right now — pay securely via UPI/Card Razorpay link, or reply Agent to request Partial COD (₹199 advance UPI, balance on delivery).',
         detectedIntent: 'cod_inquiry',
+        requiresHumanHandover: false,
+      }
+    }
+
+    // 7a. Match Location / "kaha se ho"
+    if (/(kahan?\s*se\s*ho|\bwhere are you from\b|\blocation\b|\bdispatch from\b|\bwhich city\b)/i.test(lower)) {
+      return {
+        replyText: isHindi
+          ? 'Hum Noida (Delhi-NCR) se fresh packed dry fruits aur dates poore India mein 2-5 business days mein dispatch karte hain. FSSAI #22724441000048.'
+          : 'We dispatch fresh-packed dates and dry fruits from Noida (Delhi-NCR) across all of India in 2-5 business days. FSSAI #22724441000048.',
+        detectedIntent: 'location_info',
         requiresHumanHandover: false,
       }
     }

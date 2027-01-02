@@ -253,12 +253,12 @@ export async function POST(request: Request) {
           const medjoolStep1Caption =
             lang === 'hi'
               ? 'Namaste 🙏\n\nRoyal Medjool Khajoor 2 grades mein available hai:\n\n' +
-                '🌴 1) Normal Medjool 1kg – ₹1,499 (+ ₹99 delivery = ₹1,598)\n' +
-                '🌴 2) XL Jumbo Medjool 1kg – ₹1,899 (Free Delivery above ₹1,500)\n\n' +
+                '🌴 1) Normal Medjool 1kg – ₹1,499 (FREE Delivery)\n' +
+                '🌴 2) XL Jumbo Medjool 1kg – ₹1,899 (FREE Delivery)\n\n' +
                 'Kaun sa prefer karenge? 1 ya 2 reply karein.'
               : 'Namaste 🙏\n\nOur Royal Medjool Khajoor is available in two varieties:\n\n' +
-                '🌴 1) Normal Medjool 1kg – ₹1,499 (+ ₹99 delivery = ₹1,598)\n' +
-                '🌴 2) XL Jumbo Medjool 1kg – ₹1,899 (Free Delivery above ₹1,500)\n\n' +
+                '🌴 1) Normal Medjool 1kg – ₹1,499 (FREE Delivery)\n' +
+                '🌴 2) XL Jumbo Medjool 1kg – ₹1,899 (FREE Delivery)\n\n' +
                 'Which would you prefer? Reply 1 for Normal or 2 for XL Jumbo.'
 
           const hasRealAddress = Boolean(
@@ -270,7 +270,7 @@ export async function POST(request: Request) {
           )
 
           const buildStep2Caption = (label: string, price: number) => {
-            const deliveryTag = price > 1500 ? 'Free delivery' : 'Delivery ₹99 (Free above ₹1,500)'
+            const deliveryTag = price >= 1499 ? 'FREE delivery' : 'Delivery ₹99'
             if (hasRealAddress) {
               return lang === 'hi'
                 ? `✅ ${label} ₹${price.toLocaleString('en-IN')}, ${deliveryTag}\n` +
@@ -325,29 +325,13 @@ export async function POST(request: Request) {
           }
 
           
+          // P0: Always use plain sendImageMessage (100% visible in BOTH Meta Business Suite Web Inbox & WhatsApp mobile/web!)
           const sendMedjoolCard = async () => {
-            replyText =
-              '*Royal Medjool Khajoor*\nNormal 1kg ₹1,499 (+₹99 delivery) · XL Jumbo 1kg ₹1,899 (Free delivery above ₹1,500)'
-            if (typeof provider.sendCtaUrlMessage === 'function') {
-              return provider.sendCtaUrlMessage({
-                to: phone,
-                headerImageUrl: medjoolPhotoUrl,
-                bodyText: replyText,
-                footerText: 'Free delivery above ₹1,500 · Reply STOP to opt out.',
-                displayText: 'Order Now',
-                url: `${baseUrl}/dates`,
-              })
-            }
-            return provider.sendInteractiveMessage({
+            replyText = medjoolStep1Caption
+            return provider.sendImageMessage({
               to: phone,
-              headerImageUrl: medjoolPhotoUrl,
-              bodyText: replyText,
-              footerText: 'Free delivery above ₹1,500',
-              buttons: [
-                { id: 'buy_medjool_normal', title: 'Normal 1kg ₹1,499' },
-                { id: 'buy_medjool_xl', title: 'XL Jumbo 1kg ₹1,899' },
-                { id: 'more_dryfruits', title: 'Other Dry Fruits' },
-              ],
+              imageUrl: medjoolPhotoUrl,
+              caption: medjoolStep1Caption,
             })
           }
 
@@ -368,7 +352,7 @@ export async function POST(request: Request) {
               cart.checkout_step = 'browsing'
               cart.items = []
               await saveCart(cart)
-              const freeTag = Number(orderRes.total) > 1500 && item.unitPrice >= 1500 ? ' (Free Delivery)' : ''
+              const freeTag = Number(orderRes.total) >= 1499 ? ' (FREE Delivery)' : ''
               replyText =
                 lang === 'hi'
                   ? `✅ Order #${orderRes.orderNumber} — ${item.name} ${item.variantLabel} ₹${Number(orderRes.total).toLocaleString('en-IN')}${freeTag}\n\n` +
@@ -386,38 +370,13 @@ export async function POST(request: Request) {
             return provider.sendTextMessage({ to: phone, text: replyText })
           }
 
+          // P0: Always use plain sendImageMessage so product photos + prices are 100% visible in Web Inbox & mobile!
           const sendProductCardWithButtons = async (p: any) => {
             const imgUrl = getWhatsAppImageUrl(p, baseUrl)
-            const variants = (p.variants || []).slice(0, 3)
-            const weightLine = variants.length
-              ? variants
-                  .map((v: any) => `${v.label} ₹${Number(v.retailPrice).toLocaleString('en-IN')}`)
-                  .join(' · ')
-              : `₹${Number(p.retailPrice).toLocaleString('en-IN')}`
-            replyText = `*${p.name}*\n${weightLine}`
-            const productUrl = `${baseUrl}/shop/${p.slug}`
-            if (typeof provider.sendCtaUrlMessage === 'function') {
-              return provider.sendCtaUrlMessage({
-                to: phone,
-                headerImageUrl: imgUrl || undefined,
-                bodyText: replyText,
-                footerText: 'FSSAI #22724441000048 · Reply STOP to opt out.',
-                displayText: 'Order Now',
-                url: productUrl,
-              })
-            }
-            const shortKey = p.name.split(' ')[0].toLowerCase().replace(/[^a-z0-9]/g, '')
-            const addTitle = `Add ${p.name.split(' ')[0]}`.slice(0, 20)
-            return provider.sendInteractiveMessage({
-              to: phone,
-              headerImageUrl: imgUrl || undefined,
-              bodyText: replyText,
-              buttons: [
-                { id: `add_${shortKey}`, title: addTitle },
-                { id: 'checkout_pay', title: 'Pay Now (UPI/Card)' },
-                { id: 'more_dryfruits', title: 'More Dry Fruits' },
-              ],
-            })
+            replyText = `${formatProductPhotoCaption(p)}\nView page: ${baseUrl}/shop/${p.slug}`
+            return imgUrl
+              ? provider.sendImageMessage({ to: phone, imageUrl: imgUrl, caption: replyText })
+              : provider.sendTextMessage({ to: phone, text: replyText })
           }
 
           // Any meaningful customer message suppresses old pending follow-ups immediately
@@ -506,8 +465,8 @@ export async function POST(request: Request) {
             })
             sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
 
-          // ── 0.5b. COD inquiry (truthful from COD_ENABLED flag — runs BEFORE delivery/menu!) ──
-          } else if (/\b(cod|cash on delivery|cash delivery)\b/i.test(lowerText)) {
+          // ── 0.5b. COD inquiry (includes dilvery/delivry/delvery typos + Partial COD ₹199 option!) ──
+          } else if (/\b(cod|cash on d[ie]l+i?v[ae]?ry|cash d[ie]l+i?v[ae]?ry)\b/i.test(lowerText)) {
             detectedIntent = 'cod_inquiry'
             const codEnabled = process.env.COD_ENABLED === 'true'
             replyText = codEnabled
@@ -515,8 +474,34 @@ export async function POST(request: Request) {
                 ? 'Haan, eligible pin codes par COD available hai. Order ke liye product ka naam ya 1/2 reply karein.'
                 : 'Yes, COD is available on eligible pin codes. Reply with the product name or 1/2 to order.'
               : lang === 'hi'
-                ? 'COD available nahi hai, abhi sirf prepaid online payments (UPI/Card via Razorpay) accepted hain. Order confirm hote hi tracking yahi milega.\n\nKya main aapka order start karoon? Reply 1 (Normal ₹1,499) ya 2 (XL Jumbo ₹1,899).'
-                : 'We currently accept prepaid online payments only (UPI/Card via Razorpay). Confirmation and live tracking are sent right here after payment.\n\nShall I help you place your order? Reply 1 (Normal ₹1,499) or 2 (XL Jumbo ₹1,899).'
+                ? 'Abhi full COD available nahi hai — par aap secure *UPI/Card Razorpay link* se pay kar sakte hain, ya *₹199 advance Partial COD* (baaki delivery par) ke liye *Agent* reply karein.\n\nRoyal Medjool order karne ke liye *1* (Normal 1kg ₹1,499, FREE delivery) ya *2* (XL Jumbo 1kg ₹1,899, FREE delivery) reply karein.'
+                : 'Full COD is not available right now — you can pay securely via *UPI/Card Razorpay link*, or reply *Agent* to request *Partial COD (₹199 advance UPI, balance on delivery)*.\n\nTo order Royal Medjool, reply *1* (Normal 1kg ₹1,499, FREE delivery) or *2* (XL Jumbo 1kg ₹1,899, FREE delivery).'
+            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+
+          // ── 0.5b2. Location / "kaha se ho" intent ──
+          } else if (/(kahan?\s*se\s*ho|\bwhere are you from\b|\bwhere r u from\b|\byour location\b|\blocation\b|\baapka address\b|\bdispatch from\b|\bwhich city\b)/i.test(lowerText)) {
+            detectedIntent = 'location_info'
+            replyText =
+              lang === 'hi'
+                ? 'Hum *Noida (Delhi-NCR)* se fresh packed dry fruits aur dates poore India mein *2–5 business days* mein dispatch karte hain (Delhi-NCR/Metro 2–3 din). FSSAI #22724441000048.\n\nRoyal Medjool order karne ke liye *1* (Normal 1kg ₹1,499, FREE delivery) ya *2* (XL Jumbo 1kg ₹1,899, FREE delivery) reply karein.'
+                : 'We dispatch fresh-packed dates and dry fruits from *Noida (Delhi-NCR)* across all of India in *2–5 business days* (2–3 days Delhi-NCR & metros). FSSAI #22724441000048.\n\nTo order Royal Medjool, reply *1* (Normal 1kg ₹1,499, FREE delivery) or *2* (XL Jumbo 1kg ₹1,899, FREE delivery).'
+            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+
+          // ── 0.5b3. "Other variety" / all dates varieties intent ──
+          } else if (/\b(other variet(?:y|ies)|more variet(?:y|ies)|all dates|aur kaun si|doosri variety|dusri variety|other dates)\b/i.test(lowerText)) {
+            detectedIntent = 'other_date_varieties'
+            const { PRODUCTS } = await import('@/lib/products-data')
+            const others = ['royal-ajwa-dates-madinah', 'kalmi-dates-madinah', 'mabroom-dates-saudi']
+              .map((slug) => PRODUCTS.find((p) => p.slug === slug))
+              .filter(Boolean)
+            const lines = others.map((p) => {
+              const kgPrice = p!.variants?.find((v) => v.sizeG === 1000)?.retailPrice ?? p!.retailPrice
+              return `🌴 *${p!.name}* — ₹${Number(kgPrice).toLocaleString('en-IN')}/kg`
+            })
+            replyText =
+              lang === 'hi'
+                ? `Hamare baaki top khajoor varieties:\n\n${lines.join('\n')}\n\nSaari 16 varieties yahan dekhein: ${baseUrl}/dates\n\nOrder karne ke liye naam likhein (Ajwa / Kalmi / Mabroom) ya Royal Medjool ke liye *1* / *2* reply karein.`
+                : `Our other top date varieties:\n\n${lines.join('\n')}\n\nSee all varieties here: ${baseUrl}/dates\n\nReply with the name (Ajwa / Kalmi / Mabroom) or *1* / *2* for Royal Medjool.`
             sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
 
           // ── 0.5c. Objection: Discount / Price too high (no fake coupons!) ──
