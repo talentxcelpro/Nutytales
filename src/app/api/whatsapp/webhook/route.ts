@@ -482,22 +482,26 @@ export async function POST(request: Request) {
             }
             sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
 
-          // ── 0.6b. Partial form validation (missing PIN/name/address — NEVER restart!) ──
+          // ── 0.6b. Partial form / address without PIN (NEVER restart to menu!) ──
           } else if (
-            /full\s*name\s*:|full\s*address/i.test(rawText) &&
+            (/full\s*name\s*:|full\s*address/i.test(rawText) ||
+              (rawText.length >= 15 &&
+                /\b(sector|flat|house|plot|road|street|nagar|colony|apartment|apt|tower|floor|block|lane|marg|vihar|enclave|wishtown|jaypee)\b/i.test(
+                  lowerText
+                ))) &&
             !/\b([1-9][0-9]{5})\b/.test(rawText)
           ) {
             detectedIntent = 'form_incomplete'
             const nameLabel = rawText.match(/full\s*name\s*:\s*(.+)/i)?.[1]?.trim()
             const addrLabel = rawText.match(/full\s*address(?:\s*\+?\s*pin)?\s*:\s*(.+)/i)?.[1]?.trim()
             if (nameLabel) cart.customer_name = nameLabel
-            if (addrLabel) cart.delivery_address = addrLabel
+            cart.delivery_address = addrLabel || rawText
             cart.checkout_step = 'collect_pincode'
             await saveCart(cart)
             replyText =
               lang === 'hi'
-                ? 'Sirf aapka 6-digit PIN code missing hai. Please reply with PIN code (e.g. 201304).'
-                : 'Only your 6-digit PIN code is missing. Please reply with your PIN code (e.g. 201304).'
+                ? 'Address mil gaya! Sirf aapka 6-digit PIN code bhejein (e.g. 201304), main payment link turant bhejta hoon.'
+                : 'Got your address! Please reply with just your 6-digit PIN code (e.g. 201304) and I will send your payment link right away.'
             sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
 
           // ── 0.7. STEP 3 prefilled: plain "YES" when address & PIN already saved ──
@@ -740,7 +744,7 @@ export async function POST(request: Request) {
                     { id: 'menu_track', title: 'Track My Order' },
                   ],
                 })
-          // ── 4. Start Checkout ──
+          // ── 4. Start Checkout (direct 1-message address form — NO slow Step 1/3!) ──
           } else if (replyId === 'cart_checkout' || /^(checkout|buy|order now|proceed)$/.test(lowerText)) {
             if (!cart.items.length) {
               replyText = medjoolStep1Caption
@@ -750,9 +754,12 @@ export async function POST(request: Request) {
                 caption: medjoolStep1Caption,
               })
             } else {
-              cart.checkout_step = 'collect_name'
+              cart.checkout_step = 'collect_address'
               await saveCart(cart)
-              replyText = `${formatCartSummary(cart)}\n\nLet's complete your order right here!\n*Step 1/3:* Please reply with your *Full Name*:`
+              replyText =
+                lang === 'hi'
+                  ? `${formatCartSummary(cart)}\n\nOrder ke liye yeh 3 lines bhejein 👇\nFull Name:\nFull Address + PIN:\nAdditional Phone (agar hai):`
+                  : `${formatCartSummary(cart)}\n\nPlease send these 3 lines 👇\nFull Name:\nFull Address + PIN:\nAdditional Phone (if any):`
               sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
             }
           // ── 5. Confirm & Generate Live Razorpay Payment Link ──
@@ -826,29 +833,39 @@ export async function POST(request: Request) {
             }
           } else if (cart.checkout_step === 'collect_pincode') {
             if (!isValidIndianPincode(rawText)) {
-              replyText = `That doesn't look like a valid 6-digit Indian PIN code. Please try again (e.g. *201301*):`
+              replyText =
+                lang === 'hi'
+                  ? 'Please valid 6-digit PIN code bhejein (e.g. 201304).'
+                  : 'Please reply with a valid 6-digit PIN code (e.g. 201304).'
               sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
             } else {
               cart.pincode = rawText.trim()
-              cart.checkout_step = 'confirm_summary'
-              await saveCart(cart)
-              replyText = [
-                formatCartSummary(cart),
-                '',
-                `👤 *Name:* ${cart.customer_name}`,
-                `📍 *Address:* ${cart.delivery_address}, PIN: ${cart.pincode}`,
-                '',
-                `Ready to place your order?`,
-              ].join('\n')
-              sendRes = await provider.sendInteractiveMessage({
-                to: phone,
-                bodyText: replyText,
-                buttons: [
-                  { id: 'checkout_pay', title: 'Pay Now (UPI/Card)' },
-                  { id: 'cart_view', title: 'Edit Cart' },
-                  { id: 'cart_clear', title: 'Cancel' },
-                ],
-              })
+              const orderRes = await createWhatsAppOrderAndPaymentLink(cart)
+              if (orderRes.success && orderRes.paymentUrl) {
+                paymentLinkUsed = orderRes.paymentUrl
+                detectedStep = 'payment_pending'
+                const firstItem = cart.items[0]
+                replyText =
+                  lang === 'hi'
+                    ? `Order confirmed ✅ ${firstItem?.name || 'NutyTales Order'} ₹${Number(orderRes.total).toLocaleString('en-IN')}\n` +
+                      `Pay here 👉 ${orderRes.paymentUrl}\n` +
+                      `Payment ke baad confirmation + tracking yahi milega.`
+                    : `Order confirmed ✅ ${firstItem?.name || 'NutyTales Order'} ₹${Number(orderRes.total).toLocaleString('en-IN')}\n` +
+                      `Pay here 👉 ${orderRes.paymentUrl}\n` +
+                      `You will receive confirmation + tracking right here after payment.`
+                cart.last_order_id = orderRes.orderNumber
+                cart.checkout_step = 'browsing'
+                cart.items = []
+                await saveCart(cart)
+              } else {
+                cart.checkout_step = 'confirm_summary'
+                await saveCart(cart)
+                replyText =
+                  lang === 'hi'
+                    ? `Payment link retry needed (${orderRes.error || 'temporary issue'}). Fresh link ke liye YES reply karein.`
+                    : `Payment link retry needed (${orderRes.error || 'temporary issue'}). Reply YES for a fresh Razorpay link.`
+              }
+              sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
             }
           // ── 7. Add Product to Cart (by button or "ADD <name>") ──
           } else if (replyId.startsWith('add_') || /^add\s+/i.test(rawText)) {
