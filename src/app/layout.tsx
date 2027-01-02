@@ -179,6 +179,28 @@ export default function RootLayout({
           <GoogleOneTap />
         </AuthProvider>
 
+        {/* ── Organization + YouTube Entity Graph for Google & AI Search (ChatGPT, Perplexity, Gemini) ── */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'Organization',
+              name: 'NutyTales',
+              alternateName: 'Nuty Tales Foods & Crafts',
+              url: 'https://nutytales.com',
+              logo: 'https://nutytales.com/images/nutytales-logo.png',
+              sameAs: ['https://www.youtube.com/@NutyTales'],
+              contactPoint: {
+                '@type': 'ContactPoint',
+                telephone: '+91-97171-61809',
+                contactType: 'customer service',
+                areaServed: 'IN',
+                availableLanguage: ['en', 'hi'],
+              },
+            }),
+          }}
+        />
         {/* ── Google Tag Manager (placed inside body to prevent head hydration mismatches) ── */}
         {gtmId && (
           <Script
