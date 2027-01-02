@@ -155,4 +155,13 @@ describe('NutyTales WhatsApp Sales & Conversion Engine', () => {
       expect(res.replyText.toLowerCase()).toContain(expected)
     }
   })
+
+  it('ranks exact product category/name matches above Daily Nutrition combo packs in searchLiveCatalogue', () => {
+    for (const kw of ['anjeer', 'almond', 'cashew', 'walnut', 'raisin', 'makhana', 'pistachio', 'assortment']) {
+      const top = searchLiveCatalogue(kw, undefined, 1)[0]
+      expect(top).toBeDefined()
+      expect(top.slug).not.toContain('daily-nutrition')
+      expect(top.slug).not.toContain('office-goers')
+    }
+  })
 })

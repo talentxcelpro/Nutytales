@@ -51,7 +51,7 @@ export function getWelcomeMessage(lang: 'en' | 'hi' = 'en') {
 
 export function searchLiveCatalogue(query: string, maxPrice?: number, limit = 8): Product[] {
   const q = query.toLowerCase().trim()
-  return PRODUCTS.filter((p) => {
+  const filtered = PRODUCTS.filter((p) => {
     if (p.stockStatus === 'OUT_OF_STOCK') return false
     // Never surface corporate/B2B gift SKUs inside retail WhatsApp search unless explicitly queried
     if (p.slug.startsWith('corporate-') && !q.includes('corporate')) return false
@@ -59,13 +59,34 @@ export function searchLiveCatalogue(query: string, maxPrice?: number, limit = 8)
     if (maxPrice !== undefined && price > maxPrice) return false
     if (!q) return true
     return (
-      p.name.toLowerCase().includes(q) ||
+      p.categorySlug.toLowerCase().includes(q) ||
       p.category.toLowerCase().includes(q) ||
+      p.name.toLowerCase().includes(q) ||
       p.slug.toLowerCase().includes(q) ||
-      p.shortDesc.toLowerCase().includes(q) ||
-      p.tags?.some((t) => t.toLowerCase().includes(q))
+      p.tags?.some((t) => t.toLowerCase().includes(q)) ||
+      p.shortDesc.toLowerCase().includes(q)
     )
-  }).slice(0, limit)
+  })
+
+  if (!q) return filtered.slice(0, limit)
+
+  // Score matches so exact category/name/slug products ALWAYS beat combo packs that mention them in shortDesc
+  const score = (p: Product): number => {
+    const cat = p.categorySlug.toLowerCase()
+    const name = p.name.toLowerCase()
+    const slug = p.slug.toLowerCase()
+    if (cat === q || cat.startsWith(q)) return 0
+    if (name.includes(q) || slug.includes(q)) return 1
+    if (p.category.toLowerCase().includes(q)) return 2
+    if (p.tags?.some((t) => t.toLowerCase().includes(q))) return 3
+    return 4
+  }
+
+  return filtered
+    .map((p, idx) => ({ p, s: score(p), idx }))
+    .sort((a, b) => a.s - b.s || a.idx - b.idx)
+    .map((x) => x.p)
+    .slice(0, limit)
 }
 
 export function getWhatsAppImageUrl(product: Product, baseUrl = 'https://nutytales.com'): string {
