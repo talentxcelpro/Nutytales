@@ -472,6 +472,19 @@ export async function POST(request: Request) {
               'I am connecting you to our NutyTales team right away. They will assist you personally on this chat.'
             sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
 
+          // ── 0.5a. Polite acknowledgement / decline (NEVER loop back to product menu!) ──
+          } else if (/^(no|nope|nahi|not now|later|baad mein|thanks|thank you|thx|ok|okay|done|accha)$/i.test(rawText.trim())) {
+            detectedIntent = 'polite_ack'
+            replyText =
+              /^(no|nope|nahi|not now|later|baad mein)$/i.test(rawText.trim())
+                ? lang === 'hi'
+                  ? 'Koi baat nahi 🙏 Jab bhi order karna ho ya koi dry fruit chahiye ho, bas message kar dijiye.'
+                  : 'No problem at all 🙏 Message us anytime when you are ready to order or need help with any dry fruit.'
+                : lang === 'hi'
+                ? 'Shukriya 🙏 Koi bhi sawaal ho ya order complete karna ho to bas yahi message karein.'
+                : 'You are welcome 🙏 Message us anytime if you need help or want to complete your order.'
+            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+
           // ── 0.5b. COD inquiry (truthful from COD_ENABLED flag — runs BEFORE delivery/menu!) ──
           } else if (/\b(cod|cash on delivery|cash delivery)\b/i.test(lowerText)) {
             detectedIntent = 'cod_inquiry'
