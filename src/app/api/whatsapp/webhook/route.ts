@@ -798,24 +798,36 @@ export async function POST(request: Request) {
             replyText =
               lang === 'hi'
                 ? 'Royal Medjool Trial Packs (250g & 500g):\n\n' +
-                  '• Normal 250g — ₹469\n' +
-                  '• Normal 500g — ₹886\n' +
-                  '• XL Jumbo 250g — ₹594\n' +
-                  '• XL Jumbo 500g — ₹1,123\n\n' +
-                  'Partial COD: ₹399 advance, baaki delivery par. Full prepaid bhi available hai.\n' +
-                  `Order / photos: ${baseUrl}/dates`
+                  'A) Normal 250g — ₹469 (+ ₹99 delivery)\n' +
+                  'B) Normal 500g — ₹886 (+ ₹99 delivery)\n' +
+                  'C) XL Jumbo 250g — ₹594 (+ ₹99 delivery)\n' +
+                  'D) XL Jumbo 500g — ₹1,123 (+ ₹99 delivery)\n\n' +
+                  'Instant UPI/Card link ke liye *A, B, C ya D* reply karein!\n' +
+                  'Partial COD: ₹399 advance, baaki delivery par.'
                 : 'Royal Medjool Trial Packs (250g & 500g):\n\n' +
-                  '• Normal 250g — ₹469\n' +
-                  '• Normal 500g — ₹886\n' +
-                  '• XL Jumbo 250g — ₹594\n' +
-                  '• XL Jumbo 500g — ₹1,123\n\n' +
-                  'Partial COD: ₹399 advance, balance on delivery. Full prepaid also available.\n' +
-                  `Order / photos: ${baseUrl}/dates`
+                  'A) Normal 250g — ₹469 (+ ₹99 delivery)\n' +
+                  'B) Normal 500g — ₹886 (+ ₹99 delivery)\n' +
+                  'C) XL Jumbo 250g — ₹594 (+ ₹99 delivery)\n' +
+                  'D) XL Jumbo 500g — ₹1,123 (+ ₹99 delivery)\n\n' +
+                  'Reply *A, B, C or D* to get your instant UPI/Card payment link!\n' +
+                  'Partial COD: ₹399 advance, balance on delivery.'
             sendRes = await provider.sendImageMessage({
               to: phone,
               imageUrl: medjoolTrialPhotoUrl,
               caption: replyText,
             })
+
+          // ── 1b2. Trial pack A/B/C/D -> Instant Razorpay payment link right inside WhatsApp! ──
+          } else if (/^(a|b|c|d)$/i.test(rawText.trim())) {
+            const trialMap: Record<string, { productId: string; slug: string; name: string; variantLabel: string; unitPrice: number }> = {
+              a: { productId: 'dat-001', slug: 'medjool-dates-premium', name: 'Royal Medjool Dates (Normal)', variantLabel: '250g', unitPrice: 469 },
+              b: { productId: 'dat-001', slug: 'medjool-dates-premium', name: 'Royal Medjool Dates (Normal)', variantLabel: '500g', unitPrice: 886 },
+              c: { productId: 'dat-001-xl', slug: 'royal-medjool-dates-xl-jumbo', name: 'Royal Medjool Dates (XL Jumbo)', variantLabel: '250g', unitPrice: 594 },
+              d: { productId: 'dat-001-xl', slug: 'royal-medjool-dates-xl-jumbo', name: 'Royal Medjool Dates (XL Jumbo)', variantLabel: '500g', unitPrice: 1123 },
+            }
+            const pickedTrial = trialMap[rawText.trim().toLowerCase()]
+            detectedIntent = `instant_pay_trial_${rawText.trim().toLowerCase()}`
+            sendRes = await sendInstantPaymentLink({ ...pickedTrial, quantity: 1 })
 
           // ── 1c. MORE (upsell without breaking cart or checkout!) ──
           } else if (replyId === 'more_dryfruits' || /^more$/i.test(rawText)) {
