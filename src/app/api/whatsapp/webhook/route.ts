@@ -248,7 +248,7 @@ export async function POST(request: Request) {
 
           // ── Command Guard helper: commands are NEVER saved as customer name/address ──
           const isReservedCommand = /^(1|2|3|add|confirm|yes|y|ok|ha|haan|shop|checkout|more|pic|photo|photos|agent|human|clear|cancel|hi|hello|hey|namaste|start|menu|track)$/i.test(rawText)
-          const medjoolPhotoUrl = `${baseUrl}/images/medjool-xl-jumbo.jpg`
+          const medjoolPhotoUrl = `${baseUrl}/images/dates-box-250g.jpg`
           const medjoolXlPhotoUrl = `${baseUrl}/images/medjool-xl-jumbo.jpg`
           const medjoolTrialPhotoUrl = `${baseUrl}/images/dates-box-250g.jpg`
           const medjoolStep1Caption =
@@ -258,13 +258,13 @@ export async function POST(request: Request) {
                 '2. XL Jumbo 1kg ₹1,899 (FREE Delivery)\n' +
                 '3. Trial packs (250g ₹469 / 500g ₹886)\n\n' +
                 'Reply 1, 2 or 3. Partial COD: ₹399 advance, baaki delivery par. Full prepaid bhi available hai.\n' +
-                'Dispatched from Noida · Tracking & details: https://nutytales.com/dates'
+                'Dispatched from Noida · Details: https://nutytales.com/shop/medjool-dates-premium'
               : 'Royal Medjool Dates\n' +
                 '1. Normal 1kg ₹1,499 (FREE Delivery)\n' +
                 '2. XL Jumbo 1kg ₹1,899 (FREE Delivery)\n' +
                 '3. Trial pack options (250g ₹469 / 500g ₹886)\n\n' +
                 'Reply 1, 2 or 3. Partial COD: ₹399 advance, balance on delivery. Full prepaid also available.\n' +
-                'Dispatched from Noida · Details: https://nutytales.com/dates'
+                'Dispatched from Noida · Details: https://nutytales.com/shop/medjool-dates-premium'
 
           const hasRealAddress = Boolean(
             cart.delivery_address &&
