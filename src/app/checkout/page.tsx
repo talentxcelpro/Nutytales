@@ -477,8 +477,10 @@ export default function CheckoutPage() {
     return acc + itemTotal
   }, 0)
   const discount = calculateDiscount(subtotal, appliedCoupon)
+  const isPrepaidMethod = paymentMethod === 'upi' || paymentMethod === 'cashfree'
+  const prepaidDiscount = isPrepaidMethod ? Math.round((subtotal - discount) * 0.03) : 0
   const shipping = calculateShipping(subtotal, appliedCoupon)
-  const estimatedTotal = Math.max(0, subtotal - discount + shipping)
+  const estimatedTotal = Math.max(0, subtotal - discount - prepaidDiscount + shipping)
 
   const whatsappPhone = (WHATSAPP_NUMBERS.SUPPORT || DEFAULT_CONTACT_PHONE).replace(/\D/g, '')
 
@@ -1558,6 +1560,12 @@ export default function CheckoutPage() {
                     <div className="flex justify-between text-emerald-700 font-semibold">
                       <span>Coupon Discount ({appliedCoupon})</span>
                       <span>-₹{discount.toLocaleString('en-IN')}</span>
+                    </div>
+                  )}
+                  {prepaidDiscount > 0 && (
+                    <div className="flex justify-between text-emerald-700 font-semibold">
+                      <span>Prepaid Instant Discount (3% OFF)</span>
+                      <span>-₹{prepaidDiscount.toLocaleString('en-IN')}</span>
                     </div>
                   )}
                   <div className="flex justify-between">
