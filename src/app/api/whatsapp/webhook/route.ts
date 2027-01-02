@@ -250,16 +250,21 @@ export async function POST(request: Request) {
           const isReservedCommand = /^(1|2|3|add|confirm|yes|y|ok|ha|haan|shop|checkout|more|pic|photo|photos|agent|human|clear|cancel|hi|hello|hey|namaste|start|menu|track)$/i.test(rawText)
           const medjoolPhotoUrl = `${baseUrl}/images/medjool-xl-jumbo.jpg`
           const medjoolXlPhotoUrl = `${baseUrl}/images/medjool-xl-jumbo.jpg`
+          const medjoolTrialPhotoUrl = `${baseUrl}/images/dates-box-250g.jpg`
           const medjoolStep1Caption =
             lang === 'hi'
-              ? 'Namaste 🙏\n\nRoyal Medjool Khajoor 2 grades mein available hai:\n\n' +
-                '🌴 1) Normal Medjool 1kg – ₹1,499 (FREE Delivery)\n' +
-                '🌴 2) XL Jumbo Medjool 1kg – ₹1,899 (FREE Delivery)\n\n' +
-                'Kaun sa prefer karenge? 1 ya 2 reply karein.'
-              : 'Namaste 🙏\n\nOur Royal Medjool Khajoor is available in two varieties:\n\n' +
-                '🌴 1) Normal Medjool 1kg – ₹1,499 (FREE Delivery)\n' +
-                '🌴 2) XL Jumbo Medjool 1kg – ₹1,899 (FREE Delivery)\n\n' +
-                'Which would you prefer? Reply 1 for Normal or 2 for XL Jumbo.'
+              ? 'Royal Medjool Dates (Khajoor)\n' +
+                '1. Normal 1kg ₹1,499 (FREE Delivery)\n' +
+                '2. XL Jumbo 1kg ₹1,899 (FREE Delivery)\n' +
+                '3. Trial packs (250g ₹469 / 500g ₹886)\n\n' +
+                'Reply 1, 2 or 3. Partial COD: ₹199 advance, baaki delivery par. Full prepaid bhi available hai.\n' +
+                'Dispatched from Noida · Tracking & details: https://nutytales.com/dates'
+              : 'Royal Medjool Dates\n' +
+                '1. Normal 1kg ₹1,499 (FREE Delivery)\n' +
+                '2. XL Jumbo 1kg ₹1,899 (FREE Delivery)\n' +
+                '3. Trial pack options (250g ₹469 / 500g ₹886)\n\n' +
+                'Reply 1, 2 or 3. Partial COD: ₹199 advance, balance on delivery. Full prepaid also available.\n' +
+                'Dispatched from Noida · Details: https://nutytales.com/dates'
 
           const hasRealAddress = Boolean(
             cart.delivery_address &&
@@ -355,12 +360,16 @@ export async function POST(request: Request) {
               const freeTag = Number(orderRes.total) >= 1499 ? ' (FREE Delivery)' : ''
               replyText =
                 lang === 'hi'
-                  ? `✅ Order #${orderRes.orderNumber} — ${item.name} ${item.variantLabel} ₹${Number(orderRes.total).toLocaleString('en-IN')}${freeTag}\n\n` +
-                    `UPI / Card se turant pay karein 👇\n${orderRes.paymentUrl}\n\n` +
-                    `Payment aate hi hum aapse Full Name, Phone Number & Address le lenge — tracking yahi milega!`
-                  : `✅ Order #${orderRes.orderNumber} — ${item.name} ${item.variantLabel} ₹${Number(orderRes.total).toLocaleString('en-IN')}${freeTag}\n\n` +
+                  ? `⏳ *Payment Pending — Order #${orderRes.orderNumber}*\n` +
+                    `${item.name} ${item.variantLabel} — Total ₹${Number(orderRes.total).toLocaleString('en-IN')}${freeTag}\n` +
+                    `Partial COD: ₹199 advance abhi, ₹${Math.max(0, Number(orderRes.total) - 199).toLocaleString('en-IN')} delivery par.\n\n` +
+                    `Full prepaid UPI / Card se pay karein 👇\n${orderRes.paymentUrl}\n\n` +
+                    `Order tabhi confirm hoga jab Razorpay payment verify ho jayega. Payment ke baad tracking yahi milega.`
+                  : `⏳ *Payment Pending — Order #${orderRes.orderNumber}*\n` +
+                    `${item.name} ${item.variantLabel} — Total ₹${Number(orderRes.total).toLocaleString('en-IN')}${freeTag}\n` +
+                    `Partial COD: ₹199 advance now, ₹${Math.max(0, Number(orderRes.total) - 199).toLocaleString('en-IN')} on delivery.\n\n` +
                     `Pay securely via UPI / Card 👇\n${orderRes.paymentUrl}\n\n` +
-                    `Right after payment, we'll collect your Full Name, Phone Number & Address here — and share live tracking!`
+                    `Order is confirmed only after verified Razorpay payment. Tracking will be shared right here.`
             } else {
               replyText =
                 lang === 'hi'
@@ -465,18 +474,16 @@ export async function POST(request: Request) {
             })
             sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
 
-          // ── 0.5b. COD inquiry (includes dilvery/delivry/delvery typos + Partial COD ₹199 option!) ──
+          // ── 0.5b. COD inquiry (consistent Partial COD ₹199 terms EVERYWHERE — never contradicts!) ──
           } else if (/\b(cod|cash on d[ie]l+i?v[ae]?ry|cash d[ie]l+i?v[ae]?ry)\b/i.test(lowerText)) {
             detectedIntent = 'cod_inquiry'
-            const codEnabled = process.env.COD_ENABLED === 'true'
-            replyText = codEnabled
-              ? lang === 'hi'
-                ? 'Haan, eligible pin codes par COD available hai. Order ke liye product ka naam ya 1/2 reply karein.'
-                : 'Yes, COD is available on eligible pin codes. Reply with the product name or 1/2 to order.'
-              : lang === 'hi'
-                ? 'Abhi full COD available nahi hai — par aap secure *UPI/Card Razorpay link* se pay kar sakte hain, ya *₹199 advance Partial COD* (baaki delivery par) ke liye *Agent* reply karein.\n\nRoyal Medjool order karne ke liye *1* (Normal 1kg ₹1,499, FREE delivery) ya *2* (XL Jumbo 1kg ₹1,899, FREE delivery) reply karein.'
-                : 'Full COD is not available right now — you can pay securely via *UPI/Card Razorpay link*, or reply *Agent* to request *Partial COD (₹199 advance UPI, balance on delivery)*.\n\nTo order Royal Medjool, reply *1* (Normal 1kg ₹1,499, FREE delivery) or *2* (XL Jumbo 1kg ₹1,899, FREE delivery).'
-            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+            replyText =
+              lang === 'hi'
+                ? 'Haan! *Partial COD available hai:* sirf *₹199 advance* via UPI, baaki amount delivery par. *Full prepaid* (UPI/Card) bhi available hai.\n\n' +
+                  'Royal Medjool Dates:\n1. Normal 1kg ₹1,499 (FREE Delivery)\n2. XL Jumbo 1kg ₹1,899 (FREE Delivery)\n3. Trial packs (250g ₹469 / 500g ₹886)\n\nReply 1, 2 or 3.'
+                : 'Yes! *Partial COD is available:* pay just *₹199 advance* via UPI, balance on delivery. *Full prepaid* (UPI/Card) is also available.\n\n' +
+                  'Royal Medjool Dates:\n1. Normal 1kg ₹1,499 (FREE Delivery)\n2. XL Jumbo 1kg ₹1,899 (FREE Delivery)\n3. Trial packs (250g ₹469 / 500g ₹886)\n\nReply 1, 2 or 3.'
+            sendRes = await provider.sendImageMessage({ to: phone, imageUrl: medjoolPhotoUrl, caption: replyText })
 
           // ── 0.5b2. Location / "kaha se ho" intent ──
           } else if (/(kahan?\s*se\s*ho|\bwhere are you from\b|\bwhere r u from\b|\byour location\b|\blocation\b|\baapka address\b|\bdispatch from\b|\bwhich city\b)/i.test(lowerText)) {
@@ -779,8 +786,28 @@ export async function POST(request: Request) {
               quantity: 1,
             })
           } else if (lowerText === '3') {
-            replyText = 'All 16 NutyTales dates with photos & prices: https://nutytales.com/shop?category=dates'
-            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+            detectedIntent = 'trial_pack_options'
+            replyText =
+              lang === 'hi'
+                ? 'Royal Medjool Trial Packs (250g & 500g):\n\n' +
+                  '• Normal 250g — ₹469\n' +
+                  '• Normal 500g — ₹886\n' +
+                  '• XL Jumbo 250g — ₹594\n' +
+                  '• XL Jumbo 500g — ₹1,123\n\n' +
+                  'Partial COD: ₹199 advance, baaki delivery par. Full prepaid bhi available hai.\n' +
+                  `Order / photos: ${baseUrl}/dates`
+                : 'Royal Medjool Trial Packs (250g & 500g):\n\n' +
+                  '• Normal 250g — ₹469\n' +
+                  '• Normal 500g — ₹886\n' +
+                  '• XL Jumbo 250g — ₹594\n' +
+                  '• XL Jumbo 500g — ₹1,123\n\n' +
+                  'Partial COD: ₹199 advance, balance on delivery. Full prepaid also available.\n' +
+                  `Order / photos: ${baseUrl}/dates`
+            sendRes = await provider.sendImageMessage({
+              to: phone,
+              imageUrl: medjoolTrialPhotoUrl,
+              caption: replyText,
+            })
 
           // ── 1c. MORE (upsell without breaking cart or checkout!) ──
           } else if (replyId === 'more_dryfruits' || /^more$/i.test(rawText)) {
@@ -1157,10 +1184,16 @@ export async function POST(request: Request) {
             })
           }
 
+          const promoterNumbers = (process.env.WHATSAPP_PROMOTER_NUMBERS || '9717845477')
+            .split(',')
+            .map((n) => n.replace(/\D/g, '').slice(-10))
+            .filter((n) => n.length === 10)
+          const isPromoter = promoterNumbers.includes(phoneLast10)
           console.info(
             JSON.stringify({
               tag: 'wa_sales_audit',
               phone: phone.slice(-4),
+              isPromoter,
               intent: detectedIntent,
               language: lang,
               step: detectedStep,

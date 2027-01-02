@@ -66,7 +66,8 @@ export class NutyTalesAiAssistant {
     }
     if (lower === '3') {
       return {
-        replyText: 'See all NutyTales dates with photos & prices here: https://nutytales.com/shop?category=dates',
+        replyText:
+          'Royal Medjool Trial Packs:\n• Normal 250g — ₹469\n• Normal 500g — ₹886\n• XL Jumbo 250g — ₹594\n• XL Jumbo 500g — ₹1,123\n\nPartial COD: ₹199 advance, balance on delivery. Full prepaid also available.\nhttps://nutytales.com/dates',
         detectedIntent: 'product_enquiry',
         requiresHumanHandover: false,
       }
@@ -168,17 +169,12 @@ export class NutyTalesAiAssistant {
       }
     }
 
-    // 7. Match COD / Cash on Delivery FIRST (includes dilvery/delivry typos + Partial COD option!)
+    // 7. Match COD / Cash on Delivery FIRST (consistent Partial COD ₹199 terms everywhere!)
     if (/\b(cod|cash on d[ie]l+i?v[ae]?ry|cash d[ie]l+i?v[ae]?ry)\b/i.test(lower)) {
-      const codEnabled = process.env.COD_ENABLED === 'true'
       return {
-        replyText: codEnabled
-          ? isHindi
-            ? 'Haan, COD available hai (eligible pincodes par). Order karne ke liye product ka naam ya 1/2 reply karein.'
-            : 'Yes, Cash on Delivery is available on eligible pin codes. Reply with the product name or 1/2 to order.'
-          : isHindi
-            ? 'Abhi full COD available nahi hai — secure UPI/Card Razorpay link se pay karein, ya ₹199 advance Partial COD ke liye Agent reply karein.'
-            : 'Full COD is not available right now — pay securely via UPI/Card Razorpay link, or reply Agent to request Partial COD (₹199 advance UPI, balance on delivery).',
+        replyText: isHindi
+          ? 'Haan! Partial COD available hai: sirf ₹199 advance via UPI, baaki delivery par. Full prepaid bhi available hai.'
+          : 'Yes! Partial COD is available: pay just ₹199 advance via UPI, balance on delivery. Full prepaid is also available.',
         detectedIntent: 'cod_inquiry',
         requiresHumanHandover: false,
       }

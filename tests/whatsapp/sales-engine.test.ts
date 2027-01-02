@@ -57,13 +57,14 @@ describe('NutyTales WhatsApp Sales & Conversion Engine', () => {
     expect(res.replyText.toLowerCase()).toContain('do not claim independent')
   })
 
-  it('answers COD objection truthfully before generic delivery info', async () => {
+  it('answers COD objection consistently with Partial COD ₹199 advance terms', async () => {
     const res = await NutyTalesAiAssistant.processMessage({
       ...baseCtx,
       incomingText: 'Cash on delivery available?',
     })
     expect(res.detectedIntent).toBe('cod_inquiry')
-    expect(res.replyText.toLowerCase()).toContain('not available')
+    expect(res.replyText).toContain('₹199 advance')
+    expect(res.replyText.toLowerCase()).toContain('partial cod')
   })
 
   it('compares Ajwa vs Medjool accurately', async () => {
