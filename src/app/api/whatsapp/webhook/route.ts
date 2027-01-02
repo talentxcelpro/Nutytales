@@ -294,7 +294,7 @@ export async function POST(request: Request) {
             if (/\b(medjool|khajoor|khajur|kajur|kajoor|ajwa|dates?)\b/i.test(text)) return 'dates'
             if (/\b(mix|mixed|mic|assorted|assortment)\b/i.test(text)) return 'assortment'
             if (/\b(walnuts?|akhrot)\b/i.test(text)) return 'walnut'
-            if (/\b(anjeer|figs?)\b/i.test(text)) return 'anjeer'
+            if (/\b(anjeer|anjir|figs?)\b/i.test(text)) return 'anjeer'
             if (/\b(cashews?|kaju)\b/i.test(text)) return 'cashew'
             if (/\b(makhana|fox ?nuts?)\b/i.test(text)) return 'makhana'
             if (/\b(almonds?|badam|mamra)\b/i.test(text)) return 'almond'
@@ -525,10 +525,27 @@ export async function POST(request: Request) {
             }
             sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
 
-          // ── 0.8. Unsupported / voice / empty inbound (polite ask, NO menu!) ──
+          // ── 0.8. Unsupported / ad-click / voice / empty inbound (send Medjool Step 1 photo card for ad clicks, polite ask for voice/empty — NEVER old menu!) ──
+          } else if (
+            inbound.type === 'unsupported' ||
+            rawText.includes('Unsupported Message Type')
+          ) {
+            detectedIntent = 'step1_ad_click'
+            detectedStep = 'browsing'
+            if (cart.items.some((i) => !i.slug.includes('medjool'))) {
+              cart.items = []
+            }
+            cart.checkout_step = 'browsing'
+            await saveCart(cart)
+            replyText = medjoolStep1Caption
+            sendRes = await provider.sendImageMessage({
+              to: phone,
+              imageUrl: medjoolPhotoUrl,
+              caption: medjoolStep1Caption,
+            })
           } else if (
             !rawText &&
-            (inbound.type === 'audio' || inbound.type === 'image' || inbound.type === 'video' || inbound.type === 'unsupported')
+            (inbound.type === 'audio' || inbound.type === 'image' || inbound.type === 'video')
           ) {
             detectedIntent = 'unsupported_media'
             replyText =

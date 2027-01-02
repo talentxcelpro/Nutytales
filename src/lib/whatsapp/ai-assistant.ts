@@ -292,21 +292,11 @@ export class NutyTalesAiAssistant {
       }
     }
 
-    // 10. General / Greeting / Fallback (retail-first, no B2B push!)
+    // 10. General / Greeting / Fallback (NEVER send the old SHOP/CHECKOUT menu!)
     return {
       replyText: isHindi
-        ? 'Namaste! 🙏 NutyTales mein aapka swagat hai.\n\n' +
-          'No bulk order needed — aap 250g, 500g ya 1kg direct WhatsApp par order kar sakte hain!\n\n' +
-          '• *SHOP* likhein hamara Dry Fruits Catalog dekhne ke liye\n' +
-          '• Kisi bhi product ka naam likhein (Medjool, Ajwa, Badam, Kaju, Akhrot, Anjeer)\n' +
-          '• *Track My Order* live courier status ke liye\n' +
-          '• *Agent* hamari team se seedhe baat karne ke liye'
-        : 'Welcome to NutyTales! 🌿 Order fresh 250g, 500g, or 1kg packs right here on WhatsApp — *no bulk order needed*.\n\n' +
-          '• Reply *SHOP* to open our Dry Fruits Catalog\n' +
-          '• Type any product name (Medjool, Ajwa, Almonds, Cashews, Walnuts, Anjeer)\n' +
-          '• Reply *CHECKOUT* to pay via UPI/Card\n' +
-          '• Reply *Track My Order* for live delivery status\n' +
-          '• Reply *Agent* to chat personally with our team',
+        ? 'Namaste 🙏\n\nRoyal Medjool Khajoor:\n🌴 1) Normal 1kg – ₹1,499 (Free Delivery)\n🌴 2) XL Jumbo 1kg – ₹1,899 (Free Delivery)\n\nDoosre dry fruits ke liye naam likhein (Anjeer, Badam, Kaju, Akhrot, Makhana, Pista).\nReply 1 ya 2.'
+        : 'Namaste 🙏\n\nRoyal Medjool Khajoor:\n🌴 1) Normal 1kg – ₹1,499 (Free Delivery)\n🌴 2) XL Jumbo 1kg – ₹1,899 (Free Delivery)\n\nFor other dry fruits, just type the name (Anjeer, Almonds, Cashews, Walnuts, Makhana, Pistachios).\nReply 1 or 2.',
       detectedIntent: 'general_greeting',
       requiresHumanHandover: false,
     }
@@ -368,7 +358,7 @@ export class NutyTalesAiAssistant {
     if (/\b(cashew|cashews|kaju)\b/.test(lower)) {
       return PRODUCTS.find((p) => p.slug.includes('cashew') || p.categorySlug === 'cashews') || null
     }
-    if (lower.includes('fig') || lower.includes('anjeer')) {
+    if (lower.includes('fig') || lower.includes('anjeer') || lower.includes('anjir')) {
       return PRODUCTS.find((p) => p.slug.includes('anjeer') || p.slug.includes('fig')) || null
     }
     if (lower.includes('honey') || lower.includes('shehed') || lower.includes('acacia')) {
