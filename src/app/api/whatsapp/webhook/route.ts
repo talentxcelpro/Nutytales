@@ -26,6 +26,7 @@ import {
   lookupOrderForWhatsApp,
 } from '@/lib/whatsapp/commerce-engine'
 import { enqueueOpsJob, recordOpsIncident } from '@/lib/whatsapp/ops-controller'
+import { suppressPendingFollowUps, scheduleRetentionFollowUps } from '@/lib/whatsapp/retention-engine'
 
 function getConfiguredVerifyToken(): string {
   return (
@@ -157,6 +158,7 @@ export async function POST(request: Request) {
       })
 
       if (keywordCheck.intercepted) {
+        await suppressPendingFollowUps(phone, 'opted_out')
         continue
       }
 
@@ -324,11 +326,24 @@ export async function POST(request: Request) {
 
           
           const sendMedjoolCard = async () => {
-            replyText = medjoolStep1Caption
+            replyText =
+              lang === 'hi'
+                ? '*Royal Medjool Khajoor*\nNormal 1kg ₹1,499 · XL Jumbo 1kg ₹1,899 · Free Delivery'
+                : '*Royal Medjool Khajoor*\nNormal 1kg ₹1,499 · XL Jumbo 1kg ₹1,899 · Free Delivery'
+            if (typeof provider.sendCtaUrlMessage === 'function') {
+              return provider.sendCtaUrlMessage({
+                to: phone,
+                headerImageUrl: medjoolPhotoUrl,
+                bodyText: replyText,
+                footerText: 'FSSAI #22724441000048 · Reply STOP to opt out.',
+                displayText: 'Order Now',
+                url: `${baseUrl}/dates`,
+              })
+            }
             return provider.sendInteractiveMessage({
               to: phone,
               headerImageUrl: medjoolPhotoUrl,
-              bodyText: medjoolStep1Caption,
+              bodyText: replyText,
               footerText: 'Free delivery on both 1kg packs',
               buttons: [
                 { id: 'buy_medjool_normal', title: 'Normal 1kg ₹1,499' },
@@ -375,7 +390,24 @@ export async function POST(request: Request) {
 
           const sendProductCardWithButtons = async (p: any) => {
             const imgUrl = getWhatsAppImageUrl(p, baseUrl)
-            replyText = formatProductPhotoCaption(p)
+            const variants = (p.variants || []).slice(0, 3)
+            const weightLine = variants.length
+              ? variants
+                  .map((v: any) => `${v.label} ₹${Number(v.retailPrice).toLocaleString('en-IN')}`)
+                  .join(' · ')
+              : `₹${Number(p.retailPrice).toLocaleString('en-IN')}`
+            replyText = `*${p.name}*\n${weightLine}`
+            const productUrl = `${baseUrl}/shop/${p.slug}`
+            if (typeof provider.sendCtaUrlMessage === 'function') {
+              return provider.sendCtaUrlMessage({
+                to: phone,
+                headerImageUrl: imgUrl || undefined,
+                bodyText: replyText,
+                footerText: 'FSSAI #22724441000048 · Reply STOP to opt out.',
+                displayText: 'Order Now',
+                url: productUrl,
+              })
+            }
             const shortKey = p.name.split(' ')[0].toLowerCase().replace(/[^a-z0-9]/g, '')
             const addTitle = `Add ${p.name.split(' ')[0]}`.slice(0, 20)
             return provider.sendInteractiveMessage({
@@ -389,6 +421,9 @@ export async function POST(request: Request) {
               ],
             })
           }
+
+          // Any meaningful customer message suppresses old pending follow-ups immediately
+          await suppressPendingFollowUps(phone, 'customer_replied')
 
           // ── 0. Native WhatsApp Catalog Cart ("View received cart" → msg.type === 'order') ──
           if (inbound.type === 'order' && inbound.orderItems && inbound.orderItems.length > 0) {
@@ -1127,6 +1162,21 @@ export async function POST(request: Request) {
             body: replyText,
             metaMessageId: sendRes.messageId,
           })
+
+          // Schedule T+2h / T+4h / T+24h / T+48h retention follow-ups for active sales chats (non-blocking)
+          if (
+            sendRes.success &&
+            !['human_handover', 'post_payment_address_saved', 'unsupported_media'].includes(detectedIntent)
+          ) {
+            await scheduleRetentionFollowUps({
+              phone,
+              intent: detectedIntent,
+              language: lang,
+              paymentUrl: paymentLinkUsed,
+              stages: ['2h', '4h', '24h', '48h'],
+              interactionId: inbound.messageId,
+            })
+          }
         } catch (aiErr: unknown) {
           const msg = aiErr instanceof Error ? aiErr.message : String(aiErr)
           console.error('[Meta WhatsApp Webhook] AI Assistant error:', msg)

@@ -72,6 +72,18 @@ export interface WhatsAppProviderAdapter {
   sendCatalogMessage?(options: { to: string; bodyText: string; footerText?: string; thumbnailProductRetailerId?: string }): Promise<ProviderSendResult>
 
   /**
+   * Send an Amazon Now–style interactive cta_url card with optional image header & single "Order Now" URL button
+   */
+  sendCtaUrlMessage?(options: {
+    to: string
+    bodyText: string
+    displayText: string
+    url: string
+    headerImageUrl?: string
+    footerText?: string
+  }): Promise<ProviderSendResult>
+
+  /**
    * Send an approved Meta Message Template (Utility, Marketing, Auth)
    */
   sendTemplateMessage(options: SendTemplateMessageOptions): Promise<ProviderSendResult>

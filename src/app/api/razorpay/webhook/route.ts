@@ -209,8 +209,17 @@ export async function POST(request: Request) {
       if (customerContact && orderNumber) {
         try {
           const { getWhatsAppProvider } = await import('@/lib/whatsapp/provider')
+          const { suppressPendingFollowUps, scheduleRetentionFollowUps } = await import('@/lib/whatsapp/retention-engine')
           const provider = getWhatsAppProvider()
           const toPhone = customerContact.startsWith('+') ? customerContact : `+91${customerContact.replace(/\D/g, '').slice(-10)}`
+          await suppressPendingFollowUps(toPhone, 'paid')
+          await scheduleRetentionFollowUps({
+            phone: toPhone,
+            intent: 'repeat_customer',
+            language: 'en',
+            stages: ['7d', '15d', '25d', '30d'],
+            interactionId: orderNumber,
+          })
           await provider.sendTextMessage({
             to: toPhone,
             text:
