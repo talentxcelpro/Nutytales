@@ -492,6 +492,20 @@ export async function POST(request: Request) {
                 : 'Did you mean our Mixed Dry Fruits / Signature Assortment? Please confirm the product you are looking for (Mixed Dry Fruits, Almonds, Cashews, Walnuts, Anjeer, Raisins, or Dates).'
             sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
 
+          // ── 0.5a3. Live Order Tracking (ALWAYS runs BEFORE collect_address / collect_pincode so "Where is my order" is NEVER treated as an address!) ──
+          } else if (
+            replyId === 'menu_track' ||
+            /\b(track|order status|where is my order|my order)\b/.test(lowerText) ||
+            /nt-(ord|wa)-\d{4}-\d+/i.test(lowerText)
+          ) {
+            detectedIntent = 'order_tracking'
+            const orderMatch = rawText.match(/NT-(?:ORD|WA)-\d{4}-\d+/i)
+            replyText = await lookupOrderForWhatsApp({
+              orderNumber: orderMatch?.[0],
+              phone: orderMatch ? undefined : phone,
+            })
+            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+
           // ── 0.5b. COD inquiry (truthful from COD_ENABLED flag — runs BEFORE delivery/menu!) ──
           } else if (/\b(cod|cash on delivery|cash delivery)\b/i.test(lowerText)) {
             detectedIntent = 'cod_inquiry'
@@ -799,7 +813,7 @@ export async function POST(request: Request) {
             replyText = 'Sent MORE products (cart kept intact).'
 
           // ── 1d. CONFIRM / YES without address yet -> Step 2 (NEVER save command as name!) ──
-          } else if (/^(confirm|yes|ok|ha|haan|order)$/i.test(rawText) && cart.checkout_step === 'browsing') {
+          } else if (/^(confirm|yes|ha|haan|order)$/i.test(rawText) && cart.checkout_step === 'browsing') {
             if (!cart.items.length) {
               cart.items = [
                 {
