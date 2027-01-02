@@ -334,37 +334,52 @@ export class NutyTalesAiAssistant {
 
   private static findMatchingProduct(lower: string): Product | null {
     // Check dates FIRST (before "kaju" substring check so "kajur" never matches Cashews!)
-    if (/\b(date|dates|khajoor|khajur|kajur|kajoor|medjool|ajwa)\b/.test(lower)) {
+    if (/\b(date|dates|khajoor|khajur|kajur|kajoor|medjool|ajwa|kalmi|mabroom|safawi|anbara|sukkari)\b/.test(lower)) {
       return PRODUCTS.find((p) => p.slug.includes('medjool-dates-premium') || p.slug.includes('date')) || null
     }
-    if (/\b(mix|mixed|mic|assorted|assortment)\b/.test(lower)) {
+    if (/\b(mix|mixed|mic|assorted|assortment|combo)\b/.test(lower)) {
       return PRODUCTS.find((p) => p.slug.includes('mix') || p.slug.includes('assort') || p.name.toLowerCase().includes('mix')) || null
     }
-    if (lower.includes('makhana') || lower.includes('fox nut') || lower.includes('lotus seed')) {
+    if (/\b(makhana|makana|fox ?nuts?|lotus ?seeds?)\b/.test(lower)) {
       return PRODUCTS.find((p) => p.categorySlug === 'makhana') || null
     }
     if (lower.includes('mamra') || lower.includes('kashmiri badam')) {
       return PRODUCTS.find((p) => p.slug.includes('mamra')) || null
     }
-    if (lower.includes('almond') || lower.includes('badam')) {
+    if (/\b(almonds?|badam|badaam)\b/.test(lower)) {
       return PRODUCTS.find((p) => p.slug.includes('almonds') || p.categorySlug === 'almonds') || null
     }
-    if (lower.includes('saffron') || lower.includes('kesar') || lower.includes('mongra')) {
+    if (/\b(saffron|kesar|zafran|mongra)\b/.test(lower)) {
       return PRODUCTS.find((p) => p.slug.includes('saffron') || p.categorySlug === 'saffron') || null
     }
-    if (lower.includes('walnut') || lower.includes('akhrot')) {
+    if (/\b(walnuts?|akhrot|akhrod|akrot|kagzi)\b/.test(lower)) {
       return PRODUCTS.find((p) => p.slug.includes('walnut') || p.categorySlug === 'walnuts') || null
     }
-    if (/\b(cashew|cashews|kaju)\b/.test(lower)) {
+    if (/\b(cashews?|kaju|kajo|kaaju|munthiri)\b/.test(lower)) {
       return PRODUCTS.find((p) => p.slug.includes('cashew') || p.categorySlug === 'cashews') || null
     }
-    if (lower.includes('fig') || lower.includes('anjeer') || lower.includes('anjir')) {
+    if (/\b(figs?|anjeer|anjir|anjer)\b/.test(lower)) {
       return PRODUCTS.find((p) => p.slug.includes('anjeer') || p.slug.includes('fig')) || null
     }
-    if (lower.includes('honey') || lower.includes('shehed') || lower.includes('acacia')) {
+    if (/\b(raisins?|kishmish|kismis|kismish|munakka|kishmis)\b/.test(lower)) {
+      return PRODUCTS.find((p) => p.categorySlug === 'raisins' || p.slug.includes('raisin') || p.slug.includes('munakka')) || null
+    }
+    if (/\b(apricots?|khubani|khumani|jardalu)\b/.test(lower)) {
+      return PRODUCTS.find((p) => p.categorySlug === 'apricots' || p.slug.includes('apricot')) || null
+    }
+    if (/\b(chilgoza|pine ?nuts?)\b/.test(lower)) {
+      return PRODUCTS.find((p) => p.slug.includes('chilgoza') || p.slug.includes('pine')) || null
+    }
+    if (/\b(cranberr(?:y|ies)|blueberr(?:y|ies)|berr(?:y|ies))\b/.test(lower)) {
+      return PRODUCTS.find((p) => p.categorySlug === 'berries' || p.slug.includes('berr')) || null
+    }
+    if (/\b(chia|pumpkin|flax|seeds?)\b/.test(lower)) {
+      return PRODUCTS.find((p) => p.categorySlug === 'seeds' || p.slug.includes('seed')) || null
+    }
+    if (/\b(honey|shehed|shahad|acacia)\b/.test(lower)) {
       return PRODUCTS.find((p) => p.slug.includes('honey')) || null
     }
-    if (lower.includes('pista') || lower.includes('pistachio')) {
+    if (/\b(pistachios?|pista|pishta)\b/.test(lower)) {
       return PRODUCTS.find((p) => p.slug.includes('pista') || p.slug.includes('pistachio')) || null
     }
     return null

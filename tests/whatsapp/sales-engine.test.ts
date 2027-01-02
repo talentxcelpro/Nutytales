@@ -137,4 +137,22 @@ describe('NutyTales WhatsApp Sales & Conversion Engine', () => {
     expect(res.detectedIntent).toBe('human_handover')
     expect(res.requiresHumanHandover).toBe(true)
   })
+
+  it('matches Hindi/English dry-fruit keywords and spelling variants accurately', async () => {
+    const cases: Array<[string, string]> = [
+      ['kaju rate', 'cashew'],
+      ['akhrot price', 'walnut'],
+      ['badam', 'almond'],
+      ['kishmish', 'raisin'],
+      ['anjir', 'fig'],
+      ['khubani', 'apricot'],
+      ['chilgoza', 'chilgoza'],
+      ['zafran', 'saffron'],
+    ]
+    for (const [query, expected] of cases) {
+      const res = await NutyTalesAiAssistant.processMessage({ ...baseCtx, incomingText: query })
+      expect(res.detectedIntent).toBe('product_enquiry')
+      expect(res.replyText.toLowerCase()).toContain(expected)
+    }
+  })
 })

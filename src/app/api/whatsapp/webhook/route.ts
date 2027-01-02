@@ -291,16 +291,21 @@ export async function POST(request: Request) {
 
           const findProductIntentKeyword = (text: string): string | null => {
             // Check dates FIRST (before kaju substring so "kajur" never matches Cashews!)
-            if (/\b(medjool|khajoor|khajur|kajur|kajoor|ajwa|dates?)\b/i.test(text)) return 'dates'
-            if (/\b(mix|mixed|mic|assorted|assortment)\b/i.test(text)) return 'assortment'
-            if (/\b(walnuts?|akhrot)\b/i.test(text)) return 'walnut'
-            if (/\b(anjeer|anjir|figs?)\b/i.test(text)) return 'anjeer'
-            if (/\b(cashews?|kaju)\b/i.test(text)) return 'cashew'
-            if (/\b(makhana|fox ?nuts?)\b/i.test(text)) return 'makhana'
-            if (/\b(almonds?|badam|mamra)\b/i.test(text)) return 'almond'
-            if (/\b(pistachios?|pista)\b/i.test(text)) return 'pistachio'
-            if (/\b(saffron|kesar|mongra)\b/i.test(text)) return 'saffron'
-            if (/\b(honey|shehed)\b/i.test(text)) return 'honey'
+            if (/\b(medjool|khajoor|khajur|kajur|kajoor|khajoor|ajwa|kalmi|mabroom|safawi|anbara|sukkari|dates?)\b/i.test(text)) return 'dates'
+            if (/\b(mix|mixed|mic|assorted|assortment|combo|dry ?fruits? ?mix)\b/i.test(text)) return 'assortment'
+            if (/\b(walnuts?|akhrot|akhrod|akrot|kagzi)\b/i.test(text)) return 'walnut'
+            if (/\b(anjeer|anjir|anjer|figs?)\b/i.test(text)) return 'anjeer'
+            if (/\b(cashews?|kaju|kajo|kaaju|munthiri)\b/i.test(text)) return 'cashew'
+            if (/\b(makhana|makana|fox ?nuts?|lotus ?seeds?)\b/i.test(text)) return 'makhana'
+            if (/\b(almonds?|badam|badaam|mamra)\b/i.test(text)) return 'almond'
+            if (/\b(pistachios?|pista|pishta)\b/i.test(text)) return 'pistachio'
+            if (/\b(raisins?|kishmish|kismis|kismish|munakka|kishmis)\b/i.test(text)) return 'raisin'
+            if (/\b(apricots?|khubani|khumani|jardalu)\b/i.test(text)) return 'apricot'
+            if (/\b(chilgoza|pine ?nuts?)\b/i.test(text)) return 'chilgoza'
+            if (/\b(cranberr(?:y|ies)|blueberr(?:y|ies)|berr(?:y|ies))\b/i.test(text)) return 'berry'
+            if (/\b(chia|pumpkin|flax|seeds?)\b/i.test(text)) return 'seed'
+            if (/\b(saffron|kesar|zafran|mongra)\b/i.test(text)) return 'saffron'
+            if (/\b(honey|shehed|shahad)\b/i.test(text)) return 'honey'
             return null
           }
 
