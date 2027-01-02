@@ -383,6 +383,25 @@ export default function CheckoutPage() {
     return () => clearTimeout(timer)
   }, [fullName, phone, email, address, city, state, pincode, isB2B, companyName, gstin, isLoaded])
 
+  // Auto-fill City & State from a valid 6-digit Indian PIN code (cuts mobile typing time in half)
+  useEffect(() => {
+    const cleanPin = pincode.replace(/\D/g, '')
+    if (cleanPin.length !== 6) return
+    let cancelled = false
+    fetch(`https://api.postalpincode.in/pincode/${cleanPin}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (cancelled) return
+        const po = Array.isArray(data) ? data[0]?.PostOffice?.[0] : null
+        if (po?.District) setCity((prev) => prev || po.District)
+        if (po?.State) setState((prev) => prev || po.State)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [pincode])
+
   // 3. Auto-fill details from Google / Firebase User profile
   useEffect(() => {
     if (user) {
@@ -1601,8 +1620,8 @@ export default function CheckoutPage() {
                     : `Confirm Order — ₹${estimatedTotal.toLocaleString('en-IN')}`}
                 </button>
 
-                <p className="text-[9px] leading-tight text-center text-stone-400">
-                  By confirming, you agree to Nuty Tales terms of sale. 100% Prepaid — No COD or Returns on food items. FSSAI Lic. {FSSAI_NUMBER}.
+                <p className="text-[10px] leading-relaxed text-center text-stone-500">
+                  100% Freshness & Replacement Guarantee · Encrypted Razorpay UPI/Card · FSSAI Lic. {FSSAI_NUMBER}.
                 </p>
               </div>
             </div>

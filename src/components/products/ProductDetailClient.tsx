@@ -158,13 +158,18 @@ export default function ProductDetailClient({
   const [deliveryEstimate, setDeliveryEstimate] = useState<string | null>(null)
   const [isCheckingPincode, setIsCheckingPincode] = useState(false)
 
-  // Track scroll for sticky bar
+  // Always show sticky bar on mobile (keeps Buy Now above the fold for Google Shopping visitors) and on desktop scroll
   useEffect(() => {
     const handleScroll = () => {
-      setShowStickyBar(window.scrollY > 600)
+      setShowStickyBar(window.innerWidth < 768 || window.scrollY > 400)
     }
+    handleScroll()
     window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
+    window.addEventListener('resize', handleScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', handleScroll)
+      window.removeEventListener('resize', handleScroll)
+    }
   }, [])
 
   const modelType: ModelType =
@@ -731,9 +736,18 @@ export default function ProductDetailClient({
                   >
                     −
                   </button>
-                  <span className="w-7 lg:w-8 text-center text-sm font-semibold text-[#17233B]">
-                    {quantity}
-                  </span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={999}
+                    value={quantity}
+                    aria-label="Quantity"
+                    onChange={(e) => {
+                      const val = parseInt(e.target.value, 10)
+                      setQuantity(Number.isFinite(val) && val >= 1 ? Math.min(999, val) : 1)
+                    }}
+                    className="w-11 lg:w-12 text-center text-sm font-semibold text-[#17233B] bg-transparent outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  />
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => q + 1)}
