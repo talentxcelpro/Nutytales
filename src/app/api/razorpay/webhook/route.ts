@@ -214,8 +214,11 @@ export async function POST(request: Request) {
           await provider.sendTextMessage({
             to: toPhone,
             text:
-              `Payment received ✅ Order #${orderNumber} (₹${amountInr.toLocaleString('en-IN')}) confirmed!\n` +
-              `We're packing your order fresh and will share Shadowfax tracking right here as soon as it dispatches.`,
+              `Payment received ✅ Order #${orderNumber} (₹${amountInr.toLocaleString('en-IN')}) confirmed!\n\n` +
+              `Delivery ke liye bas yeh 3 lines reply karein 👇\n` +
+              `Full Name:\n` +
+              `Phone Number:\n` +
+              `Full Address + PIN:`,
           })
         } catch (waErr: any) {
           console.warn('[Razorpay Webhook] payment_link.paid WhatsApp confirmation error:', waErr?.message)

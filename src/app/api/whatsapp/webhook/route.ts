@@ -323,6 +323,73 @@ export async function POST(request: Request) {
           }
 
           
+          const sendMedjoolCard = async () => {
+            replyText = medjoolStep1Caption
+            return provider.sendInteractiveMessage({
+              to: phone,
+              headerImageUrl: medjoolPhotoUrl,
+              bodyText: medjoolStep1Caption,
+              footerText: 'Free delivery on both 1kg packs',
+              buttons: [
+                { id: 'buy_medjool_normal', title: 'Normal 1kg ₹1,499' },
+                { id: 'buy_medjool_xl', title: 'XL Jumbo 1kg ₹1,899' },
+                { id: 'more_dryfruits', title: 'Other Dry Fruits' },
+              ],
+            })
+          }
+
+          const sendInstantPaymentLink = async (item: {
+            productId: string
+            slug: string
+            name: string
+            variantLabel: string
+            unitPrice: number
+            quantity: number
+          }) => {
+            cart.items = [item]
+            const orderRes = await createWhatsAppOrderAndPaymentLink(cart)
+            if (orderRes.success && orderRes.paymentUrl) {
+              paymentLinkUsed = orderRes.paymentUrl
+              detectedStep = 'payment_pending'
+              cart.last_order_id = orderRes.orderNumber
+              cart.checkout_step = 'browsing'
+              cart.items = []
+              await saveCart(cart)
+              const freeTag = Number(orderRes.total) >= 1499 ? ' (Free Delivery)' : ''
+              replyText =
+                lang === 'hi'
+                  ? `✅ Order #${orderRes.orderNumber} — ${item.name} ${item.variantLabel} ₹${Number(orderRes.total).toLocaleString('en-IN')}${freeTag}\n\n` +
+                    `UPI / Card se turant pay karein 👇\n${orderRes.paymentUrl}\n\n` +
+                    `Payment aate hi hum aapse Full Name, Phone Number & Address le lenge — tracking yahi milega!`
+                  : `✅ Order #${orderRes.orderNumber} — ${item.name} ${item.variantLabel} ₹${Number(orderRes.total).toLocaleString('en-IN')}${freeTag}\n\n` +
+                    `Pay securely via UPI / Card 👇\n${orderRes.paymentUrl}\n\n` +
+                    `Right after payment, we'll collect your Full Name, Phone Number & Address here — and share live tracking!`
+            } else {
+              replyText =
+                lang === 'hi'
+                  ? `Payment link retry needed (${orderRes.error || 'temporary issue'}). Fresh link ke liye dubara tap karein.`
+                  : `Payment link retry needed (${orderRes.error || 'temporary issue'}). Please tap again for a fresh link.`
+            }
+            return provider.sendTextMessage({ to: phone, text: replyText })
+          }
+
+          const sendProductCardWithButtons = async (p: any) => {
+            const imgUrl = getWhatsAppImageUrl(p, baseUrl)
+            replyText = formatProductPhotoCaption(p)
+            const shortKey = p.name.split(' ')[0].toLowerCase().replace(/[^a-z0-9]/g, '')
+            const addTitle = `Add ${p.name.split(' ')[0]}`.slice(0, 20)
+            return provider.sendInteractiveMessage({
+              to: phone,
+              headerImageUrl: imgUrl || undefined,
+              bodyText: replyText,
+              buttons: [
+                { id: `add_${shortKey}`, title: addTitle },
+                { id: 'checkout_pay', title: 'Pay Now (UPI/Card)' },
+                { id: 'more_dryfruits', title: 'More Dry Fruits' },
+              ],
+            })
+          }
+
           // ── 0. Native WhatsApp Catalog Cart ("View received cart" → msg.type === 'order') ──
           if (inbound.type === 'order' && inbound.orderItems && inbound.orderItems.length > 0) {
             const { PRODUCTS } = await import('@/lib/products-data')
@@ -416,71 +483,100 @@ export async function POST(request: Request) {
                 : 'Both are Jordan Valley Royal Medjool — XL Jumbo (₹1,899/kg) is hand-sorted larger and plumper, while Normal (₹1,499/kg) is great value for daily family use. Both include Free delivery.\n\nReply 1 for Normal or 2 for XL Jumbo.'
             sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
 
-          // ── 0.6. STEP 3 fast-path: ANY real address + 6-digit PIN (plain, "YES + ...", OR labeled "Full Name: / Full Address + PIN:") ──
+          // ── 0.6. Post-payment OR plain address + 6-digit PIN: save to paid last_order_id OR create payment link ──
           } else if (
             /\b([1-9][0-9]{5})\b/.test(rawText) &&
             !/nt-(?:ord|wa)-\d{4}-\d+/i.test(rawText) &&
             !/\b(track|order status|where is my order|my order)\b/i.test(lowerText) &&
             (rawText.trim().length >= 12 ||
               /^\s*(yes|confirm|ha|haan|ok)\b/i.test(rawText) ||
-              /full\s*name|address\s*\+?\s*pin/i.test(rawText))
+              /full\s*name|address\s*\+?\s*pin|phone\s*number/i.test(rawText))
           ) {
-            detectedIntent = 'step3_order_create'
             const pinMatch = rawText.match(/\b([1-9][0-9]{5})\b/)!
             const nameLabel = rawText.match(/full\s*name\s*:\s*(.+)/i)?.[1]?.trim()
+            const phoneLabel = rawText.match(/phone(?:\s*number)?[^:]*:\s*([+0-9][0-9\s-]{6,})/i)?.[1]?.trim()
             const addrLabel = rawText.match(/full\s*address(?:\s*\+?\s*pin)?\s*:\s*(.+)/i)?.[1]?.trim()
-            const altPhoneLabel = rawText.match(/additional\s*phone[^:]*:\s*([+0-9][0-9\s-]{6,})/i)?.[1]?.trim()
             const cleaned = rawText.replace(/^\s*(yes|confirm|ha|haan|ok)[,\s:-]*/i, '').trim()
             const parts = cleaned.split(/,|\n/).map((x) => x.trim()).filter(Boolean)
-            if (!cart.items.length) {
-              cart.items = [
-                {
-                  productId: 'dat-001',
-                  slug: 'medjool-dates-premium',
-                  name: 'Royal Medjool Dates (Normal)',
-                  variantLabel: '1 kg',
-                  unitPrice: 1499,
-                  quantity: 1,
-                },
-              ]
-            }
-            if (nameLabel && addrLabel) {
-              cart.customer_name = nameLabel
-              cart.delivery_address = altPhoneLabel ? `${addrLabel} (Alt: ${altPhoneLabel})` : addrLabel
-            } else if (parts.length >= 2) {
-              cart.customer_name = parts[0]
-              cart.delivery_address = parts.slice(1).join(', ')
-            } else {
-              cart.customer_name = cart.customer_name || contact.name || 'Customer'
-              cart.delivery_address = cleaned
-            }
-            cart.pincode = pinMatch[1]
-            const orderRes = await createWhatsAppOrderAndPaymentLink(cart)
-            if (orderRes.success && orderRes.paymentUrl) {
-              paymentLinkUsed = orderRes.paymentUrl
-              detectedStep = 'payment_pending'
-              const firstItem = cart.items[0]
-              replyText =
-                lang === 'hi'
-                  ? `Order confirmed ✅ ${firstItem.name} ${firstItem.variantLabel} ₹${Number(orderRes.total).toLocaleString('en-IN')}\n` +
-                    `Pay here 👉 ${orderRes.paymentUrl}\n` +
-                    `Payment ke baad confirmation + tracking yahi milega.`
-                  : `Order confirmed ✅ ${firstItem.name} ${firstItem.variantLabel} ₹${Number(orderRes.total).toLocaleString('en-IN')}\n` +
-                    `Pay here 👉 ${orderRes.paymentUrl}\n` +
-                    `You will receive confirmation + tracking right here after payment.`
-              cart.last_order_id = orderRes.orderNumber
-              cart.checkout_step = 'browsing'
-              cart.items = []
-              await saveCart(cart)
-            } else {
-              cart.checkout_step = 'confirm_summary'
+
+            const resolvedName = nameLabel || (parts.length >= 2 ? parts[0] : cart.customer_name || contact.name || 'Customer')
+            const resolvedAddress = addrLabel || (parts.length >= 2 ? parts.slice(1).join(', ') : cleaned)
+            const resolvedPhone = phoneLabel || phone
+
+            // If cart is empty and customer already has a recent order (post-payment address submission!), attach address directly to that order!
+            if (!cart.items.length && cart.last_order_id) {
+              detectedIntent = 'post_payment_address_saved'
+              const { getSupabaseAdmin } = await import('@/lib/supabase')
+              const supabase = getSupabaseAdmin()
+              if (supabase) {
+                await supabase
+                  .from('store_orders')
+                  .update({
+                    customer_name: resolvedName,
+                    customer_phone: resolvedPhone,
+                    shipping_address: {
+                      address_line1: resolvedAddress,
+                      pincode: pinMatch[1],
+                      country: 'IN',
+                      source: 'whatsapp_post_payment_form',
+                    },
+                    updated_at: new Date().toISOString(),
+                  })
+                  .eq('order_number', cart.last_order_id)
+              }
+              cart.customer_name = resolvedName
+              cart.delivery_address = resolvedAddress
+              cart.pincode = pinMatch[1]
               await saveCart(cart)
               replyText =
                 lang === 'hi'
-                  ? `Payment link banane mein dikkat aayi (${orderRes.error || 'temporary issue'}). Fresh link ke liye YES reply karein.`
-                  : `Could not generate payment link (${orderRes.error || 'temporary issue'}). Reply YES for a fresh Razorpay link.`
+                  ? `Address saved ✅ Order #${cart.last_order_id} dispatch ke liye ready hai!\n👤 ${resolvedName}\n📱 ${resolvedPhone}\n📍 ${resolvedAddress} (PIN: ${pinMatch[1]})\n\nShadowfax tracking yahi share karenge.`
+                  : `Address saved ✅ Order #${cart.last_order_id} is ready for dispatch!\n👤 ${resolvedName}\n📱 ${resolvedPhone}\n📍 ${resolvedAddress} (PIN: ${pinMatch[1]})\n\nWe'll share Shadowfax tracking right here.`
+              sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+            } else {
+              detectedIntent = 'step3_order_create'
+              if (!cart.items.length) {
+                cart.items = [
+                  {
+                    productId: 'dat-001',
+                    slug: 'medjool-dates-premium',
+                    name: 'Royal Medjool Dates (Normal)',
+                    variantLabel: '1 kg',
+                    unitPrice: 1499,
+                    quantity: 1,
+                  },
+                ]
+              }
+              cart.customer_name = resolvedName
+              cart.delivery_address = resolvedAddress
+              cart.pincode = pinMatch[1]
+              const orderRes = await createWhatsAppOrderAndPaymentLink(cart)
+              if (orderRes.success && orderRes.paymentUrl) {
+                paymentLinkUsed = orderRes.paymentUrl
+                detectedStep = 'payment_pending'
+                const firstItem = cart.items[0]
+                replyText =
+                  lang === 'hi'
+                    ? `Order confirmed ✅ ${firstItem.name} ${firstItem.variantLabel} ₹${Number(orderRes.total).toLocaleString('en-IN')}\n` +
+                      `Pay here 👉 ${orderRes.paymentUrl}\n` +
+                      `Payment ke baad confirmation + tracking yahi milega.`
+                    : `Order confirmed ✅ ${firstItem.name} ${firstItem.variantLabel} ₹${Number(orderRes.total).toLocaleString('en-IN')}\n` +
+                      `Pay here 👉 ${orderRes.paymentUrl}\n` +
+                      `You will receive confirmation + tracking right here after payment.`
+                cart.last_order_id = orderRes.orderNumber
+                cart.checkout_step = 'browsing'
+                cart.items = []
+                await saveCart(cart)
+              } else {
+                cart.checkout_step = 'confirm_summary'
+                await saveCart(cart)
+                replyText =
+                  lang === 'hi'
+                    ? `Payment link banane mein dikkat aayi (${orderRes.error || 'temporary issue'}). Fresh link ke liye YES reply karein.`
+                    : `Could not generate payment link (${orderRes.error || 'temporary issue'}). Reply YES for a fresh Razorpay link.`
+              }
+              sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
             }
-            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
 
           // ── 0.6b. Partial form / address without PIN (NEVER restart to menu!) ──
           } else if (
@@ -577,17 +673,12 @@ export async function POST(request: Request) {
             detectedIntent = `product_${kw}`
             const matched = searchLiveCatalogue(kw, undefined, 1)[0]
             if (matched) {
-              const imgUrl = getWhatsAppImageUrl(matched, baseUrl)
-              replyText = formatProductPhotoCaption(matched)
-              sendRes = imgUrl
-                ? await provider.sendImageMessage({ to: phone, imageUrl: imgUrl, caption: replyText })
-                : await provider.sendTextMessage({ to: phone, text: replyText })
+              sendRes = await sendProductCardWithButtons(matched)
             } else {
-              replyText = medjoolStep1Caption
-              sendRes = await provider.sendImageMessage({ to: phone, imageUrl: medjoolPhotoUrl, caption: medjoolStep1Caption })
+              sendRes = await sendMedjoolCard()
             }
 
-          // ── 1. STEP 1 — Medjool Product-First Photo Card (ONE message only; clears stale non-Medjool cart!) ──
+          // ── 1. STEP 1 — Medjool Interactive Photo Card with Tap-able Buttons ──
           } else if (
             /^(hi|hello|hey|namaste|start|menu|pic|photo|photos|dates?|khajoor|khajur|kajur|medjool)$/i.test(rawText) ||
             (/\b(medjool|khajoor|khajur|kajur|kajoor|dates?)\b/.test(lowerText) &&
@@ -597,70 +688,48 @@ export async function POST(request: Request) {
           ) {
             detectedIntent = 'step1_medjool'
             detectedStep = 'browsing'
-            // Clear stale non-Medjool cart (fixes Kids Daily Nutrition Pack bug!)
             if (cart.items.some((i) => !i.slug.includes('medjool'))) {
               cart.items = []
             }
             cart.checkout_step = 'browsing'
             await saveCart(cart)
-            replyText = medjoolStep1Caption
-            sendRes = await provider.sendImageMessage({
-              to: phone,
-              imageUrl: medjoolPhotoUrl,
-              caption: medjoolStep1Caption,
-            })
+            sendRes = await sendMedjoolCard()
 
-          // ── 1b. STEP 2 — Numeric 1/2 or ADD Normal/XL (ONE photo message, cart visible!) ──
+          // ── 1b. STEP 2 — Instant Razorpay Payment Link on Tap (NO pre-payment address form!) ──
           } else if (
+            replyId === 'buy_medjool_normal' ||
             lowerText === '1' ||
             /\badd\s+normal\b/i.test(rawText)
           ) {
-            cart.items = [
-              {
-                productId: 'dat-001',
-                slug: 'medjool-dates-premium',
-                name: 'Royal Medjool Dates (Normal)',
-                variantLabel: '1 kg',
-                unitPrice: 1499,
-                quantity: 1,
-              },
-            ]
-            cart.checkout_step = 'browsing'
-            await saveCart(cart)
-            replyText = buildStep2Caption('Royal Medjool Normal 1kg', 1499)
-            sendRes = await provider.sendImageMessage({
-              to: phone,
-              imageUrl: medjoolPhotoUrl,
-              caption: replyText,
+            detectedIntent = 'instant_pay_medjool_normal'
+            sendRes = await sendInstantPaymentLink({
+              productId: 'dat-001',
+              slug: 'medjool-dates-premium',
+              name: 'Royal Medjool Dates (Normal)',
+              variantLabel: '1 kg',
+              unitPrice: 1499,
+              quantity: 1,
             })
           } else if (
+            replyId === 'buy_medjool_xl' ||
             lowerText === '2' ||
             /\badd\s+(xl|jumbo)\b/i.test(rawText)
           ) {
-            cart.items = [
-              {
-                productId: 'dat-001-xl',
-                slug: 'royal-medjool-dates-xl-jumbo',
-                name: 'Royal Medjool Dates (XL Jumbo)',
-                variantLabel: '1 kg',
-                unitPrice: 1899,
-                quantity: 1,
-              },
-            ]
-            cart.checkout_step = 'browsing'
-            await saveCart(cart)
-            replyText = buildStep2Caption('Royal Medjool XL Jumbo 1kg', 1899)
-            sendRes = await provider.sendImageMessage({
-              to: phone,
-              imageUrl: medjoolXlPhotoUrl,
-              caption: replyText,
+            detectedIntent = 'instant_pay_medjool_xl'
+            sendRes = await sendInstantPaymentLink({
+              productId: 'dat-001-xl',
+              slug: 'royal-medjool-dates-xl-jumbo',
+              name: 'Royal Medjool Dates (XL Jumbo)',
+              variantLabel: '1 kg',
+              unitPrice: 1899,
+              quantity: 1,
             })
           } else if (lowerText === '3') {
             replyText = 'All 16 NutyTales dates with photos & prices: https://nutytales.com/shop?category=dates'
             sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
 
           // ── 1c. MORE (upsell without breaking cart or checkout!) ──
-          } else if (/^more$/i.test(rawText)) {
+          } else if (replyId === 'more_dryfruits' || /^more$/i.test(rawText)) {
             const extras = ['walnut', 'anjeer', 'cashew', 'makhana']
               .map((kw) => searchLiveCatalogue(kw, undefined, 1)[0])
               .filter(Boolean)
