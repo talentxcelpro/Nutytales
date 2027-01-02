@@ -253,12 +253,12 @@ export async function POST(request: Request) {
           const medjoolStep1Caption =
             lang === 'hi'
               ? 'Namaste 🙏\n\nRoyal Medjool Khajoor 2 grades mein available hai:\n\n' +
-                '🌴 1) Normal Medjool 1kg – ₹1,499 (Free Delivery)\n' +
-                '🌴 2) XL Jumbo Medjool 1kg – ₹1,899 (Free Delivery)\n\n' +
+                '🌴 1) Normal Medjool 1kg – ₹1,499 (+ ₹99 delivery = ₹1,598)\n' +
+                '🌴 2) XL Jumbo Medjool 1kg – ₹1,899 (Free Delivery above ₹1,500)\n\n' +
                 'Kaun sa prefer karenge? 1 ya 2 reply karein.'
               : 'Namaste 🙏\n\nOur Royal Medjool Khajoor is available in two varieties:\n\n' +
-                '🌴 1) Normal Medjool 1kg – ₹1,499 (Free Delivery)\n' +
-                '🌴 2) XL Jumbo Medjool 1kg – ₹1,899 (Free Delivery)\n\n' +
+                '🌴 1) Normal Medjool 1kg – ₹1,499 (+ ₹99 delivery = ₹1,598)\n' +
+                '🌴 2) XL Jumbo Medjool 1kg – ₹1,899 (Free Delivery above ₹1,500)\n\n' +
                 'Which would you prefer? Reply 1 for Normal or 2 for XL Jumbo.'
 
           const hasRealAddress = Boolean(
@@ -270,7 +270,7 @@ export async function POST(request: Request) {
           )
 
           const buildStep2Caption = (label: string, price: number) => {
-            const deliveryTag = price >= 1499 ? 'Free delivery' : 'Delivery ₹99'
+            const deliveryTag = price > 1500 ? 'Free delivery' : 'Delivery ₹99 (Free above ₹1,500)'
             if (hasRealAddress) {
               return lang === 'hi'
                 ? `✅ ${label} ₹${price.toLocaleString('en-IN')}, ${deliveryTag}\n` +
@@ -327,15 +327,13 @@ export async function POST(request: Request) {
           
           const sendMedjoolCard = async () => {
             replyText =
-              lang === 'hi'
-                ? '*Royal Medjool Khajoor*\nNormal 1kg ₹1,499 · XL Jumbo 1kg ₹1,899 · Free Delivery'
-                : '*Royal Medjool Khajoor*\nNormal 1kg ₹1,499 · XL Jumbo 1kg ₹1,899 · Free Delivery'
+              '*Royal Medjool Khajoor*\nNormal 1kg ₹1,499 (+₹99 delivery) · XL Jumbo 1kg ₹1,899 (Free delivery above ₹1,500)'
             if (typeof provider.sendCtaUrlMessage === 'function') {
               return provider.sendCtaUrlMessage({
                 to: phone,
                 headerImageUrl: medjoolPhotoUrl,
                 bodyText: replyText,
-                footerText: 'FSSAI #22724441000048 · Reply STOP to opt out.',
+                footerText: 'Free delivery above ₹1,500 · Reply STOP to opt out.',
                 displayText: 'Order Now',
                 url: `${baseUrl}/dates`,
               })
@@ -344,7 +342,7 @@ export async function POST(request: Request) {
               to: phone,
               headerImageUrl: medjoolPhotoUrl,
               bodyText: replyText,
-              footerText: 'Free delivery on both 1kg packs',
+              footerText: 'Free delivery above ₹1,500',
               buttons: [
                 { id: 'buy_medjool_normal', title: 'Normal 1kg ₹1,499' },
                 { id: 'buy_medjool_xl', title: 'XL Jumbo 1kg ₹1,899' },
@@ -370,7 +368,7 @@ export async function POST(request: Request) {
               cart.checkout_step = 'browsing'
               cart.items = []
               await saveCart(cart)
-              const freeTag = Number(orderRes.total) >= 1499 ? ' (Free Delivery)' : ''
+              const freeTag = Number(orderRes.total) > 1500 && item.unitPrice >= 1500 ? ' (Free Delivery)' : ''
               replyText =
                 lang === 'hi'
                   ? `✅ Order #${orderRes.orderNumber} — ${item.name} ${item.variantLabel} ₹${Number(orderRes.total).toLocaleString('en-IN')}${freeTag}\n\n` +
@@ -483,6 +481,15 @@ export async function POST(request: Request) {
                 : lang === 'hi'
                 ? 'Shukriya 🙏 Koi bhi sawaal ho ya order complete karna ho to bas yahi message karein.'
                 : 'You are welcome 🙏 Message us anytime if you need help or want to complete your order.'
+            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+
+          // ── 0.5a2. Ambiguous / mixed-word enquiry ("mishmash") — NEVER assume Medjool! ──
+          } else if (/\bmish\s*mash\b/i.test(lowerText)) {
+            detectedIntent = 'clarification_needed'
+            replyText =
+              lang === 'hi'
+                ? 'Kya aapko Mixed Dry Fruits / Signature Assortment chahiye? Kripya product ka naam confirm karein (Mix Dry Fruits, Badam, Kaju, Akhrot, Anjeer, Kishmish, ya Dates).'
+                : 'Did you mean our Mixed Dry Fruits / Signature Assortment? Please confirm the product you are looking for (Mixed Dry Fruits, Almonds, Cashews, Walnuts, Anjeer, Raisins, or Dates).'
             sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
 
           // ── 0.5b. COD inquiry (truthful from COD_ENABLED flag — runs BEFORE delivery/menu!) ──

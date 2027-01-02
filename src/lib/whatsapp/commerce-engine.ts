@@ -25,7 +25,7 @@ export interface WhatsAppCartState {
   last_order_id?: string
 }
 
-const FREE_SHIPPING_THRESHOLD = 1499
+const FREE_SHIPPING_THRESHOLD = 1500
 const STANDARD_SHIPPING_FEE = 99
 
 export function getWelcomeMessage(lang: 'en' | 'hi' = 'en') {

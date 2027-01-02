@@ -292,11 +292,22 @@ export class NutyTalesAiAssistant {
       }
     }
 
-    // 10. General / Greeting / Fallback (NEVER send the old SHOP/CHECKOUT menu!)
+    // 2c. Ambiguous / mixed-word enquiry ("mishmash") — NEVER assume Medjool!
+    if (/\bmish\s*mash\b/i.test(lower)) {
+      return {
+        replyText: isHindi
+          ? 'Kya aapko Mixed Dry Fruits / Signature Assortment chahiye? Kripya product ka naam confirm karein (jaise Mix Dry Fruits, Badam, Kaju, Akhrot, Anjeer, Kishmish, ya Dates).'
+          : 'Did you mean our Mixed Dry Fruits / Signature Assortment? Please confirm the product you are looking for (e.g. Mixed Dry Fruits, Almonds, Cashews, Walnuts, Anjeer, Raisins, or Dates).',
+        detectedIntent: 'clarification_needed',
+        requiresHumanHandover: false,
+      }
+    }
+
+    // 10. General / Greeting / Fallback (NEVER assume an unclear message means Royal Medjool!)
     return {
       replyText: isHindi
-        ? 'Namaste 🙏\n\nRoyal Medjool Khajoor:\n🌴 1) Normal 1kg – ₹1,499 (Free Delivery)\n🌴 2) XL Jumbo 1kg – ₹1,899 (Free Delivery)\n\nDoosre dry fruits ke liye naam likhein (Anjeer, Badam, Kaju, Akhrot, Makhana, Pista).\nReply 1 ya 2.'
-        : 'Namaste 🙏\n\nRoyal Medjool Khajoor:\n🌴 1) Normal 1kg – ₹1,499 (Free Delivery)\n🌴 2) XL Jumbo 1kg – ₹1,899 (Free Delivery)\n\nFor other dry fruits, just type the name (Anjeer, Almonds, Cashews, Walnuts, Makhana, Pistachios).\nReply 1 or 2.',
+        ? 'Namaste 🙏 Kripya batayein kaun sa product dekhna chahte hain?\n(Dates/Khajoor, Badam, Kaju, Akhrot, Anjeer, Kishmish, Makhana, Pista, ya Mixed Dry Fruits)'
+        : 'Namaste 🙏 Which product are you looking for?\n(Dates/Medjool, Almonds, Cashews, Walnuts, Anjeer, Raisins, Makhana, Pistachios, or Mixed Dry Fruits)',
       detectedIntent: 'general_greeting',
       requiresHumanHandover: false,
     }

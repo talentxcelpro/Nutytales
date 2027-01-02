@@ -118,15 +118,45 @@ describe('NutyTales WhatsApp Sales & Conversion Engine', () => {
     expect(isValidIndianPincode('abc123')).toBe(false)
   })
 
-  it('gives free delivery on both 1kg Medjool packs (₹1,499 & ₹1,899) and excludes corporate SKUs', () => {
+  it('enforces Free Delivery strictly above ₹1,500 and excludes corporate SKUs', () => {
     const normal = calculateCartTotals([
       { productId: 'dat-001', slug: 'medjool-dates-premium', name: 'Medjool', variantLabel: '1 kg', unitPrice: 1499, quantity: 1 },
     ])
-    expect(normal.shipping).toBe(0)
-    expect(normal.total).toBe(1499)
+    expect(normal.shipping).toBe(99)
+    expect(normal.total).toBe(1598)
+
+    const xl = calculateCartTotals([
+      { productId: 'dat-001-xl', slug: 'royal-medjool-dates-xl-jumbo', name: 'Medjool XL', variantLabel: '1 kg', unitPrice: 1899, quantity: 1 },
+    ])
+    expect(xl.shipping).toBe(0)
+    expect(xl.total).toBe(1899)
 
     const cashews = searchLiveCatalogue('cashew', undefined, 5)
     expect(cashews.some((p) => p.slug.startsWith('corporate-'))).toBe(false)
+  })
+
+  it('never assumes Royal Medjool for ambiguous words like Mishmash or unknown text', async () => {
+    const m = await NutyTalesAiAssistant.processMessage({
+      ...baseCtx,
+      incomingText: 'Mishmash',
+    })
+    expect(m.detectedIntent).toBe('clarification_needed')
+    expect(m.replyText.toLowerCase()).toContain('mixed dry fruits')
+    expect(m.replyText.toLowerCase()).not.toContain('1,499')
+
+    const u = await NutyTalesAiAssistant.processMessage({
+      ...baseCtx,
+      incomingText: 'asdfghjkl',
+    })
+    expect(u.detectedIntent).toBe('general_greeting')
+    expect(u.replyText.toLowerCase()).not.toContain('1,499')
+  })
+
+  it('never uses a cashew macro image for Kashmiri Kagzi Walnuts', () => {
+    const walnut = searchLiveCatalogue('walnut', undefined, 1)[0]
+    expect(walnut).toBeDefined()
+    expect(walnut.sensory?.secondaryImage || '').not.toContain('cashew')
+    expect(walnut.images?.join(' ') || '').toContain('walnuts-pouch-250g.jpg')
   })
 
   it('escalates immediately to human handover on agent request', async () => {
