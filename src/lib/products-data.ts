@@ -678,6 +678,7 @@ export const PRODUCTS: Product[] = [
     b2bTiers: buildTiers(1120),
     stockStatus: 'IN_STOCK',
     image: '/images/almonds-pouch-250g.webp',
+    images: ['/images/almonds-pouch-250g.webp', '/images/almonds-pouch-250g.jpg'],
     sensory: {
       tastingNotes: ['Crisp Snap', 'Toasted Sweetness', 'Mild Almond Cream'],
       altitude: 'San Joaquin Valley, California',
@@ -742,6 +743,7 @@ export const PRODUCTS: Product[] = [
     b2bTiers: buildTiers(1891),
     stockStatus: 'IN_STOCK',
     image: '/images/almonds-pouch-250g.webp',
+    images: ['/images/almonds-pouch-250g.webp', '/images/almonds-pouch-250g.jpg'],
     isFeatured: false,
     shelfLifeMonths: 6,
     storage: 'Store in a cool, dry place. Once opened, consume within 30 days.',
@@ -827,6 +829,7 @@ export const PRODUCTS: Product[] = [
     image: '/images/cashews-pouch-250g.webp',
     images: [
       '/images/cashews-pouch-250g.webp',
+      '/images/cashews-pouch-250g.jpg',
       '/images/w240-cashews-back-nutrition.jpg',
       '/images/cashews-w180-macro.jpg',
       '/images/w240-whole-cashews-bowl.jpg',
@@ -867,6 +870,7 @@ export const PRODUCTS: Product[] = [
     image: '/images/cashews-pouch-250g.webp',
     images: [
       '/images/cashews-pouch-250g.webp',
+      '/images/cashews-pouch-250g.jpg',
       '/images/w240-cashews-back-nutrition.jpg',
       '/images/cashews-w180-macro.jpg',
       '/images/w240-whole-cashews-bowl.jpg',
@@ -2345,6 +2349,7 @@ export const PRODUCTS: Product[] = [
     b2bTiers: buildTiers(1500),
     stockStatus: 'IN_STOCK',
     image: '/images/himachal-walnuts-pouch-250g.webp',
+    images: ['/images/himachal-walnuts-pouch-250g.webp', '/images/himachal-walnuts-pouch-250g.jpg'],
     sensory: {
       tastingNotes: ['Earthy alpine forest', 'Intense buttery walnut oil', 'Pleasant mild astringency'],
       altitude: '2,400m - Kinnaur Himalayan Terraces',
@@ -2449,6 +2454,7 @@ export const PRODUCTS: Product[] = [
     b2bTiers: buildTiers(980),
     stockStatus: 'IN_STOCK',
     image: '/images/himachal-walnuts-pouch-250g.webp',
+    images: ['/images/himachal-walnuts-pouch-250g.webp', '/images/himachal-walnuts-pouch-250g.jpg'],
     sensory: {
       tastingNotes: ['Mild & Clean', 'Uniform Shell', 'Crisp Texture'],
       altitude: 'Central Valley, California',
@@ -2483,6 +2489,7 @@ export const PRODUCTS: Product[] = [
     b2bTiers: buildTiers(1080),
     stockStatus: 'IN_STOCK',
     image: '/images/himachal-walnuts-pouch-250g.webp',
+    images: ['/images/himachal-walnuts-pouch-250g.webp', '/images/himachal-walnuts-pouch-250g.jpg'],
     sensory: {
       tastingNotes: ['Light Kernel', 'Mild Sweetness', 'Clean Shell'],
       altitude: 'Andean Foothills, Chile',

@@ -732,7 +732,15 @@ export async function POST(request: Request) {
           ) {
             const kw = findProductIntentKeyword(lowerText)!
             detectedIntent = `product_${kw}`
-            const matched = searchLiveCatalogue(kw, undefined, 1)[0]
+            const preferredSlugMap: Record<string, string> = {
+              walnut: 'california-premium-walnuts',
+              almond: 'california-almonds-premium',
+              cashew: 'w240-premium-cashews',
+            }
+            const preferredSlug = preferredSlugMap[kw]
+            const matched =
+              (preferredSlug ? searchLiveCatalogue(preferredSlug, undefined, 1)[0] : undefined) ||
+              searchLiveCatalogue(kw, undefined, 1)[0]
             if (matched) {
               sendRes = await sendProductCardWithButtons(matched)
             } else {
