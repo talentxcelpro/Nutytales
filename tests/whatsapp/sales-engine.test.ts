@@ -1,0 +1,140 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { NutyTalesAiAssistant } from '@/lib/whatsapp/ai-assistant'
+import {
+  calculateCartTotals,
+  isValidIndianPincode,
+  searchLiveCatalogue,
+} from '@/lib/whatsapp/commerce-engine'
+
+vi.mock('@/lib/whatsapp/db', () => ({
+  WhatsAppDbService: {
+    updateConversationStatus: vi.fn().mockResolvedValue(undefined),
+  },
+}))
+
+const baseCtx = {
+  contactId: 'c_test_1',
+  conversationId: 'conv_test_1',
+  customerPhone: '+919999999999',
+  customerName: 'Test Buyer',
+}
+
+describe('NutyTales WhatsApp Sales & Conversion Engine', () => {
+  beforeEach(() => {
+    delete process.env.COD_ENABLED
+  })
+
+  it('handles Royal Medjool Normal (1) and XL Jumbo (2) selections accurately', async () => {
+    const r1 = await NutyTalesAiAssistant.processMessage({ ...baseCtx, incomingText: '1' })
+    expect(r1.detectedIntent).toBe('product_enquiry')
+    expect(r1.replyText).toContain('1,499')
+    expect(r1.replyText.toLowerCase()).not.toContain('track')
+
+    const r2 = await NutyTalesAiAssistant.processMessage({ ...baseCtx, incomingText: '2' })
+    expect(r2.detectedIntent).toBe('product_enquiry')
+    expect(r2.replyText).toContain('1,899')
+    expect(r2.replyText.toLowerCase()).not.toContain('track')
+  })
+
+  it('handles discount/price-too-high objection without inventing fake coupons', async () => {
+    const res = await NutyTalesAiAssistant.processMessage({
+      ...baseCtx,
+      incomingText: 'Any discount? This is too expensive',
+    })
+    expect(res.detectedIntent).toBe('objection_price')
+    expect(res.replyText).toContain('1,499')
+    expect(res.replyText).toContain('1,899')
+    expect(res.replyText.toLowerCase()).not.toContain('nuty10')
+  })
+
+  it('handles authenticity objection truthfully with FSSAI and never claims COA', async () => {
+    const res = await NutyTalesAiAssistant.processMessage({
+      ...baseCtx,
+      incomingText: 'Is this authentic? Do you have lab test COA report?',
+    })
+    expect(res.detectedIntent).toBe('objection_authenticity')
+    expect(res.replyText).toContain('22724441000048')
+    expect(res.replyText.toLowerCase()).toContain('do not claim independent')
+  })
+
+  it('answers COD objection truthfully before generic delivery info', async () => {
+    const res = await NutyTalesAiAssistant.processMessage({
+      ...baseCtx,
+      incomingText: 'Cash on delivery available?',
+    })
+    expect(res.detectedIntent).toBe('cod_inquiry')
+    expect(res.replyText.toLowerCase()).toContain('not available')
+  })
+
+  it('compares Ajwa vs Medjool accurately', async () => {
+    const res = await NutyTalesAiAssistant.processMessage({
+      ...baseCtx,
+      incomingText: 'What is the difference between Ajwa and Medjool?',
+    })
+    expect(res.detectedIntent).toBe('product_comparison')
+    expect(res.replyText).toContain('Ajwa')
+    expect(res.replyText).toContain('Medjool')
+  })
+
+  it('maps "kajur" typo to Dates and never Cashews', async () => {
+    const res = await NutyTalesAiAssistant.processMessage({
+      ...baseCtx,
+      incomingText: 'kajur price',
+    })
+    expect(res.detectedIntent).toBe('product_enquiry')
+    expect(res.replyText.toLowerCase()).toContain('medjool')
+    expect(res.replyText.toLowerCase()).not.toContain('cashew')
+  })
+
+  it('never triggers B2B wholesale pitch for retail negated bulk messages', async () => {
+    const res = await NutyTalesAiAssistant.processMessage({
+      ...baseCtx,
+      incomingText: "I can't buy in bulk, I just need 1kg for home",
+    })
+    expect(res.detectedIntent).not.toBe('wholesale_inquiry')
+    expect(res.replyText.toLowerCase()).not.toContain('wholesale division')
+  })
+
+  it('does not treat English words STATUS or REFERENCE as order IDs', async () => {
+    const s1 = await NutyTalesAiAssistant.processMessage({
+      ...baseCtx,
+      incomingText: 'My order status pl',
+    })
+    expect(s1.detectedIntent).toBe('order_tracking_query')
+    expect(s1.replyText).not.toContain('?id=STATUS')
+
+    const s2 = await NutyTalesAiAssistant.processMessage({
+      ...baseCtx,
+      incomingText: 'Track order NT-ORD-2026-769286',
+    })
+    expect(s2.detectedIntent).toBe('order_tracking')
+    expect(s2.replyText).toContain('NT-ORD-2026-769286')
+  })
+
+  it('validates Indian 6-digit PIN codes correctly', () => {
+    expect(isValidIndianPincode('201304')).toBe(true)
+    expect(isValidIndianPincode('001234')).toBe(false)
+    expect(isValidIndianPincode('12345')).toBe(false)
+    expect(isValidIndianPincode('abc123')).toBe(false)
+  })
+
+  it('gives free delivery on both 1kg Medjool packs (₹1,499 & ₹1,899) and excludes corporate SKUs', () => {
+    const normal = calculateCartTotals([
+      { productId: 'dat-001', slug: 'medjool-dates-premium', name: 'Medjool', variantLabel: '1 kg', unitPrice: 1499, quantity: 1 },
+    ])
+    expect(normal.shipping).toBe(0)
+    expect(normal.total).toBe(1499)
+
+    const cashews = searchLiveCatalogue('cashew', undefined, 5)
+    expect(cashews.some((p) => p.slug.startsWith('corporate-'))).toBe(false)
+  })
+
+  it('escalates immediately to human handover on agent request', async () => {
+    const res = await NutyTalesAiAssistant.processMessage({
+      ...baseCtx,
+      incomingText: 'Please connect me to an agent',
+    })
+    expect(res.detectedIntent).toBe('human_handover')
+    expect(res.requiresHumanHandover).toBe(true)
+  })
+})

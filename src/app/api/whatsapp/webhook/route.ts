@@ -246,16 +246,18 @@ export async function POST(request: Request) {
 
           // ── Command Guard helper: commands are NEVER saved as customer name/address ──
           const isReservedCommand = /^(1|2|3|add|confirm|yes|y|ok|ha|haan|shop|checkout|more|pic|photo|photos|agent|human|clear|cancel|hi|hello|hey|namaste|start|menu|track)$/i.test(rawText)
-          const medjoolPhotoUrl = `${baseUrl}/images/dates-box-250g.jpg`
+          const medjoolPhotoUrl = `${baseUrl}/images/medjool-dates-macro.jpg`
           const medjoolXlPhotoUrl = `${baseUrl}/images/medjool-xl-jumbo.jpg`
           const medjoolStep1Caption =
             lang === 'hi'
-              ? 'Royal Medjool Khajoor 👇\n' +
-                '1) Normal 1kg ₹1,499  2) XL Jumbo 1kg ₹1,899\n' +
-                'Free delivery. 1 ya 2 reply karein. All dates: https://nutytales.com/shop?category=dates'
-              : 'Royal Medjool Khajoor 👇\n' +
-                '1) Normal 1kg ₹1,499  2) XL Jumbo 1kg ₹1,899\n' +
-                'Free delivery. Reply 1 or 2. All dates: https://nutytales.com/shop?category=dates'
+              ? 'Namaste 🙏\n\nRoyal Medjool Khajoor 2 grades mein available hai:\n\n' +
+                '🌴 1) Normal Medjool 1kg – ₹1,499 (Free Delivery)\n' +
+                '🌴 2) XL Jumbo Medjool 1kg – ₹1,899 (Free Delivery)\n\n' +
+                'Kaun sa prefer karenge? 1 ya 2 reply karein.'
+              : 'Namaste 🙏\n\nOur Royal Medjool Khajoor is available in two varieties:\n\n' +
+                '🌴 1) Normal Medjool 1kg – ₹1,499 (Free Delivery)\n' +
+                '🌴 2) XL Jumbo Medjool 1kg – ₹1,899 (Free Delivery)\n\n' +
+                'Which would you prefer? Reply 1 for Normal or 2 for XL Jumbo.'
 
           const hasRealAddress = Boolean(
             cart.delivery_address &&
@@ -372,8 +374,41 @@ export async function POST(request: Request) {
                 ? 'Haan, eligible pin codes par COD available hai. Order ke liye product ka naam ya 1/2 reply karein.'
                 : 'Yes, COD is available on eligible pin codes. Reply with the product name or 1/2 to order.'
               : lang === 'hi'
-                ? 'COD available nahi hai, UPI/Card payment link se order confirm hota hai, tracking yahi milega.'
-                : 'COD is not available. Orders are confirmed via secure UPI/Card payment link, and tracking is shared right here.'
+                ? 'COD available nahi hai, abhi sirf prepaid online payments (UPI/Card via Razorpay) accepted hain. Order confirm hote hi tracking yahi milega.\n\nKya main aapka order start karoon? Reply 1 (Normal ₹1,499) ya 2 (XL Jumbo ₹1,899).'
+                : 'We currently accept prepaid online payments only (UPI/Card via Razorpay). Confirmation and live tracking are sent right here after payment.\n\nShall I help you place your order? Reply 1 (Normal ₹1,499) or 2 (XL Jumbo ₹1,899).'
+            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+
+          // ── 0.5c. Objection: Discount / Price too high (no fake coupons!) ──
+          } else if (/\b(discount|offer|coupon|less|expensive|mehnga|kam karo|best price|too high|price high|costly)\b/i.test(lowerText)) {
+            detectedIntent = 'objection_price'
+            replyText =
+              lang === 'hi'
+                ? 'Hum Jordan Valley direct-origin fresh grade stock dete hain isliye price fixed aur genuine hai (koi artificial markup nahi). Dono 1kg Royal Medjool packs par FREE delivery shamil hai:\n\n' +
+                  '🌴 1) Normal 1kg – ₹1,499\n🌴 2) XL Jumbo 1kg – ₹1,899\n\nKaun sa pack order karna chahenge? Reply 1 ya 2.'
+                : 'Our prices reflect direct-origin Jordan Valley grade and freshness, with no inflated MRP games. Both 1kg Royal Medjool packs include FREE delivery:\n\n' +
+                  '🌴 1) Normal 1kg – ₹1,499\n🌴 2) XL Jumbo 1kg – ₹1,899\n\nWhich pack would you like to order? Reply 1 or 2.'
+            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+
+          // ── 0.5d. Objection: Authenticity / Lab test / FSSAI (honest — never claim COA!) ──
+          } else if (/\b(authentic|original|real|fake|asli|fssai|lab test|lab report|coa|certificate|quality|fresh|expiry|shelf life)\b/i.test(lowerText)) {
+            detectedIntent = 'objection_authenticity'
+            replyText =
+              lang === 'hi'
+                ? 'NutyTales authentic direct-origin dry fruits aur dates supply karta hai with valid FSSAI registration (#22724441000048) aur fresh batch packing. Hum independent third-party COA/lab report claim nahi karte, par fresh packed batch details order ke saath share kar sakte hain.\n\nKaun sa pack try karna chahenge? Reply 1 (Normal ₹1,499) ya 2 (XL Jumbo ₹1,899).'
+                : 'NutyTales supplies authentic, direct-origin dates and dry fruits under valid FSSAI registration (#22724441000048). We do not claim independent third-party COA lab reports, and we can share batch packing details honestly before dispatch.\n\nWould you like to order Normal 1kg (reply 1) or XL Jumbo 1kg (reply 2)?'
+            sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
+
+          // ── 0.5e. Product comparison (Normal vs XL / Ajwa vs Medjool) ──
+          } else if (/\b(difference|compare|vs|better|farak)\b/i.test(lowerText) && /\b(ajwa|medjool|normal|xl|jumbo)\b/i.test(lowerText)) {
+            detectedIntent = 'product_comparison'
+            replyText =
+              /\bajwa\b/i.test(lowerText)
+                ? lang === 'hi'
+                  ? 'Ajwa (Madinah) chhota, dark aur soft mild sweetness wala hota hai. Royal Medjool (Jordan Valley) bada, fleshy aur rich caramel-sweet hota hai.\n\nRoyal Medjool order karne ke liye 1 (Normal ₹1,499) ya 2 (XL Jumbo ₹1,899) reply karein.'
+                  : 'Ajwa (Madinah) is smaller, dark, and mildly sweet. Royal Medjool (Jordan Valley) is larger, plumper, and rich caramel-sweet.\n\nReply 1 for Normal Medjool 1kg (₹1,499) or 2 for XL Jumbo 1kg (₹1,899).'
+                : lang === 'hi'
+                ? 'Dono same Jordan Valley Royal Medjool hain — XL Jumbo (₹1,899/kg) top-5% bada size aur zyada fleshy hai, jabki Normal (₹1,499/kg) daily family use ke liye best value hai. Dono par Free delivery hai.\n\nReply 1 (Normal) ya 2 (XL Jumbo).'
+                : 'Both are Jordan Valley Royal Medjool — XL Jumbo (₹1,899/kg) is hand-sorted larger and plumper, while Normal (₹1,499/kg) is great value for daily family use. Both include Free delivery.\n\nReply 1 for Normal or 2 for XL Jumbo.'
             sendRes = await provider.sendTextMessage({ to: phone, text: replyText })
 
           // ── 0.6. STEP 3 fast-path: "YES + Name, Address, PIN" OR "Full Name: / Full Address + PIN:" ──

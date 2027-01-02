@@ -2,7 +2,7 @@ import crypto from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 
 function buildRecoveryWhatsAppUrl(productName: string, paymentId: string) {
-  const text = `Hi Nuty Tales, my payment failed for ${productName} (Payment ID: ${paymentId}). Please confirm COD/UPI.`
+  const text = `Hi Nuty Tales, my payment failed for ${productName} (Payment ID: ${paymentId}). Please share a fresh UPI/Card payment link.`
   return `https://wa.me/919717161809?text=${encodeURIComponent(text)}`
 }
 
@@ -56,10 +56,10 @@ async function sendRecoveryEmail({
     <div style="font-family:sans-serif;max-width:560px;margin:0 auto;color:#1A1614;">
       <h2>Complete your NutyTales order</h2>
       <p>We noticed your payment of <strong>₹${amountInr.toLocaleString('en-IN')}</strong> for <strong>${productName}</strong> (Ref: ${paymentId}) did not go through.</p>
-      <p>You can retry your payment in one click or switch to Cash on Delivery / UPI on WhatsApp:</p>
+      <p>You can retry your payment in one click or request a fresh UPI/Card link on WhatsApp:</p>
       <p style="margin:24px 0;">
         <a href="${retryUrl}" style="background:#176B68;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600;margin-right:12px;">Retry Checkout</a>
-        <a href="${whatsappUrl}" style="background:#25D366;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600;">Order on WhatsApp / COD</a>
+        <a href="${whatsappUrl}" style="background:#25D366;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600;">Get UPI Link on WhatsApp</a>
       </p>
       <p style="font-size:12px;color:#666;">Need help? Reply to this email or message us on WhatsApp at +91 97171 61809.</p>
     </div>
@@ -74,7 +74,7 @@ async function sendRecoveryEmail({
     body: JSON.stringify({
       from: process.env.RECOVERY_EMAIL_FROM || 'NutyTales <orders@nutytales.com>',
       to: [to],
-      subject: `Payment incomplete for ${productName} — Retry or Order via COD`,
+      subject: `Payment incomplete for ${productName} — Retry via UPI/Card`,
       html,
     }),
   }).catch((err) => console.error('[Razorpay Webhook] Email send error:', err))

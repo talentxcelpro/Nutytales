@@ -218,6 +218,43 @@ export class NutyTalesAiAssistant {
       }
     }
 
+    // 8b. Objection: Discount / Price too high (no fake coupons or invented discounts!)
+    if (/\b(discount|offer|coupon|expensive|mehnga|kam karo|best price|too high|costly)\b/i.test(lower)) {
+      return {
+        replyText: isHindi
+          ? 'Hum Jordan Valley direct-origin fresh grade stock dete hain isliye price fixed aur genuine hai. Dono 1kg Royal Medjool packs par FREE delivery shamil hai: Normal 1kg ₹1,499 | XL Jumbo 1kg ₹1,899. Kaun sa pack order karein? Reply 1 ya 2.'
+          : 'Our pricing reflects direct-origin quality and freshness with no inflated MRP. Both 1kg Royal Medjool packs include FREE delivery: Normal 1kg ₹1,499 | XL Jumbo 1kg ₹1,899. Which pack would you prefer? Reply 1 or 2.',
+        detectedIntent: 'objection_price',
+        requiresHumanHandover: false,
+      }
+    }
+
+    // 8c. Objection: Authenticity / Lab Report / FSSAI (honest — never fabricate COA!)
+    if (/\b(authentic|original|real|fake|asli|fssai|lab test|lab report|coa|certificate|fresh|expiry)\b/i.test(lower)) {
+      return {
+        replyText: isHindi
+          ? 'NutyTales valid FSSAI registration (#22724441000048) ke saath authentic direct-origin dry fruits aur dates supply karta hai. Hum independent third-party COA/lab report claim nahi karte, par fresh batch packing details share kar sakte hain.'
+          : 'NutyTales supplies authentic direct-origin dates and dry fruits under valid FSSAI registration (#22724441000048). We do not claim independent third-party COA lab reports, and we can share batch packing details honestly.',
+        detectedIntent: 'objection_authenticity',
+        requiresHumanHandover: false,
+      }
+    }
+
+    // 8d. Product comparison (Ajwa vs Medjool / Normal vs XL)
+    if (/\b(difference|compare|vs|better|farak)\b/i.test(lower) && /\b(ajwa|medjool|normal|xl|jumbo)\b/i.test(lower)) {
+      return {
+        replyText: /\bajwa\b/i.test(lower)
+          ? isHindi
+            ? 'Ajwa (Madinah) chhota, dark aur mild sweet hota hai. Royal Medjool (Jordan Valley) bada, fleshy aur rich caramel-sweet hota hai. Reply 1 (Normal ₹1,499) ya 2 (XL Jumbo ₹1,899).'
+            : 'Ajwa (Madinah) is smaller, dark, and mildly sweet. Royal Medjool (Jordan Valley) is larger, plumper, and rich caramel-sweet. Reply 1 (Normal ₹1,499) or 2 (XL Jumbo ₹1,899).'
+          : isHindi
+          ? 'Dono Jordan Valley Royal Medjool hain — XL Jumbo (₹1,899/kg) bada size hai, Normal (₹1,499/kg) daily family use ke liye best value hai. Reply 1 ya 2.'
+          : 'Both are Jordan Valley Royal Medjool — XL Jumbo (₹1,899/kg) is larger and plumper, while Normal (₹1,499/kg) is best value for daily use. Reply 1 or 2.',
+        detectedIntent: 'product_comparison',
+        requiresHumanHandover: false,
+      }
+    }
+
     // 9. Match Specific Products from Catalogue
     const matchedProduct = this.findMatchingProduct(lower)
     if (matchedProduct) {

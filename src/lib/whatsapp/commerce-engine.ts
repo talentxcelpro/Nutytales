@@ -200,7 +200,7 @@ export async function createWhatsAppOrderAndPaymentLink(cart: WhatsAppCartState)
 
   const totals = calculateCartTotals(cart.items)
   const suffix = Math.floor(100000 + Math.random() * 900000)
-  const orderNumber = `NT-WA-2026-${suffix}`
+  const orderNumber = `NT-WA-${new Date().getFullYear()}-${suffix}`
 
   const { data: order, error: insertErr } = await supabase
     .from('store_orders')
@@ -250,10 +250,10 @@ export async function createWhatsAppOrderAndPaymentLink(cart: WhatsAppCartState)
   const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim()
   if (!keyId || !keySecret) {
     return {
-      success: true,
+      success: false,
       orderNumber,
       total: totals.total,
-      paymentUrl: `https://nutytales.com/track-order?order=${orderNumber}`,
+      error: 'Razorpay credentials not configured',
     }
   }
 

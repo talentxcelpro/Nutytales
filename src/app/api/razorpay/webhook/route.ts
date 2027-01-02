@@ -177,6 +177,50 @@ export async function POST(request: Request) {
           console.warn('[Razorpay Webhook] WhatsApp engine notice:', waErr?.message)
         }
       }
+    } else if (event === 'payment_link.paid') {
+      const pl = payload.payload?.payment_link?.entity
+      const payment = payload.payload?.payment?.entity
+      const orderNumber = pl?.reference_id || pl?.notes?.order_number || ''
+      const razorpayPaymentId = payment?.id || ''
+      const amountInr =
+        typeof pl?.amount_paid === 'number'
+          ? Math.round(pl.amount_paid / 100)
+          : typeof payment?.amount === 'number'
+          ? Math.round(payment.amount / 100)
+          : 0
+      const customerContact = pl?.customer?.contact || payment?.contact || ''
+
+      if (orderNumber) {
+        const { getSupabaseAdmin } = await import('@/lib/supabase')
+        const supabase = getSupabaseAdmin()
+        if (supabase) {
+          await supabase
+            .from('store_orders')
+            .update({
+              payment_status: 'paid',
+              order_status: 'confirmed',
+              ...(razorpayPaymentId ? { razorpay_payment_id: razorpayPaymentId } : {}),
+              updated_at: new Date().toISOString(),
+            })
+            .eq('order_number', orderNumber)
+        }
+      }
+
+      if (customerContact && orderNumber) {
+        try {
+          const { getWhatsAppProvider } = await import('@/lib/whatsapp/provider')
+          const provider = getWhatsAppProvider()
+          const toPhone = customerContact.startsWith('+') ? customerContact : `+91${customerContact.replace(/\D/g, '').slice(-10)}`
+          await provider.sendTextMessage({
+            to: toPhone,
+            text:
+              `Payment received ✅ Order #${orderNumber} (₹${amountInr.toLocaleString('en-IN')}) confirmed!\n` +
+              `We're packing your order fresh and will share Shadowfax tracking right here as soon as it dispatches.`,
+          })
+        } catch (waErr: any) {
+          console.warn('[Razorpay Webhook] payment_link.paid WhatsApp confirmation error:', waErr?.message)
+        }
+      }
     } else if (event === 'payment.failed') {
       const payment = payload.payload?.payment?.entity
       const razorpayOrderId = payment?.order_id || ''
