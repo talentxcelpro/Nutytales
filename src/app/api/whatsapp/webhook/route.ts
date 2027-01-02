@@ -246,7 +246,7 @@ export async function POST(request: Request) {
 
           // ── Command Guard helper: commands are NEVER saved as customer name/address ──
           const isReservedCommand = /^(1|2|3|add|confirm|yes|y|ok|ha|haan|shop|checkout|more|pic|photo|photos|agent|human|clear|cancel|hi|hello|hey|namaste|start|menu|track)$/i.test(rawText)
-          const medjoolPhotoUrl = `${baseUrl}/images/medjool-dates-macro.jpg`
+          const medjoolPhotoUrl = `${baseUrl}/images/medjool-xl-jumbo.jpg`
           const medjoolXlPhotoUrl = `${baseUrl}/images/medjool-xl-jumbo.jpg`
           const medjoolStep1Caption =
             lang === 'hi'
