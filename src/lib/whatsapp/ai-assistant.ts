@@ -67,7 +67,7 @@ export class NutyTalesAiAssistant {
     if (lower === '3') {
       return {
         replyText:
-          'Royal Medjool Trial Packs:\n• Normal 250g — ₹469\n• Normal 500g — ₹886\n• XL Jumbo 250g — ₹594\n• XL Jumbo 500g — ₹1,123\n\nPartial COD: ₹199 advance, balance on delivery. Full prepaid also available.\nhttps://nutytales.com/dates',
+          'Royal Medjool Trial Packs:\n• Normal 250g — ₹469\n• Normal 500g — ₹886\n• XL Jumbo 250g — ₹594\n• XL Jumbo 500g — ₹1,123\n\nPartial COD: ₹399 advance, balance on delivery. Full prepaid also available.\nhttps://nutytales.com/dates',
         detectedIntent: 'product_enquiry',
         requiresHumanHandover: false,
       }
@@ -173,8 +173,8 @@ export class NutyTalesAiAssistant {
     if (/\b(cod|cash on d[ie]l+i?v[ae]?ry|cash d[ie]l+i?v[ae]?ry)\b/i.test(lower)) {
       return {
         replyText: isHindi
-          ? 'Haan! Partial COD available hai: sirf ₹199 advance via UPI, baaki delivery par. Full prepaid bhi available hai.'
-          : 'Yes! Partial COD is available: pay just ₹199 advance via UPI, balance on delivery. Full prepaid is also available.',
+          ? 'Haan! Partial COD available hai: sirf ₹399 advance via UPI, baaki delivery par. Full prepaid bhi available hai.'
+          : 'Yes! Partial COD is available: pay just ₹399 advance via UPI, balance on delivery. Full prepaid is also available.',
         detectedIntent: 'cod_inquiry',
         requiresHumanHandover: false,
       }

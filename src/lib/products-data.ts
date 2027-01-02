@@ -640,8 +640,8 @@ export const PRODUCTS: Product[] = [
     image: '/images/promo-makhana-899.webp',
     images: [
       '/images/promo-makhana-899.webp',
+      '/images/makhana-pouch-250g.jpg',
       '/images/makhana-pouch-250g.webp',
-      '/images/hero-lifestyle-bowl.png',
     ],
     video: '/videos/makhana-showcase.mp4',
     sensory: {

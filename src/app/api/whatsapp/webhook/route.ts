@@ -257,13 +257,13 @@ export async function POST(request: Request) {
                 '1. Normal 1kg ₹1,499 (FREE Delivery)\n' +
                 '2. XL Jumbo 1kg ₹1,899 (FREE Delivery)\n' +
                 '3. Trial packs (250g ₹469 / 500g ₹886)\n\n' +
-                'Reply 1, 2 or 3. Partial COD: ₹199 advance, baaki delivery par. Full prepaid bhi available hai.\n' +
+                'Reply 1, 2 or 3. Partial COD: ₹399 advance, baaki delivery par. Full prepaid bhi available hai.\n' +
                 'Dispatched from Noida · Tracking & details: https://nutytales.com/dates'
               : 'Royal Medjool Dates\n' +
                 '1. Normal 1kg ₹1,499 (FREE Delivery)\n' +
                 '2. XL Jumbo 1kg ₹1,899 (FREE Delivery)\n' +
                 '3. Trial pack options (250g ₹469 / 500g ₹886)\n\n' +
-                'Reply 1, 2 or 3. Partial COD: ₹199 advance, balance on delivery. Full prepaid also available.\n' +
+                'Reply 1, 2 or 3. Partial COD: ₹399 advance, balance on delivery. Full prepaid also available.\n' +
                 'Dispatched from Noida · Details: https://nutytales.com/dates'
 
           const hasRealAddress = Boolean(
@@ -362,12 +362,12 @@ export async function POST(request: Request) {
                 lang === 'hi'
                   ? `⏳ *Payment Pending — Order #${orderRes.orderNumber}*\n` +
                     `${item.name} ${item.variantLabel} — Total ₹${Number(orderRes.total).toLocaleString('en-IN')}${freeTag}\n` +
-                    `Partial COD: ₹199 advance abhi, ₹${Math.max(0, Number(orderRes.total) - 199).toLocaleString('en-IN')} delivery par.\n\n` +
+                    `Partial COD: ₹399 advance abhi, ₹${Math.max(0, Number(orderRes.total) - 399).toLocaleString('en-IN')} delivery par.\n\n` +
                     `Full prepaid UPI / Card se pay karein 👇\n${orderRes.paymentUrl}\n\n` +
                     `Order tabhi confirm hoga jab Razorpay payment verify ho jayega. Payment ke baad tracking yahi milega.`
                   : `⏳ *Payment Pending — Order #${orderRes.orderNumber}*\n` +
                     `${item.name} ${item.variantLabel} — Total ₹${Number(orderRes.total).toLocaleString('en-IN')}${freeTag}\n` +
-                    `Partial COD: ₹199 advance now, ₹${Math.max(0, Number(orderRes.total) - 199).toLocaleString('en-IN')} on delivery.\n\n` +
+                    `Partial COD: ₹399 advance now, ₹${Math.max(0, Number(orderRes.total) - 399).toLocaleString('en-IN')} on delivery.\n\n` +
                     `Pay securely via UPI / Card 👇\n${orderRes.paymentUrl}\n\n` +
                     `Order is confirmed only after verified Razorpay payment. Tracking will be shared right here.`
             } else {
@@ -479,9 +479,9 @@ export async function POST(request: Request) {
             detectedIntent = 'cod_inquiry'
             replyText =
               lang === 'hi'
-                ? 'Haan! *Partial COD available hai:* sirf *₹199 advance* via UPI, baaki amount delivery par. *Full prepaid* (UPI/Card) bhi available hai.\n\n' +
+                ? 'Haan! *Partial COD available hai:* sirf *₹399 advance* via UPI, baaki amount delivery par. *Full prepaid* (UPI/Card) bhi available hai.\n\n' +
                   'Royal Medjool Dates:\n1. Normal 1kg ₹1,499 (FREE Delivery)\n2. XL Jumbo 1kg ₹1,899 (FREE Delivery)\n3. Trial packs (250g ₹469 / 500g ₹886)\n\nReply 1, 2 or 3.'
-                : 'Yes! *Partial COD is available:* pay just *₹199 advance* via UPI, balance on delivery. *Full prepaid* (UPI/Card) is also available.\n\n' +
+                : 'Yes! *Partial COD is available:* pay just *₹399 advance* via UPI, balance on delivery. *Full prepaid* (UPI/Card) is also available.\n\n' +
                   'Royal Medjool Dates:\n1. Normal 1kg ₹1,499 (FREE Delivery)\n2. XL Jumbo 1kg ₹1,899 (FREE Delivery)\n3. Trial packs (250g ₹469 / 500g ₹886)\n\nReply 1, 2 or 3.'
             sendRes = await provider.sendImageMessage({ to: phone, imageUrl: medjoolPhotoUrl, caption: replyText })
 
@@ -794,14 +794,14 @@ export async function POST(request: Request) {
                   '• Normal 500g — ₹886\n' +
                   '• XL Jumbo 250g — ₹594\n' +
                   '• XL Jumbo 500g — ₹1,123\n\n' +
-                  'Partial COD: ₹199 advance, baaki delivery par. Full prepaid bhi available hai.\n' +
+                  'Partial COD: ₹399 advance, baaki delivery par. Full prepaid bhi available hai.\n' +
                   `Order / photos: ${baseUrl}/dates`
                 : 'Royal Medjool Trial Packs (250g & 500g):\n\n' +
                   '• Normal 250g — ₹469\n' +
                   '• Normal 500g — ₹886\n' +
                   '• XL Jumbo 250g — ₹594\n' +
                   '• XL Jumbo 500g — ₹1,123\n\n' +
-                  'Partial COD: ₹199 advance, balance on delivery. Full prepaid also available.\n' +
+                  'Partial COD: ₹399 advance, balance on delivery. Full prepaid also available.\n' +
                   `Order / photos: ${baseUrl}/dates`
             sendRes = await provider.sendImageMessage({
               to: phone,
